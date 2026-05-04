@@ -1,0 +1,6 @@
+ifeq ($(CONFIG_AUDIO_BOARD_ESP_CHORD_SYNTH),y)
+ifdef CONFIG_AUDIO_BOARD_CUSTOM
+COMPONENT_ADD_INCLUDEDIRS += ./esp_chord_synth
+COMPONENT_SRCDIRS += ./esp_chord_synth
+endif
+endif
