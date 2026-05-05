@@ -4,6 +4,7 @@ idf_component_register(
         "diagnostics.c"
         "esp_chord_synth.c"
         "esp_chord_synth_input.c"
+        "esp_chord_synth_joystick.c"
 
     REQUIRES
         ads1115
