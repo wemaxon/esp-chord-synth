@@ -1,0 +1,26 @@
+#ifndef ESP_CHORD_SYNTH_H
+#define ESP_CHORD_SYNTH_H
+
+#include "driver/i2c_master.h"
+#include "driver/i2s_std.h"
+#include "esp_err.h"
+#include "es8388.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    i2c_master_bus_handle_t codec_i2c_bus;
+    i2s_chan_handle_t i2s_tx;
+    es8388_t codec;
+} esp_chord_synth_hw_t;
+
+esp_err_t esp_chord_synth_init(void);
+const esp_chord_synth_hw_t *esp_chord_synth_hw(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
