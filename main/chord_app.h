@@ -1,0 +1,17 @@
+#ifndef CHORD_APP_H
+#define CHORD_APP_H
+
+#include "esp_err.h"
+#include "esp_chord_synth.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+esp_err_t chord_app_start(const esp_chord_synth_hw_t *hw);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

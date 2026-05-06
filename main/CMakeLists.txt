@@ -5,9 +5,13 @@ idf_component_register(
         "esp_chord_synth.c"
         "esp_chord_synth_input.c"
         "esp_chord_synth_joystick.c"
+        "chord_app.c"
+        "chord_synth_amy.c"
+        "chord_theory.c"
 
     REQUIRES
         ads1115
+        amy
         es8388
         esp_driver_gpio
         esp_driver_i2c
