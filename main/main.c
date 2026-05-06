@@ -9,7 +9,7 @@
 #include "esp_chord_synth.h"
 #include "hmi/controls.h"
 #include "hmi/diagnostic_ui.h"
-#include "chord_app.h"
+#include "synth/app.h"
 
 static const char *TAG = "main";
 
@@ -25,8 +25,8 @@ static void log_setup(void)
     esp_log_level_set("CONTROLS", ESP_LOG_VERBOSE);
     esp_log_level_set("DIAG_UI", ESP_LOG_VERBOSE);
     esp_log_level_set("JOYSTICK_CAL", ESP_LOG_VERBOSE);
-    esp_log_level_set("CHORD_APP", ESP_LOG_VERBOSE);
-    esp_log_level_set("CHORD_SYNTH", ESP_LOG_VERBOSE);
+    esp_log_level_set("SYNTH_APP", ESP_LOG_VERBOSE);
+    esp_log_level_set("SYNTH_AMY", ESP_LOG_VERBOSE);
     esp_log_level_set(TAG, ESP_LOG_VERBOSE);
 }
 
@@ -45,7 +45,7 @@ static void app_task(void *arg)
     (void)arg;
 
     log_setup();
-    ESP_LOGI(TAG, "esp-chord-synth chord app starting");
+    ESP_LOGI(TAG, "esp-chord-synth synth app starting");
 
     init_nvs();
     ESP_ERROR_CHECK(esp_chord_synth_init());
@@ -53,11 +53,11 @@ static void app_task(void *arg)
     const esp_chord_synth_hw_t *hw = esp_chord_synth_hw();
     ESP_ERROR_CHECK(hw != NULL ? ESP_OK : ESP_ERR_INVALID_STATE);
     ESP_ERROR_CHECK(es8388_dump_registers((es8388_t *)&hw->codec, TAG));
-    if (controls_switch_is_pressed(CONTROL_KEY_MODE)) {
+    if (controls_switch_is_pressed(CONTROL_MODE_MENU)) {
         ESP_LOGI(TAG, "mode key held on boot, entering diagnostic UI");
         diagnostic_ui_run(hw);
     }
-    ESP_ERROR_CHECK(chord_app_start(hw));
+    ESP_ERROR_CHECK(synth_app_start(hw));
     vTaskDelete(NULL);
 }
 
