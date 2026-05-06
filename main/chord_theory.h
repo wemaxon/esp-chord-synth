@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "esp_chord_synth_joystick.h"
+#include "hmi/controls.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,7 +32,7 @@ typedef struct {
 } chord_chord_t;
 
 const char *chord_quality_name(chord_quality_t quality);
-chord_quality_t chord_quality_from_joystick(esp_chord_synth_joystick_direction_t direction);
+chord_quality_t chord_quality_from_joystick(control_joystick_direction_t direction);
 int chord_chord_for_degree(uint8_t key_root_midi, uint8_t degree, chord_quality_t quality, chord_chord_t *chord);
 
 #ifdef __cplusplus

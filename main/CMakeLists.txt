@@ -1,10 +1,11 @@
 idf_component_register(
     SRCS
         "main.c"
-        "diagnostics.c"
         "esp_chord_synth.c"
-        "esp_chord_synth_input.c"
-        "esp_chord_synth_joystick.c"
+        "hmi/controls.c"
+        "hmi/diagnostic_ui.c"
+        "hmi/joystick_calibration.c"
+        "hmi/keymap.c"
         "chord_app.c"
         "chord_synth_amy.c"
         "chord_theory.c"
@@ -21,5 +22,5 @@ idf_component_register(
         pocket-oled
 
     INCLUDE_DIRS
-        ""
+        "."
 )

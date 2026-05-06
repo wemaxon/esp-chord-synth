@@ -46,26 +46,26 @@ const char *chord_quality_name(chord_quality_t quality)
     }
 }
 
-chord_quality_t chord_quality_from_joystick(esp_chord_synth_joystick_direction_t direction)
+chord_quality_t chord_quality_from_joystick(control_joystick_direction_t direction)
 {
     switch (direction) {
-    case ESP_CHORD_SYNTH_JOYSTICK_CENTER:
+    case CONTROL_JOYSTICK_CENTER:
         return CHORD_QUALITY_DIATONIC;
-    case ESP_CHORD_SYNTH_JOYSTICK_UP:
+    case CONTROL_JOYSTICK_UP:
         return CHORD_QUALITY_SEVENTH;
-    case ESP_CHORD_SYNTH_JOYSTICK_UP_RIGHT:
+    case CONTROL_JOYSTICK_UP_RIGHT:
         return CHORD_QUALITY_NINTH;
-    case ESP_CHORD_SYNTH_JOYSTICK_RIGHT:
+    case CONTROL_JOYSTICK_RIGHT:
         return CHORD_QUALITY_SUS4;
-    case ESP_CHORD_SYNTH_JOYSTICK_DOWN_RIGHT:
+    case CONTROL_JOYSTICK_DOWN_RIGHT:
         return CHORD_QUALITY_AUGMENTED;
-    case ESP_CHORD_SYNTH_JOYSTICK_DOWN:
+    case CONTROL_JOYSTICK_DOWN:
         return CHORD_QUALITY_SIXTH;
-    case ESP_CHORD_SYNTH_JOYSTICK_DOWN_LEFT:
+    case CONTROL_JOYSTICK_DOWN_LEFT:
         return CHORD_QUALITY_DIMINISHED;
-    case ESP_CHORD_SYNTH_JOYSTICK_LEFT:
+    case CONTROL_JOYSTICK_LEFT:
         return CHORD_QUALITY_SUS2;
-    case ESP_CHORD_SYNTH_JOYSTICK_UP_LEFT:
+    case CONTROL_JOYSTICK_UP_LEFT:
         return CHORD_QUALITY_TOGGLE_MAJOR_MINOR;
     default:
         return CHORD_QUALITY_DIATONIC;
