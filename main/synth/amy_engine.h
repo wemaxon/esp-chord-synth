@@ -6,12 +6,14 @@
 #include "esp_err.h"
 #include "esp_chord_synth.h"
 #include "synth/chord_engine.h"
+#include "synth/sound.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw);
+esp_err_t synth_amy_set_sound(synth_sound_t sound);
 esp_err_t synth_amy_chord_on(uint8_t slot, const synth_chord_t *chord);
 esp_err_t synth_amy_chord_off(uint8_t slot);
 esp_err_t synth_amy_all_off(void);
