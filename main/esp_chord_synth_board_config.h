@@ -1,15 +1,12 @@
 #ifndef ESP_CHORD_SYNTH_BOARD_CONFIG_H
 #define ESP_CHORD_SYNTH_BOARD_CONFIG_H
 
+#include "sdkconfig.h"
 #include "config/esp_chord_synth_hw_types.h"
 
-#ifndef ESP_CHORD_SYNTH_BOARD
-#define ESP_CHORD_SYNTH_BOARD ESP_CHORD_SYNTH_BOARD_AI_THINKER_A1S
-#endif
-
-#if ESP_CHORD_SYNTH_BOARD == ESP_CHORD_SYNTH_BOARD_AI_THINKER_A1S
+#if defined(CONFIG_ESP_CHORD_SYNTH_BOARD_AI_THINKER_A1S)
 #include "boards/ai_thinker_a1s.h"
-#elif ESP_CHORD_SYNTH_BOARD == ESP_CHORD_SYNTH_BOARD_WT0132P4_A1
+#elif defined(CONFIG_ESP_CHORD_SYNTH_BOARD_WT0132P4_A1)
 #include "boards/wt0132p4_a1.h"
 #else
 #error "Unsupported ESP_CHORD_SYNTH_BOARD selection"
