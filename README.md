@@ -153,7 +153,6 @@ pip install -e .
 - ESP_CHORD_SYNTH_SWITCH_DEBOUNCE_MS nötig? Umstellen auf interrupt oder langsames polling?
 
 
-- Implement different presets/instruments
 - Implement the chord calibration flow
 - Wire and validate the ADS1115 wheel hardware (`ESP_CHORD_SYNTH_WHEEL_ENABLED`)
 - Add microphone feature
