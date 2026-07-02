@@ -1,5 +1,3 @@
-#include <stdbool.h>
-
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -59,14 +57,7 @@ static void app_task(void *arg)
 
     const esp_chord_synth_hw_t *hw = esp_chord_synth_hw();
     ESP_ERROR_CHECK(hw != NULL ? ESP_OK : ESP_ERR_INVALID_STATE);
-    ESP_ERROR_CHECK(audio_codec_dump_registers(&hw->codec, TAG));
-#if !ESP_CHORD_SYNTH_I2S_ENABLED
-    ESP_LOGI(TAG, "I2S disabled, idling for codec analog noise test");
-    while (true) {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-#endif
-#if ESP_CHORD_SYNTH_AUTO_SINE_DIAGNOSTIC_MODE && ESP_CHORD_SYNTH_I2S_ENABLED
+#if ESP_CHORD_SYNTH_AUTO_SINE_DIAGNOSTIC_MODE
     ESP_LOGI(TAG, "auto sine diagnostic enabled, starting direct I2S sine output");
     ESP_ERROR_CHECK(diagnostics_sine_output_run(hw));
 #endif
