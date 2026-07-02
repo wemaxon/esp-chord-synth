@@ -1,6 +1,8 @@
 #ifndef ESP_CHORD_SYNTH_H
 #define ESP_CHORD_SYNTH_H
 
+#include <stdbool.h>
+
 #include "driver/i2c_master.h"
 #include "driver/i2s_std.h"
 #include "esp_err.h"
@@ -21,6 +23,8 @@ typedef struct {
 
 esp_err_t esp_chord_synth_init(void);
 const esp_chord_synth_hw_t *esp_chord_synth_hw(void);
+esp_err_t esp_chord_synth_amp_set_enabled(bool enabled);
+bool esp_chord_synth_amp_is_enabled(void);
 
 #ifdef __cplusplus
 }
