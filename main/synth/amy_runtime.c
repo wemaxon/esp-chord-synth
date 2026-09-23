@@ -1,4 +1,5 @@
 #include "synth/amy_runtime.h"
+#include "esp_chord_synth_board_config.h"
 
 #include "amy.h"
 

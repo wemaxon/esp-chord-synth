@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include "esp_err.h"
-#include "esp_chord_synth.h"
+typedef struct esp_chord_synth_hw esp_chord_synth_hw_t;
 #include "hmi/controls.h"
 #include "synth/chord_engine.h"
 #include "synth/drums.h"
