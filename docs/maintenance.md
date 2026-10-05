@@ -127,18 +127,35 @@ the coordinator owns edge-triggered key changes. `amy_voice_map.c` alone reduces
 the result to six musical voices. Keep note order by musical role, not pitch:
 inversions change pitches without rearranging root/third/fifth slots.
 
-The behavior is specified in the features document. Default, Extended, Chromatic, Borrow, and OG are exposed. Chromatic
-horizontal gestures transpose once per direction edge, including held chords.
-Borrow shifts the chord root, not the selected key; locks retain those modifiers.
+The behavior is specified in the features document. Default, Extended,
+Chromatic, Borrow, and OG are exposed. Chromatic horizontal gestures transpose
+once per direction edge, including held chords. Borrow shifts the chord root,
+not the selected key. A Chord Lock stores its key and stays pinned to it; key
+steps that carry the global octave (B/C) are cancelled per lock so the locked
+pitch does not jump, while deliberate global octave changes still move it.
 Existing enum values are retained, with new modes/modifiers appended.
+`synth_scale_t` keeps values 4-6 free for major/minor pentatonic and blues.
 
 Deliberate policies:
 
-- Default uses a seventh plus
-  ninth; Extended add9 remains distinct. OG replaces that ninth with the doubled
-  third. Diminished-family ninths use half-diminished harmony plus a ninth.
-- Only the existing major-scale seven-button layout is implemented. The
-  other scales remain a gap: pentatonic and blues have no chord table yet. No guessed scale table.
+- Default Down-right is a true ninth (seventh plus ninth); on the diminished
+  button it plays m7b5. Extended add9 remains
+  distinct. OG replaces the ninth with the doubled third and keeps the corrected
+  names; its diminished variant (m7b5 plus doubled third) is inferred.
+- Default Left turns major and minor chords diminished and the diminished
+  chord minor. Up (flip) on the diminished chord gives minor, and sus/aug
+  directions on it use the same formulas as other chords.
+- Seven of the ten scales are implemented: Major, Natural/Harmonic/Melodic
+  Minor, Dorian, Mixolydian, Lydian. Each button stacks the scale's own third
+  and fifth on its degree. Augmented degrees (harmonic/melodic minor III+) take
+  the major column for joystick modifiers. Major
+  Pentatonic, Minor Pentatonic and Blues stay reserved in the enum but are
+  skipped by the selector and rejected by the engine: their seven-button chords
+  are not published. No guessed
+  define a chord table to add them.
+- Per-button and global octave shifts are both -2..+2. Where combined shifts
+  exceed MIDI, the root folds down whole octaves before voicing.
+- Inversions are per button only; there is no setting for all seven.
 - Voice leading searches three inversions at the nominal and adjacent octaves,
   minimizing sorted pitch movement with a mean-register penalty. Equal scores
   prefer the requested inversion/register. With no history, manual inversion
@@ -151,9 +168,10 @@ Deliberate policies:
   chords retain the existing button-order priority and capacity limits.
 
 Tests execute production construction, application chord helpers, and voice
-assignment. Independent pitch-class expectations cover all keys, degrees,
-modifiers, inversions, and bass modes; explicit vectors cover names, pitches,
-Borrow/OG, register limits, locks, slash bass, and voice leading.
+assignment. Pitch-class expectations cover all keys, degrees, modifiers,
+inversions, and bass modes; explicit vectors cover examples and
+cover names, pitches, scales, Borrow/OG, register limits, pinned locks, slash
+bass, and voice leading.
 
 ### Looper
 
