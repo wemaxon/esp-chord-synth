@@ -55,8 +55,6 @@ synth_looper_take_status_t synth_looper_take_capture(synth_looper_take_t *take, 
 synth_looper_take_status_t synth_looper_take_set_length(synth_looper_take_t *take, uint32_t length);
 void synth_looper_take_abort(synth_looper_take_t *take);
 bool synth_looper_take_active(const synth_looper_take_t *take);
-/* Frames of loop body stored so far. */
-uint32_t synth_looper_take_recorded(const synth_looper_take_t *take);
 /* Nearest whole multiple of unit (half rounds up), at least one unit and at
  * most the largest multiple that fits capacity. unit 0 returns raw. */
 uint32_t synth_looper_take_snap_length(uint32_t raw, uint32_t unit, uint32_t capacity);

@@ -24,12 +24,6 @@ esp_err_t synth_amy_install_mic_sample(const int16_t *samples,
                                        uint32_t frames,
                                        float reference_midi_note);
 bool synth_amy_mic_sample_ready(void);
-/* Starts sample_offset frames into the next rendered block (audio task). */
-esp_err_t synth_amy_drum_hit_at(uint8_t pcm_preset,
-                                uint8_t midi_note,
-                                uint8_t velocity,
-                                float level_gain,
-                                uint16_t sample_offset);
 esp_err_t synth_amy_set_volume(float normalized_volume);
 esp_err_t synth_amy_set_filter_enabled(bool enabled);
 esp_err_t synth_amy_set_filter_cutoff(float cutoff_hz);

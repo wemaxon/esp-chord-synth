@@ -1,6 +1,6 @@
 #include "engine/drum_kits.h"
 
-#include "engine/engine.h"
+#include "engine/internal.h"
 #include "domain/level_gain.h"
 
 typedef struct {

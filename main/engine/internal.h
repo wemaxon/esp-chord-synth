@@ -88,6 +88,12 @@ static inline uint32_t clamp_u32(uint32_t value, uint32_t min_value, uint32_t ma
 }
 
 /* engine.c */
+/* Starts sample_offset frames into the next rendered block (audio task). */
+esp_err_t synth_amy_drum_hit_at(uint8_t pcm_preset,
+                                uint8_t midi_note,
+                                uint8_t velocity,
+                                float level_gain,
+                                uint16_t sample_offset);
 void engine_graph_lock(void);
 void engine_graph_unlock(void);
 

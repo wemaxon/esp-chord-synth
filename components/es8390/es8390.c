@@ -206,16 +206,6 @@ static const es8390_reg_value_t s_playback_start_regs[] = {
     {ES8390_REG_ADC_HPF_CONTROL_2, ES8390_ADC_HPF2_PLAYBACK},
 };
 
-static const es8390_reg_value_t s_dac_only_test_regs[] = {
-    {ES8390_REG_ADC_LRCK_SYNC, ES8390_ADC_LRCK_SYNC_DEMOUT_MUTE},
-    {ES8390_REG_ADC_RESET_CONTROL, ES8390_ADC_RESET_DIGITAL_PATH},
-    {ES8390_REG_DAC_MIX_CONTROL, ES8390_DAC_MIX_CONTROL_NORMAL},
-    {ES8390_REG_PGA1_GAIN_CONTROL, ES8390_PGA_GAIN_NO_INPUT},
-    {ES8390_REG_PGA2_GAIN_CONTROL, ES8390_PGA_GAIN_NO_INPUT},
-    {ES8390_REG_ADC_ANALOG_ENABLE, ES8390_ADC_ANALOG_MODULATORS_POWERDOWN},
-    {ES8390_REG_CLOCK_OFF_1, ES8390_CLOCK_ON_DAC_ONLY_PLAYBACK},
-};
-
 static const es8390_clock_config_t s_clock_configs[] = {
     {
         .sample_rate_hz = 44100,
@@ -327,21 +317,6 @@ static esp_err_t write_regs(es8390_t *codec, const es8390_reg_value_t *regs, siz
         }
     }
     return ESP_OK;
-}
-
-static esp_err_t update_bits(es8390_t *codec, uint8_t reg, uint8_t mask, uint8_t value)
-{
-    uint8_t old_value = 0;
-    esp_err_t err = es8390_read_reg(codec, reg, &old_value);
-    if (err != ESP_OK) {
-        return err;
-    }
-
-    uint8_t new_value = (old_value & ~mask) | (value & mask);
-    if (new_value == old_value) {
-        return ESP_OK;
-    }
-    return es8390_write_reg(codec, reg, new_value);
 }
 
 static uint8_t serial_word_length(uint8_t bits_per_sample)
@@ -481,14 +456,6 @@ esp_err_t es8390_read_reg(es8390_t *codec, uint8_t reg, uint8_t *value)
     return err;
 }
 
-esp_err_t es8390_set_mute(es8390_t *codec, bool mute)
-{
-    return update_bits(codec,
-                       ES8390_REG_DAC_SP_CONTROL,
-                       ES8390_SERIAL_MUTE_BOTH,
-                       mute ? ES8390_SERIAL_MUTE_BOTH : 0);
-}
-
 esp_err_t es8390_set_volume(es8390_t *codec, uint8_t volume_percent)
 {
     if (volume_percent > 100) {
@@ -562,27 +529,6 @@ esp_err_t es8390_start(es8390_t *codec)
     }
 
     return set_bias_on(codec);
-}
-
-esp_err_t es8390_enable_dac_only_test(es8390_t *codec)
-{
-    if (codec == NULL || codec->dev == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    uint8_t adc_serial = serial_word_length(codec->bits_per_sample) |
-                         ES8390_SERIAL_FORMAT_I2S |
-                         ES8390_SERIAL_MUTE_BOTH;
-    esp_err_t err = es8390_write_reg(codec, ES8390_REG_ADC_SP_CONTROL, adc_serial);
-    if (err == ESP_OK) {
-        err = write_regs(codec,
-                         s_dac_only_test_regs,
-                         sizeof(s_dac_only_test_regs) / sizeof(s_dac_only_test_regs[0]));
-    }
-    if (err == ESP_OK) {
-        ESP_LOGI(TAG, "strict DAC-only test mode enabled");
-    }
-    return err;
 }
 
 esp_err_t es8390_init(es8390_t *codec,

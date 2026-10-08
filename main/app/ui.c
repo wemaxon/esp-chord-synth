@@ -87,20 +87,6 @@ void play_ui_update(const play_ui_model_t *model)
     }
 }
 
-void play_ui_show_status(const char *status)
-{
-    if (status == NULL || s_lock == NULL) {
-        return;
-    }
-
-    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(5)) == pdTRUE) {
-        s_model.screen = PLAY_UI_SCREEN_STATUS;
-        strlcpy(s_model.status, status, sizeof(s_model.status));
-        s_dirty = true;
-        xSemaphoreGive(s_lock);
-    }
-}
-
 static void draw_header(pocket_oled_t *display, const char *title)
 {
     pocket_oled_draw_text_row(display, 0, title);
@@ -460,12 +446,6 @@ static void draw_looper(pocket_oled_t *display, const play_ui_model_t *model)
     }
 }
 
-static void draw_status(pocket_oled_t *display, const play_ui_model_t *model)
-{
-    draw_header(display, "STATUS");
-    display_rowf(display, 3, "%.21s", model->status);
-}
-
 static void draw_display(pocket_oled_t *display, const play_ui_model_t *model)
 {
     pocket_oled_clear(display);
@@ -481,9 +461,6 @@ static void draw_display(pocket_oled_t *display, const play_ui_model_t *model)
         break;
     case PLAY_UI_SCREEN_LOOPER:
         draw_looper(display, model);
-        break;
-    case PLAY_UI_SCREEN_STATUS:
-        draw_status(display, model);
         break;
     case PLAY_UI_SCREEN_HOME:
     default:

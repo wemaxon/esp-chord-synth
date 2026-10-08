@@ -100,7 +100,7 @@ int32_t host_vector_take_open_length(void)
     for (uint32_t t = 0; t < 100; ++t) synth_looper_take_capture(&take, 7);
     synth_looper_take_begin(&take, buffer, CAPACITY, 0);
     if (run(&take, 1200, ramp, 0) != SYNTH_LOOPER_TAKE_CAPTURING) return 0;
-    if (synth_looper_take_recorded(&take) != 1200) return 0;
+    if (take.position != 1200) return 0; /* loop body stored so far */
     /* Stop rounded down to 1000: done at once, seam folded toward the pre-roll. */
     if (synth_looper_take_set_length(&take, 1000) != SYNTH_LOOPER_TAKE_DONE) return 0;
     return buffer[0] == 0 && buffer[500] == 500 && buffer[999] < 30;

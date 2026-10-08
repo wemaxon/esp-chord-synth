@@ -41,14 +41,6 @@ bool synth_looper_take_active(const synth_looper_take_t *take)
     return take != NULL && take->active;
 }
 
-uint32_t synth_looper_take_recorded(const synth_looper_take_t *take)
-{
-    if (take == NULL || !take->active || take->position <= 0) {
-        return 0;
-    }
-    return (uint32_t)take->position;
-}
-
 static void snapshot_preroll(synth_looper_take_t *take)
 {
     /* Oldest first: pre[seam - 1] is the frame just before position 0. */

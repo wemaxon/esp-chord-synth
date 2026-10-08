@@ -27,7 +27,6 @@ typedef enum {
     PLAY_UI_SCREEN_SOUND,
     PLAY_UI_SCREEN_MODE,
     PLAY_UI_SCREEN_LOOPER,
-    PLAY_UI_SCREEN_STATUS,
 } play_ui_screen_t;
 
 typedef struct {
@@ -80,7 +79,6 @@ typedef struct {
 esp_err_t play_ui_start(void);
 void play_ui_model_init(play_ui_model_t *model);
 void play_ui_update(const play_ui_model_t *model);
-void play_ui_show_status(const char *status);
 
 
 #ifdef __cplusplus
