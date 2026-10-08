@@ -2,58 +2,52 @@
 
 ## Build and check
 
-Use the pinned AMY submodule and an ESP-IDF environment (currently validated
-with 6.0.1). Do not switch dependency revisions as part of a firmware build.
-ESP32-P4 / WT0132P4-A1 is the active hardware target. Ai-Thinker A1S is
-deprecated and no longer hardware-tested; its source configuration is retained.
-Keep target configurations separate; from the repository root:
+Use the pinned AMY submodule and an ESP-IDF environment (validated with
+6.0.1). Do not switch dependency revisions as part of a firmware build. The
+only target is ESP32-P4 / WT0132P4-A1; `sdkconfig.defaults` holds its complete
+configuration (target, chip revision, flash, PSRAM, partitions, 1 kHz tick,
+-O2) and each build directory keeps its own `sdkconfig`. From the repository
+root:
 
 ```sh
-idf.py -B build/esp32p4 -D SDKCONFIG=build/esp32p4/sdkconfig -D SDKCONFIG_DEFAULTS=sdkconfig.defaults.esp32p4 -D IDF_TARGET=esp32p4 build
+idf.py -B build/p4 build          # production firmware
+idf.py -B build/p4 size
+idf.py -B build/level-cal -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.level-cal" build
 ```
+
+Overlays: `sdkconfig.test` (hardware-test console, used by `tools/hil.py`) and
+`sdkconfig.level-cal` (loudness calibration firmware). See
+[architecture](architecture.md) for the layers and modules.
 
 Native tests run on Linux (Ubuntu 24.04 / GCC 13 validated), including WSL2.
-Install `build-essential`, `cmake` (3.24+), `ninja-build` and `python3`. From
-`tests/native`, run both configurations:
+Install `build-essential`, `cmake` (3.24+), `ninja-build` and `python3`, then
+run everything from the repository root:
 
 ```sh
-cmake --preset native-debug
-cmake --build --preset native-debug
-ctest --preset native-debug --output-junit ../../build/native-debug/results.xml
-cmake --preset native-release
-cmake --build --preset native-release
-ctest --preset native-release --output-junit ../../build/native-release/results.xml
+python3 tools/check.py
 ```
 
-The existing check commands remain available from the repository root on Linux:
+It configures, builds and runs the CTest suites in the `native-debug` and
+`native-release` presets (JUnit results in `build/<preset>/results.xml`) and
+runs `tools/level_calibration_check.py`. CTest builds each suite from
+production C as separate translation units with the real standard library and
+production atomics; assertions stay active in Release. Every `domain/` module
+has a suite; board and app units with SDK boundaries (joystick calibration
+NVS, playback, mic finalize, the PCF8575 driver, the HIL JSON writer) run
+against the doubles in `tests/native/fakes/esp_idf`, which are unit-test
+boundaries, not an ESP-IDF emulator. AMY event tests use upstream event
+declarations and initialization, intercepting only enqueue through the
+linker. These tests do not establish scheduler, concurrency or hardware
+parity.
 
-```sh
-python tools/chord_engine_spec_check.py
-python tools/firmware_refactor_check.py
-python tools/host_parity_check.py
-python tools/level_calibration_check.py
-```
-
-CTest executes 21 suites, compiling production C as separate translation units
-with the real standard library and production atomics. Assertions remain active
-in Release. Audio-meter and pitch-detector vectors execute, not just compile.
-Run chords alone with `python tools/chord_engine_check.py`; the specification
-and host-parity commands include them. Python wrappers use the Debug preset.
-Build products and JUnit results stay under ignored `build/`.
-
-SDK doubles live only in `tests/native/fakes/esp_idf`; they are unit-test
-boundaries, not an ESP-IDF emulator. Playback tests use the real application state.
-AMY event tests use upstream event declarations and initialization, intercepting
-only enqueue through the linker. Meter tests use a fixed clock for numerical
-vectors. These tests do not establish scheduler, concurrency or hardware parity.
 The firmware patch, including `src/amy_prng.h`, is captured under
 `components/amy/patches`. After initializing a fresh pinned submodule, run
-`python3 tools/amy_patches.py` explicitly before building firmware or native tests.
-On an existing patched checkout, use `python3 tools/amy_patches.py --check`.
-Neither command resets local changes. Native CI applies this same patch and runs
-Debug/Release CTest suites with JUnit artifacts. Missing dependencies fail the build.
+`python3 tools/amy_patches.py` explicitly before building firmware or native
+tests. On an existing patched checkout, use `python3 tools/amy_patches.py
+--check`. Neither command resets local changes. CI applies the same patch and
+runs both presets. Missing dependencies fail the build.
 
-Compare build warnings, binary size, RAM use, and relevant device measurements
+Compare build warnings, binary size, RAM use and the audio-task perf log
 before and after behavior-sensitive changes.
 
 ### Hardware-in-the-loop tests
@@ -136,8 +130,11 @@ and time-stretch APIs are available but are not enabled by existing controls.
 Recheck chorus, filter transitions, PCM playback, allocation headroom, and
 multicore audio timing on hardware after dependency upgrades.
 
-- `main/` owns startup, board configuration, controls, application policy,
-  the AMY adapter, and looper. Local components own hardware protocols.
+- `main/` is layered (see [architecture](architecture.md)): `domain/` pure
+  logic, `board/` the WT0132P4-A1 integration, `engine/` the AMY adapter and
+  audio task, `app/` the application. Dependencies point downward only;
+  `domain/` includes nothing from ESP-IDF, FreeRTOS or AMY. Local components
+  own hardware protocols.
 - `components/amy/amy` is an upstream dependency. Preserve local platform
   patches; upgrades belong in separate changes.
 - The application task owns application state and updates every 20 ms.
@@ -146,18 +143,23 @@ multicore audio timing on hardware after dependency upgrades.
   only after it has been held 150 ms. A near-simultaneous press is the
   function+chord combo (Red: mode/arp, Yellow: sound). Menu joystick steps fire
   once per push: diagonals between cardinals do not re-arm, center does.
-- Control acquisition takes priority over cooperative OLED writes. Expander
-  interrupts retain a slow-poll fallback. The control queue holds 15 events
-  and overwrites the oldest when full.
-- Public headers remain source-compatible. No local callers does not make
-  an exported function dead. Keep enum values and persistent layouts stable.
-- Calibration blobs use `joy_cal/data` and `wheel_cal/data`, version 1.
-  Preserve magic, binary layout, validation, board fallback, and reset semantics.
+- Control acquisition takes priority over cooperative OLED writes. The
+  expander is read when its interrupt line is low or a debounce is due. The
+  control queue holds 15 events and overwrites the oldest when full.
+- Every peripheral is required: a missing codec, OLED, ADS1115 or PCF8575
+  fails startup with a log line naming it.
+- Headers expose what their callers use; a function without callers is
+  removed. Engine-only and app-only declarations live in `engine/internal.h`
+  and `app/internal.h`.
+- The joystick calibration blob is `joy_cal/data`, version 2 (magic, version,
+  min/center/max per axis). A blob of another version or size is ignored and
+  the board defaults apply; there is no migration. Change the layout only
+  together with a version bump.
 - Keep allocations, logging, NVS, I2C, and blocking locks out of audio callbacks.
 
 ### Audio buses
 
-AMY runs two buses (`max_buses = AMY_BUS_COUNT`, see `amy_event_builder.h`).
+AMY runs two buses (`max_buses = AMY_BUS_COUNT`, see `engine/events.h`).
 Bus 0 carries the musical synth: patch synths, raw and PCM voices, and the
 user's reverb, delay, chorus and flanger. Bus 1 carries the drums only and has
 no effects. Master volume is a per-bus AMY setting and is sent to both buses.
@@ -174,11 +176,11 @@ was measured through bus 0's effects state; re-run it on hardware.
 
 ### Chords
 
-`chord_engine.c` owns pure chord construction, formula/name metadata, inversions,
-and bounded voice-leading search. It has no ESP-IDF, AMY, allocation, or I/O
-dependency. `app/chord_tools.c` supplies held-button, lock, and bass context;
-the coordinator owns edge-triggered key changes. `amy_voice_map.c` alone reduces
-the result to six musical voices. Keep note order by musical role, not pitch:
+`domain/chords.c` owns pure chord construction, formula/name metadata,
+inversions, and bounded voice-leading search. `domain/chord_pad.c` supplies
+held-button, lock, and bass context; the application (`app/menus.c`) owns
+edge-triggered key changes. `engine/programs.c` alone reduces the result to six
+musical voices. Keep note order by musical role, not pitch:
 inversions change pitches without rearranging root/third/fifth slots.
 
 The behavior is specified in the features document. Default, Extended,
@@ -231,8 +233,9 @@ bass, and voice leading.
 
 ### Looper
 
-The audio task owns six tracks, mono `int16_t` sample buffers, transport, and
-metronomes. Buffers are preallocated in PSRAM. The application sends commands
+The looper core (`domain/looper.c`) holds six tracks, transport and
+metronomes in one explicit struct; the engine service (`engine/looper.c`)
+owns the instance and its mono `int16_t` PSRAM buffers on the audio task. The application sends commands
 through a 32-entry SPSC queue; commands apply at audio-block boundaries. Full
 queues reject new commands with `ESP_ERR_NO_MEM` without reordering accepted work.
 Three snapshot slots publish coherent views. A writer skips publication if
@@ -246,7 +249,7 @@ point, rounding down starts the loop at once. Layers start at the loop point and
 are always exactly one loop long; a stop click shows ENDS AT LOOP. Fixed bar
 lengths and drum steps use shared rational timing.
 
-Takes (`looper_take.c`) treat the loop as a circle. Capture is shifted by a
+Takes (`domain/looper_take.c`) treat the loop as a circle. Capture is shifted by a
 fixed 90 ms record latency (I2S output buffering plus button-to-sound path), so
 playing against the click you hear lands on the beat. The loop start is stored
 raw; the last 50 ms crossfade (equal power) into the audio captured just before
@@ -269,13 +272,14 @@ changes with recorded loops break the shared grid.
 
 Drum loop hits are sample-accurate. The app only describes the beat (pattern,
 kit, grid origin, tempo) and publishes it lock-free (`synth_beat_publish`);
-right before each render the audio task asks `beat_scheduler.c` for the steps
-inside that block and sends each hit with its AMY `sample_offset`. Scheduling
+right before each render the audio task (`engine/beat.c`) asks the scheduler
+in `domain/beat.c` for the hits inside that block and sends each hit with its AMY `sample_offset`. Scheduling
 continues from where the previous block ended, so republishing never replays
 or skips a step; only a fresh start may play its first step up to 40 ms late
 (the app lags the audio clock). `sample_offset` applies to fresh PCM starts
 only, so drum hits rotate through 16 reserved oscillators. Drum pads and
-Auto-Drum still trigger from the app loop.
+Auto-Drum trigger from the app loop: `domain/drum_modes` returns the voices
+and the app plays them.
 
 ## Device acceptance
 
@@ -283,7 +287,7 @@ Hardware timing and parity for the looper ownership, drum capture, instrument
 browsing over drums, and coherent input publication still require confirmation.
 Host tests alone do not close these checks.
 
-On both boards check boot/diagnostic modes, press/release and simultaneous inputs,
+Check boot/diagnostic modes, press/release and simultaneous inputs,
 OLED responsiveness, calibration save/reset/reboot, playback/effects, and wheel
 behavior. Check [microphone sampling](mic-sampling.md) on WT0132P4 and
 [level calibration](level-calibration.md) when changing those paths.

@@ -28,9 +28,9 @@ them immediately before rendering a block, so metering and note onset share one
 deterministic boundary and melodic note-off occurs after an exact whole-block
 hold interval.
 
-Normal builds leave `ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED=0`. The render
-tap calls and diagnostic runner are compiled out, and their unreferenced meter
-object is not linked into the application.
+Normal builds leave Kconfig `CONFIG_SYNTH_LEVEL_CALIBRATION` off: the render
+tap calls are compiled out and the meter (`engine/meter.c`) and runner
+(`app/level_cal.c`) are not built.
 
 ## Fixture specification
 
@@ -65,29 +65,27 @@ The automatic sweep contains 304 fixtures and takes about 22 minutes.
 
 ## Build and capture
 
-Build a dedicated P4 image without changing a board header:
+Build the calibration firmware from the `sdkconfig.level-cal` overlay; it runs
+the sweep at boot and then starts normal playback:
 
-```powershell
-idf.py -B build-level-cal `
-  -D ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED=1 `
-  -D ESP_CHORD_SYNTH_AUTO_LEVEL_CALIBRATION_MODE=1 build
-idf.py -B build-level-cal -p COMx flash monitor
+```sh
+idf.py -B build/level-cal -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.level-cal" build
+idf.py -B build/level-cal -p /dev/ttyACM0 flash monitor
 ```
 
 Capture the complete console stream to `level-report.jsonl`. Non-JSON ESP-IDF
 log lines are allowed; the generator ignores them. UTF-8 and BOM-marked UTF-16
-PowerShell captures are accepted. If automatic mode is off, holding SOUND and
-MODE together during boot starts the same exclusive run.
+PowerShell captures are accepted.
 
 Do not generate gains unless the report ends with a successful `run_end` whose
 `completed` and `expected` counts match.
 
 ## Generate and review
 
-```powershell
-python tools/generate_level_calibration.py level-report.jsonl `
-  --output main/domain/level_gain.generated.h `
-  --summary level-calibration-summary.json
+```sh
+python3 tools/generate_level_calibration.py level-report.jsonl \
+  --output main/domain/level_gain.generated.h \
+  --summary build/level-calibration-summary.json
 ```
 
 The generator rejects clipped fixtures, audio-meter deadline misses, incomplete
@@ -112,9 +110,9 @@ If any projected drum peak violates the 3 dBFS reserve, all role targets move
 down together so their balance remains intact. The generator does not clamp an
 individual gain or substitute a fallback value.
 
-Review the generated header and summary together. Commit the source report or
-an immutable artifact reference, the summary, and the generated header in one
-calibration-only change. A new AMY version, sample set, instrument definition,
+Review the generated header and summary together. Commit the generated header
+in one calibration-only change and attach the source report (or an immutable
+artifact reference) and the summary to that change's review. A new AMY version, sample set, instrument definition,
 sample rate, channel topology, or fixture definition invalidates the revision
 and requires a fresh hardware sweep.
 
@@ -122,11 +120,9 @@ and requires a fresh hardware sweep.
 
 Before accepting a generated table:
 
-```powershell
-python tools/level_calibration_check.py
-python tools/host_parity_check.py
-python tools/firmware_refactor_check.py
-idf.py build
+```sh
+python3 tools/check.py
+idf.py -B build/p4 build
 ```
 
 Also build the calibration configuration, rerun the full device sweep with the

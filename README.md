@@ -1,18 +1,24 @@
-| Active Target | ESP32P4 (WT0132P4-A1) |
-| ----------------- | ------------- |
-
 # esp-chord-synth
-IDF-native pocket synthesizer firmware for WT0132P4-A1 hardware.
-Ai-Thinker ESP32-A1S is deprecated; its configuration is retained but no longer
-hardware-tested.
 
-## Board Selection
+IDF-native pocket chord synthesizer firmware for the WT0132P4-A1 board
+(ESP32-P4), the only supported hardware. It is built on the AMY synthesizer
+and has its own feature set.
 
-Select the hardware board with `idf.py menuconfig` under
-`ESP chord synth -> Board configuration`.
+## Build
 
-The ESP32 target defaults to `ai-thinker-a1s`. The ESP32P4 target defaults to
-`wt0132p4-a1`.
+```sh
+git submodule update --init --recursive
+python3 tools/amy_patches.py            # fresh checkout; --check on a patched one
+idf.py -B build/p4 build                # ESP-IDF 6.0.1 shell
+idf.py -B build/p4 -p /dev/ttyACM0 flash
+python3 tools/check.py                  # native tests (Linux/WSL2)
+python3 tools/hil.py                    # hardware tests on a connected board
+```
+
+The firmware is layered into `domain/` (pure logic), `board/` (WT0132P4-A1),
+`engine/` (AMY adapter and audio task) and `app/` (application and UI); see
+[architecture](docs/architecture.md). Build details, ownership rules and
+device acceptance are in [maintenance](docs/maintenance.md).
 
 ## Features
 
@@ -28,7 +34,8 @@ The diagnostic screen shows:
   key, mode, sound, and joystick click.
 - Raw ADS1115 joystick X/Y readings.
 - Normalized joystick X/Y values, shown as roughly `-100..+100`.
-- On microphone-enabled boards, press `MODE_MENU` to switch to `DIAG MIC INPUT`.
+- `ENC`: the wheel position in detents.
+- Press `MODE_MENU` to switch to `DIAG MIC INPUT`.
   This page shows independent raw left/right I2S peaks, the selected capture
   channel, received-frame count, and RX errors. It also logs one-second peak
   windows and dumps the codec registers once when the page is entered. Press
@@ -46,8 +53,8 @@ Diagnostic controls:
 - Press `SOUND_MENU` to save the captured calibration to NVS.
 - Press `KEY_MENU` to erase saved calibration and return to board defaults.
 
-OLED updates are queued as low-priority page writes on the control-I2C service.
-PCF8574 key scans and ADS1115 joystick reads use high-priority I2C jobs, so
+OLED updates are queued as low-priority page writes on the control bus.
+PCF8575 key scans and ADS1115 joystick reads use high-priority bus jobs, so
 display refreshes should not block input servicing for a full OLED frame.
 
 ### Joystick Calibration
@@ -57,23 +64,12 @@ the joystick direction classifier and chord-quality modifier. Calibration lives
 in RAM while running and is persisted in NVS only when saved. The NVS namespace
 is `joy_cal` and the key is `data`.
 
-Stored calibration contains:
-
-- X-axis raw minimum, center, maximum, and inversion flag.
-- Y-axis raw minimum, center, maximum, and inversion flag.
-- Raw deadzone width.
-- A magic/version header so incompatible saved data can be ignored.
-
-On boot, the firmware loads saved calibration if it is present and valid. If no
-valid saved calibration exists, it uses defaults from
-`main/esp_chord_synth_board_config.h`:
-
-- `ESP_CHORD_SYNTH_ADS1115_AXIS_MIN_RAW`
-- `ESP_CHORD_SYNTH_ADS1115_AXIS_CENTER_RAW`
-- `ESP_CHORD_SYNTH_ADS1115_AXIS_MAX_RAW`
-- `ESP_CHORD_SYNTH_ADS1115_DEADZONE_RAW`
-- `ESP_CHORD_SYNTH_ADS1115_JOYSTICK_X_INVERT`
-- `ESP_CHORD_SYNTH_ADS1115_JOYSTICK_Y_INVERT`
+Stored calibration (format version 2) contains a magic/version header and the
+raw minimum, center and maximum of each axis. Axis inversion and the dead-band
+width are board constants. On boot, the firmware loads the saved calibration if
+it is present, has this version and is valid; otherwise it uses the board
+defaults (`BOARD_JOYSTICK_*` in `main/board/pins.h`). Calibrations saved by
+earlier firmware (version 1) are ignored: recalibrate once after updating.
 
 Normalization treats the stick as one round vector:
 
@@ -89,7 +85,7 @@ Direction classification matches the modifiers' circular layout:
 - The eight directions are equal 45-degree sectors centred on up, up-right,
   right, and so on. A held direction keeps 8 degrees of extra sector width so
   wobble at a boundary does not flip the modifier.
-- The thresholds live in `main/hmi/control_logic.c`.
+- The thresholds live in `main/domain/input.c`.
 
 Saved calibration is accepted only when `min_raw < center_raw < max_raw` for
 both axes. Invalid saved data is ignored and board defaults are used.
@@ -109,8 +105,7 @@ WT0132P4-A1 uses the ESP32-P4 PCNT peripheral for full quadrature decoding:
 - Four PCNT counts per detent and a fixed 2% change per detent
 
 The encoder is relative to the active target, so selecting another target does
-not move it until the encoder is turned. The AI Thinker A1S retains its absolute
-ADS1115 wheel and saved range calibration.
+not move it until the encoder is turned.
 
 ### Mic Sample
 
@@ -121,16 +116,11 @@ reference to C, and switch to Lead mode. Unpitched material remains playable as
 a raw sample. Wiring, architecture, and hardware validation are documented in
 `docs/mic-sampling.md`.
 
-### Voice Architecture
+### Voices
 
-The AMY voice architecture is selected at compile time in
-`main/esp_chord_synth_board_config.h`:
-
-- `ESP_CHORD_SYNTH_AMY_STEREO_PAIRS=0`: mono build, six musical voices and six
-  AMY oscillators total.
-- `ESP_CHORD_SYNTH_AMY_STEREO_PAIRS=1`: stereo-pair build, six musical voices
-  plus six opposite-panned companion oscillators for twelve AMY oscillators
-  total.
+Six musical voices, each with an opposite-panned, slightly detuned companion
+oscillator (twelve AMY oscillators, or two patch synths for Juno/DX7 sounds)
+while the STEREO setting is on.
 
 ### Joystick Chord Modes
 
@@ -148,27 +138,6 @@ The chord engine supports five custom joystick mode mappings:
 In the Sound/FX menu, select `JOYSTICK` and press joystick click to cycle
 `DEFAULT -> EXTENDED -> CHROMATIC -> BORROW -> OG`.
 
-Native execution and repository checks (Linux or Ubuntu WSL2):
-
-```sh
-python tools/chord_engine_spec_check.py
-python tools/firmware_refactor_check.py
-python tools/host_parity_check.py
-python tools/level_calibration_check.py
-```
-
-Build commands, ownership boundaries, compatibility rules, and hardware checks
-are in [Firmware maintenance](docs/maintenance.md).
 The automatic instrument loudness workflow and its real-time constraints are
 documented in `docs/level-calibration.md`.
-
-## Prerequisites
-
-#### ESP-IDF
-Use ESP-IDF directly.
-
-Initialize the pinned dependencies with `git submodule update --init --recursive`
-on a fresh checkout, then run `python3 tools/amy_patches.py` to apply the
-repository-managed firmware patch. For an existing patched checkout, use
-`python3 tools/amy_patches.py --check` instead; preserve local submodule changes.
 

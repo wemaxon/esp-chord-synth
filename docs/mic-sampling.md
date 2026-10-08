@@ -36,13 +36,13 @@ remainder.
 
 ## Real-time ownership
 
-- `amy_audio.c` owns full-duplex I2S pacing and drains RX once per AMY block.
-- `mic_sample.c` owns capture state and the preallocated 16-bit mono PSRAM
+- `engine/audio.c` owns full-duplex I2S pacing and drains RX once per AMY block.
+- `engine/mic.c` owns capture state and the preallocated 16-bit mono PSRAM
   buffer.
-- `mic_sample_dsp.c` owns channel extraction, fixed-point gain, saturation, and
+- `domain/mic_dsp.c` owns channel extraction, fixed-point gain, saturation, and
   peak/clip metering.
-- `pitch_detector.c` runs bounded YIN analysis outside the audio task.
-- `amy_engine.c` installs the finalized sample into alternating RAM PCM preset
+- `domain/pitch.c` runs bounded YIN analysis outside the audio task.
+- `engine/engine.c` installs the finalized sample into alternating RAM PCM preset
   IDs, so a failed allocation does not replace the currently playable sample.
 
 The audio callback performs no allocation, logging, I2C operation, or blocking
@@ -53,9 +53,9 @@ feedback while RX capture and looper transport continue.
 
 Run the portable checks and target build:
 
-```powershell
-python tools/host_parity_check.py
-idf.py build
+```sh
+python3 tools/check.py
+idf.py -B build/p4 build
 ```
 
 On hardware, verify:
