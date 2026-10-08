@@ -1,4 +1,4 @@
-#include "synth/sound.h"
+#include "domain/sound.h"
 
 #include <stddef.h>
 
@@ -87,4 +87,52 @@ synth_sound_t synth_sound_quick_select(uint8_t chord_button)
         return SYNTH_SOUND_SAW;
     }
     return QUICK_SELECT[chord_button - 1];
+}
+
+synth_sound_t synth_sound_selection_current(const synth_sound_selection_t *sound)
+{
+    return sound != NULL ? sound->current : SYNTH_SOUND_SAW;
+}
+
+synth_sound_t synth_sound_selection_pending(const synth_sound_selection_t *sound)
+{
+    return sound != NULL ? sound->pending : synth_sound_selection_current(sound);
+}
+
+bool synth_sound_selection_has_pending(const synth_sound_selection_t *sound)
+{
+    return sound != NULL && sound->apply_pending;
+}
+
+void synth_sound_selection_apply(synth_sound_selection_t *sound, synth_sound_t selected)
+{
+    if (sound == NULL) {
+        return;
+    }
+    sound->current = selected;
+    sound->pending = selected;
+    sound->apply_pending = false;
+    sound->apply_due_ms = 0;
+}
+
+void synth_sound_selection_schedule(synth_sound_selection_t *sound,
+                                    synth_sound_t selected,
+                                    uint32_t now_ms,
+                                    uint32_t delay_ms)
+{
+    if (sound == NULL) {
+        return;
+    }
+    sound->current = selected;
+    sound->pending = selected;
+    sound->apply_pending = true;
+    sound->apply_due_ms = now_ms + delay_ms;
+}
+
+bool synth_sound_selection_due(const synth_sound_selection_t *sound, uint32_t now_ms)
+{
+    if (!synth_sound_selection_has_pending(sound)) {
+        return false;
+    }
+    return (int32_t)(now_ms - sound->apply_due_ms) >= 0;
 }

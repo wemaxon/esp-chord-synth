@@ -2,7 +2,7 @@
 #define SYNTH_LEVEL_CALIBRATION_H
 
 #include "synth/drums.h"
-#include "synth/sound.h"
+#include "domain/sound.h"
 
 #ifdef __cplusplus
 extern "C" {

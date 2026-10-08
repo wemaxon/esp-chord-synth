@@ -5,7 +5,7 @@
 #include "domain/chord_pad.h"
 #include "synth/app/play_state.h"
 #include "synth/app/rhythm.h"
-#include "synth/app/tempo.h"
+#include "domain/tempo.h"
 
 #include "synth/app/state.h"
 #include "synth/amy_engine.h"
@@ -36,7 +36,7 @@ static synth_app_state_t initial(synth_play_mode_t mode)
     clock_tick = 100;
     synth_app_state_t app = {
         .mode = mode, .play = SYNTH_APP_PLAY_STATE_INITIALIZER,
-        .tempo = SYNTH_APP_TEMPO_INITIALIZER,
+        .tempo = SYNTH_TEMPO_INITIALIZER,
         .chords = {.held_mask = 1, .held_chord_valid = {true},
                    .held_chords = {{.note_count = 3, .notes = {60, 64, 67}}}},
     };

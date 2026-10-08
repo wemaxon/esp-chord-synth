@@ -1,8 +1,8 @@
-#include "synth/app/wheel.h"
+#include "domain/wheel.h"
 
 #include <limits.h>
 
-int32_t synth_app_wheel_delta(synth_app_wheel_t *wheel, int32_t position)
+int32_t synth_wheel_delta(synth_wheel_t *wheel, int32_t position)
 {
     if (!wheel->position_valid) {
         wheel->position = position;
@@ -20,9 +20,9 @@ int32_t synth_app_wheel_delta(synth_app_wheel_t *wheel, int32_t position)
     return (int32_t)delta;
 }
 
-uint8_t synth_app_wheel_adjust_percent(uint8_t current_percent,
-                                       int32_t delta_detents,
-                                       uint8_t step_percent)
+uint8_t synth_wheel_adjust_percent(uint8_t current_percent,
+                                   int32_t delta_detents,
+                                   uint8_t step_percent)
 {
     int64_t adjusted = current_percent > 100U ? 100 : current_percent;
     adjusted += (int64_t)delta_detents * step_percent;

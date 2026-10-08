@@ -136,7 +136,7 @@ void synth_app_playback_update_arp(synth_app_state_t *app)
     app->play.arp_last_slot = slot;
     app->play.arp_next_tick =
         now + pdMS_TO_TICKS(synth_app_rhythm_interval_ms(app->play.arp_rate,
-                                                         synth_app_tempo_bpm(&app->tempo),
+                                                         synth_tempo_bpm(&app->tempo),
                                                          app->play.arp_step_index));
     ++app->play.arp_step_index;
 }
@@ -166,7 +166,7 @@ void synth_app_playback_update_repeat(synth_app_state_t *app)
         return;
     }
 
-    uint32_t interval_ms = synth_app_rhythm_interval_ms(app->play.repeat_rate, synth_app_tempo_bpm(&app->tempo), 0);
+    uint32_t interval_ms = synth_app_rhythm_interval_ms(app->play.repeat_rate, synth_tempo_bpm(&app->tempo), 0);
     TickType_t gate_ticks = pdMS_TO_TICKS(interval_ms / 2U);
     if (gate_ticks < pdMS_TO_TICKS(20)) {
         gate_ticks = pdMS_TO_TICKS(20);

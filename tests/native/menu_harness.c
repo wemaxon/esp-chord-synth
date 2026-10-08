@@ -1,6 +1,6 @@
 #include "test_check.h"
 #include "synth/app/control_route.h"
-#include "synth/app/sound.h"
+#include "domain/sound.h"
 
 int32_t host_vector_menu_direction_edges(void)
 {
@@ -71,11 +71,11 @@ int32_t host_vector_menu_priority(void)
 
 int32_t host_vector_sound_browse_wrap(void)
 {
-    synth_app_sound_t sound = SYNTH_APP_SOUND_INITIALIZER(SYNTH_SOUND_SAW);
-    synth_app_sound_schedule(&sound, SYNTH_SOUND_SAW, UINT32_MAX - 99U, 180);
-    if (synth_app_sound_pending_due(&sound, 79) || !synth_app_sound_pending_due(&sound, 80)) return 0;
-    synth_app_sound_mark_applied(&sound, SYNTH_SOUND_SAW);
-    return !synth_app_sound_pending_due(&sound, 999);
+    synth_sound_selection_t sound = SYNTH_SOUND_SELECTION_INITIALIZER(SYNTH_SOUND_SAW);
+    synth_sound_selection_schedule(&sound, SYNTH_SOUND_SAW, UINT32_MAX - 99U, 180);
+    if (synth_sound_selection_due(&sound, 79) || !synth_sound_selection_due(&sound, 80)) return 0;
+    synth_sound_selection_apply(&sound, SYNTH_SOUND_SAW);
+    return !synth_sound_selection_due(&sound, 999);
 }
 
 int main(void)

@@ -45,15 +45,15 @@ endfunction()
 native_test(looper_dsp
     main/synth/looper_dsp.c)
 native_test(wheel
-    main/synth/app/wheel.c
-    main/synth/app/settings.c)
+    main/domain/wheel.c
+    main/domain/settings.c)
 native_test(input
     main/domain/input.c)
 native_test(looper_view
     main/synth/looper_view.c)
 native_test(menu
     main/synth/app/control_route.c
-    main/synth/app/sound.c)
+    main/domain/sound.c)
 native_test(pitch_detector
     main/synth/pitch_detector.c)
 native_test(transport_regression
@@ -64,7 +64,7 @@ native_test(playback
     main/domain/chord_pad.c
     main/synth/app/play_state.c
     main/synth/app/rhythm.c
-    main/synth/app/tempo.c
+    main/domain/tempo.c
     main/synth/play_mode.c
     main/synth/app/playback.c)
 native_test(mic_finalize
@@ -82,7 +82,7 @@ native_test(amy_event_builder
     main/synth/amy_event_builder.c
     components/amy/amy/src/api.c)
 native_test(settings
-    main/synth/app/settings.c)
+    main/domain/settings.c)
 native_test(chord
     main/domain/chords.c
     main/synth/amy_voice_map.c

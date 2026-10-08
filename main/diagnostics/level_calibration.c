@@ -17,7 +17,7 @@
 #include "synth/audio_meter.h"
 #include "synth/drums.h"
 #include "synth/level_calibration.h"
-#include "synth/sound.h"
+#include "domain/sound.h"
 
 static const char *TAG = "LEVEL_CAL";
 

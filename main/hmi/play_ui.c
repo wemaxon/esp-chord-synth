@@ -13,7 +13,7 @@
 #include "freertos/task.h"
 #include "pocket_oled.h"
 #include "domain/chord_pad.h"
-#include "synth/app/settings.h"
+#include "domain/settings.h"
 
 static const char *TAG = "PLAY_UI";
 
@@ -277,20 +277,20 @@ static void draw_sound_menu(pocket_oled_t *display, const play_ui_model_t *model
     } else if (effect == SYNTH_SETTING_BASS_MODE) {
         display_rowf(display, 4, "BASS %s", synth_bass_mode_name(model->bass_mode));
     } else if (effect == SYNTH_SETTING_VOICE_COUNT) {
-        display_rowf(display, 4, "VOICES %s", synth_app_voice_level_name(model->voice_level));
+        display_rowf(display, 4, "VOICES %s", synth_voice_level_name(model->voice_level));
     } else if (effect == SYNTH_SETTING_ADSR) {
-        display_rowf(display, 4, "ADSR %s", synth_app_adsr_preset_name(model->adsr_preset));
+        display_rowf(display, 4, "ADSR %s", synth_adsr_preset_name(model->adsr_preset));
         display_rowf(display, 5, "A%lu R%lu",
                   (unsigned long)model->attack_ms,
                   (unsigned long)model->release_ms);
     } else if (effect == SYNTH_SETTING_GLIDE) {
-        display_rowf(display, 4, "GLIDE %s", synth_app_glide_level_name(model->glide_level));
+        display_rowf(display, 4, "GLIDE %s", synth_glide_level_name(model->glide_level));
     } else if (effect == SYNTH_SETTING_SCALE) {
         display_rowf(display, 4, "SCALE %s", synth_scale_name(model->scale));
     } else if (effect == SYNTH_SETTING_DELAY) {
-        display_rowf(display, 4, "FX DELAY %s", synth_app_delay_level_name(model->delay_level));
+        display_rowf(display, 4, "FX DELAY %s", synth_delay_level_name(model->delay_level));
     } else if (effect == SYNTH_SETTING_TREMOLO) {
-        display_rowf(display, 4, "FX TREM %s", synth_app_tremolo_level_name(model->tremolo_level));
+        display_rowf(display, 4, "FX TREM %s", synth_tremolo_level_name(model->tremolo_level));
     } else if (effect == SYNTH_SETTING_LFO) {
         uint8_t lfo_level = model->lfo_level;
         if (lfo_level >= sizeof(LFO_LEVEL_NAMES) / sizeof(LFO_LEVEL_NAMES[0])) {

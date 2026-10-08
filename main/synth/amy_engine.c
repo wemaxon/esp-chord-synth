@@ -344,7 +344,7 @@ static void raw_profile_envelope(const amy_sound_runtime_t *runtime, synth_envel
 }
 
 static const synth_envelope_t *effective_raw_envelope(const amy_sound_runtime_t *runtime,
-                                                          synth_envelope_t *profile_envelope)
+                                                      synth_envelope_t *profile_envelope)
 {
     if (s_envelope_override_enabled) {
         return &s_envelope;

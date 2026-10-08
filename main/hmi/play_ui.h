@@ -12,8 +12,8 @@
 #include "synth/looper.h"
 #include "synth/mic_sample.h"
 #include "synth/play_mode.h"
-#include "synth/sound.h"
-#include "synth/app/settings.h"
+#include "domain/sound.h"
+#include "domain/settings.h"
 
 #ifdef __cplusplus
 extern "C" {

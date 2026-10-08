@@ -8,7 +8,7 @@
 #include "esp_err.h"
 #include "domain/envelope.h"
 #include "domain/chords.h"
-#include "synth/sound.h"
+#include "domain/sound.h"
 
 #ifdef __cplusplus
 extern "C" {

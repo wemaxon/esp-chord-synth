@@ -9,14 +9,14 @@
 #include "board/controls.h"
 #include "domain/chord_pad.h"
 #include "synth/app/drum_modes.h"
-#include "synth/app/effects.h"
+#include "domain/settings.h"
 #include "synth/app/looper.h"
 #include "synth/app/mixer.h"
-#include "synth/app/modulation.h"
+#include "domain/settings.h"
 #include "synth/app/play_state.h"
-#include "synth/app/sound.h"
-#include "synth/app/tempo.h"
-#include "synth/app/wheel.h"
+#include "domain/sound.h"
+#include "domain/tempo.h"
+#include "domain/wheel.h"
 #include "domain/chords.h"
 #include "synth/play_mode.h"
 #include "synth/mic_sample.h"
@@ -36,13 +36,13 @@ typedef struct {
     synth_bass_mode_t bass_mode;
     bool voice_leading_enabled;
     synth_chord_pad_t chords;
-    synth_app_sound_t sound;
+    synth_sound_selection_t sound;
     synth_play_mode_t mode;
-    synth_app_tempo_t tempo;
-    synth_app_effects_t fx;
-    synth_app_modulation_t lfo;
-    synth_app_modulation_t tremolo;
-    synth_app_wheel_t wheel;
+    synth_tempo_t tempo;
+    synth_effects_t fx;
+    synth_modulation_t lfo;
+    synth_modulation_t tremolo;
+    synth_wheel_t wheel;
     uint8_t mic_gain_percent;
     float mic_digital_gain;
     bool mic_record_button_down;

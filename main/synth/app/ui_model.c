@@ -34,9 +34,9 @@ void synth_app_ui_render(const synth_app_state_t *state, play_ui_screen_t screen
     model.bass_mode = state->bass_mode;
     model.voice_leading_enabled = state->voice_leading_enabled;
     model.chord_lock_enabled = any_chord_locked(&state->chords);
-    model.sound = synth_app_sound_current(&state->sound);
+    model.sound = synth_sound_selection_current(&state->sound);
     model.mode = state->mode;
-    model.bpm = synth_app_tempo_bpm(&state->tempo);
+    model.bpm = synth_tempo_bpm(&state->tempo);
     model.mode_bpm_submenu = state->mode_bpm_submenu;
     model.strum_speed = state->play.strum_speed;
     model.arp_pattern = state->play.arp_pattern;

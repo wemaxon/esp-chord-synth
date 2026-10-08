@@ -21,26 +21,26 @@
 #include "domain/chord_pad.h"
 #include "synth/app/control_route.h"
 #include "synth/app/drum_modes.h"
-#include "synth/app/effects.h"
+#include "domain/settings.h"
 #include "domain/chord_pad.h"
 #include "synth/app/looper.h"
 #include "synth/app/mixer.h"
 #include "synth/app/mic.h"
-#include "synth/app/modulation.h"
+#include "domain/settings.h"
 #include "synth/app/play_state.h"
 #include "synth/app/playback.h"
 #include "synth/app/rhythm.h"
-#include "synth/app/settings.h"
-#include "synth/app/sound.h"
+#include "domain/settings.h"
+#include "domain/sound.h"
 #include "synth/app/state.h"
-#include "synth/app/tempo.h"
+#include "domain/tempo.h"
 #include "synth/app/ui_model.h"
-#include "synth/app/wheel.h"
+#include "domain/wheel.h"
 #include "domain/chords.h"
 #include "synth/looper.h"
 #include "synth/mic_sample.h"
 #include "synth/play_mode.h"
-#include "synth/sound.h"
+#include "domain/sound.h"
 
 static const char *TAG = "SYNTH_APP";
 
@@ -68,12 +68,12 @@ static synth_app_state_t s_app = {
     .bass_mode = SYNTH_BASS_MODE_OFF,
     .voice_leading_enabled = false,
     .chords = SYNTH_CHORD_PAD_INITIALIZER,
-    .sound = SYNTH_APP_SOUND_INITIALIZER(SYNTH_SOUND_SAW),
+    .sound = SYNTH_SOUND_SELECTION_INITIALIZER(SYNTH_SOUND_SAW),
     .mode = SYNTH_PLAY_MODE_PLAY,
-    .tempo = SYNTH_APP_TEMPO_INITIALIZER,
-    .fx = SYNTH_APP_EFFECTS_INITIALIZER,
+    .tempo = SYNTH_TEMPO_INITIALIZER,
+    .fx = SYNTH_EFFECTS_INITIALIZER,
     .play = SYNTH_APP_PLAY_STATE_INITIALIZER,
-    .wheel = SYNTH_APP_WHEEL_INITIALIZER,
+    .wheel = SYNTH_WHEEL_INITIALIZER,
     .mic_gain_percent = 23,
     .mic_digital_gain = 1.0f,
     .last_menu_direction = CONTROL_JOYSTICK_CENTER,
@@ -84,8 +84,8 @@ static synth_app_state_t s_app = {
     .looper = SYNTH_APP_LOOPER_INITIALIZER,
     .mixer = SYNTH_APP_MIXER_INITIALIZER,
     .drums = SYNTH_APP_DRUM_MODES_INITIALIZER,
-    .lfo = SYNTH_APP_MODULATION_INITIALIZER,
-    .tremolo = SYNTH_APP_MODULATION_INITIALIZER,
+    .lfo = SYNTH_MODULATION_INITIALIZER,
+    .tremolo = SYNTH_MODULATION_INITIALIZER,
     .chord_name = "---",
     .status = "READY",
 };
@@ -94,7 +94,7 @@ static void step_mode(int8_t steps);
 
 static uint16_t current_bpm(void)
 {
-    return synth_app_tempo_bpm(&s_app.tempo);
+    return synth_tempo_bpm(&s_app.tempo);
 }
 static void apply_pending_sound_now(void);
 
@@ -142,10 +142,10 @@ static void serve_snapshot_request(void)
         .modifier = s_app.modifier,
         .joystick_direction = s_app.joystick_direction,
         .joystick_mode = s_app.joystick_mode,
-        .selected_setting = synth_app_effects_selected(&s_app.fx),
+        .selected_setting = synth_effects_selected(&s_app.fx),
         .voice_leading = s_app.voice_leading_enabled,
         .bass_mode = s_app.bass_mode,
-        .sound = synth_app_sound_current(&s_app.sound),
+        .sound = synth_sound_selection_current(&s_app.sound),
         .bpm = current_bpm(),
         .stack_free_bytes = (uint32_t)uxTaskGetStackHighWaterMark(NULL),
     };
@@ -210,7 +210,7 @@ static void set_status(const char *status)
 
 static synth_envelope_t current_envelope(void)
 {
-    return synth_app_effects_envelope(&s_app.fx, s_app.mode == SYNTH_PLAY_MODE_REPEAT);
+    return synth_effects_envelope(&s_app.fx, s_app.mode == SYNTH_PLAY_MODE_REPEAT);
 }
 
 static void apply_current_envelope(void)
@@ -231,7 +231,7 @@ static void apply_current_envelope_if_modified(void)
 
 static uint16_t current_glide_ms(void)
 {
-    return synth_app_effects_glide_ms(&s_app.fx);
+    return synth_effects_glide_ms(&s_app.fx);
 }
 
 static void apply_current_glide(void)
@@ -324,7 +324,7 @@ static bool build_chord(uint8_t degree, synth_chord_t *chord)
 static void update_lfo(void)
 {
     float pitch_semitones = 0.0f;
-    if (!synth_app_lfo_pitch(&s_app.lfo, s_app.fx.lfo_level, xTaskGetTickCount(), &pitch_semitones)) {
+    if (!synth_lfo_pitch(&s_app.lfo, s_app.fx.lfo_level, xTaskGetTickCount(), &pitch_semitones)) {
         return;
     }
     ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_lfo_pitch(pitch_semitones));
@@ -333,11 +333,11 @@ static void update_lfo(void)
 static void update_tremolo(void)
 {
     float amount = 0.0f;
-    if (!synth_app_tremolo_amount(&s_app.tremolo,
-                                  s_app.fx.tremolo_level,
-                                  current_bpm(),
-                                  xTaskGetTickCount(),
-                                  &amount)) {
+    if (!synth_tremolo_amount(&s_app.tremolo,
+                              s_app.fx.tremolo_level,
+                              current_bpm(),
+                              xTaskGetTickCount(),
+                              &amount)) {
         return;
     }
     ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_tremolo_amount(amount));
@@ -501,34 +501,34 @@ static void apply_sound_immediately(synth_sound_t sound)
         set_status("MIC SAMPLE EMPTY");
         return;
     }
-    synth_app_sound_mark_applied(&s_app.sound, sound);
+    synth_sound_selection_apply(&s_app.sound, sound);
     apply_sound_to_engine(sound);
 }
 
 static void schedule_sound_apply(synth_sound_t sound)
 {
-    synth_app_sound_schedule(&s_app.sound,
-                             sound,
-                             xTaskGetTickCount(),
-                             SOUND_BROWSE_APPLY_TICKS);
+    synth_sound_selection_schedule(&s_app.sound,
+                                   sound,
+                                   xTaskGetTickCount(),
+                                   SOUND_BROWSE_APPLY_TICKS);
 }
 
 static void apply_pending_sound_now(void)
 {
-    if (!synth_app_sound_has_pending(&s_app.sound)) {
+    if (!synth_sound_selection_has_pending(&s_app.sound)) {
         return;
     }
 
-    apply_sound_immediately(synth_app_sound_pending(&s_app.sound));
+    apply_sound_immediately(synth_sound_selection_pending(&s_app.sound));
 }
 
 static void update_pending_sound(void)
 {
-    if (!synth_app_sound_has_pending(&s_app.sound) || sound_change_should_apply_immediately()) {
+    if (!synth_sound_selection_has_pending(&s_app.sound) || sound_change_should_apply_immediately()) {
         return;
     }
 
-    if (!synth_app_sound_pending_due(&s_app.sound, xTaskGetTickCount())) {
+    if (!synth_sound_selection_due(&s_app.sound, xTaskGetTickCount())) {
         return;
     }
 
@@ -920,7 +920,7 @@ static void step_focused_button_octave(int8_t octaves)
 
 static void step_sound(int8_t steps)
 {
-    synth_sound_t current = synth_app_sound_current(&s_app.sound);
+    synth_sound_t current = synth_sound_selection_current(&s_app.sound);
     synth_sound_t next = synth_sound_step(current, steps);
     if (next == current) {
         return;
@@ -938,7 +938,7 @@ static void step_sound(int8_t steps)
 
 static void step_effect(int8_t steps)
 {
-    synth_app_effects_step_selected(&s_app.fx, steps);
+    synth_effects_step_selected(&s_app.fx, steps);
     set_status("EFFECT SELECT");
     update_ui();
 }
@@ -1046,8 +1046,8 @@ static void toggle_focused_chord_lock(void)
 
 static void step_lfo_level(void)
 {
-    synth_app_effects_step_lfo_level(&s_app.fx);
-    synth_app_modulation_reset(&s_app.lfo, xTaskGetTickCount());
+    synth_effects_step_lfo_level(&s_app.fx);
+    synth_modulation_reset(&s_app.lfo, xTaskGetTickCount());
 
     esp_err_t err = synth_amy_set_lfo_enabled(s_app.fx.enabled[SYNTH_SETTING_LFO]);
     if (err == ESP_OK) {
@@ -1061,14 +1061,14 @@ static void step_lfo_level(void)
              "lfo=%s level=%u depth=%.2f semitones",
              s_app.fx.enabled[SYNTH_SETTING_LFO] ? "on" : "off",
              s_app.fx.lfo_level,
-             synth_app_lfo_depth_semitones(s_app.fx.lfo_level));
+             synth_lfo_depth_semitones(s_app.fx.lfo_level));
     set_status(s_app.fx.enabled[SYNTH_SETTING_LFO] ? "LFO ON" : "LFO OFF");
     update_ui();
 }
 
 static float delay_ms_for_level(uint8_t level)
 {
-    return synth_app_delay_ms_for_level(level, current_bpm());
+    return synth_delay_ms_for_level(level, current_bpm());
 }
 
 static void apply_delay_level(void)
@@ -1081,13 +1081,13 @@ static void apply_delay_level(void)
 
 static void step_delay_level(void)
 {
-    synth_app_effects_step_delay_level(&s_app.fx);
+    synth_effects_step_delay_level(&s_app.fx);
     apply_delay_level();
 
     ESP_LOGI(TAG,
              "delay=%s level=%s time=%.1f ms",
              s_app.fx.enabled[SYNTH_SETTING_DELAY] ? "on" : "off",
-             synth_app_delay_level_name(s_app.fx.delay_level),
+             synth_delay_level_name(s_app.fx.delay_level),
              delay_ms_for_level(s_app.fx.delay_level));
     set_status(s_app.fx.enabled[SYNTH_SETTING_DELAY] ? "DELAY ON" : "DELAY OFF");
     update_ui();
@@ -1095,8 +1095,8 @@ static void step_delay_level(void)
 
 static void step_tremolo_level(void)
 {
-    synth_app_effects_step_tremolo_level(&s_app.fx);
-    synth_app_modulation_reset(&s_app.tremolo, xTaskGetTickCount());
+    synth_effects_step_tremolo_level(&s_app.fx);
+    synth_modulation_reset(&s_app.tremolo, xTaskGetTickCount());
 
     esp_err_t err = synth_amy_set_tremolo_enabled(s_app.fx.enabled[SYNTH_SETTING_TREMOLO]);
     if (err == ESP_OK) {
@@ -1109,16 +1109,16 @@ static void step_tremolo_level(void)
     ESP_LOGI(TAG,
              "tremolo=%s level=%s rate=%.2f Hz",
              s_app.fx.enabled[SYNTH_SETTING_TREMOLO] ? "on" : "off",
-             synth_app_tremolo_level_name(s_app.fx.tremolo_level),
-             synth_app_tremolo_rate_hz(s_app.fx.tremolo_level, current_bpm()));
+             synth_tremolo_level_name(s_app.fx.tremolo_level),
+             synth_tremolo_rate_hz(s_app.fx.tremolo_level, current_bpm()));
     set_status(s_app.fx.enabled[SYNTH_SETTING_TREMOLO] ? "TREM ON" : "TREM OFF");
     update_ui();
 }
 
 static void step_voice_level(void)
 {
-    synth_app_effects_step_voice_level(&s_app.fx);
-    uint8_t voice_limit = synth_app_voice_limit(s_app.fx.voice_level);
+    synth_effects_step_voice_level(&s_app.fx);
+    uint8_t voice_limit = synth_voice_limit(s_app.fx.voice_level);
     esp_err_t err = synth_amy_set_voice_limit(voice_limit);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "failed to apply voice count: %s", esp_err_to_name(err));
@@ -1126,7 +1126,7 @@ static void step_voice_level(void)
 
     ESP_LOGI(TAG,
              "voices=%s limit=%u",
-             synth_app_voice_level_name(s_app.fx.voice_level),
+             synth_voice_level_name(s_app.fx.voice_level),
              (unsigned)voice_limit);
     set_status("VOICES");
     refresh_held_chords();
@@ -1135,9 +1135,9 @@ static void step_voice_level(void)
 
 static void step_adsr_preset(void)
 {
-    synth_app_effects_step_adsr_preset(&s_app.fx);
-    synth_envelope_t preset = synth_app_adsr_preset_envelope(s_app.fx.adsr_preset);
-    const char *preset_name = synth_app_adsr_preset_name(s_app.fx.adsr_preset);
+    synth_effects_step_adsr_preset(&s_app.fx);
+    synth_envelope_t preset = synth_adsr_preset_envelope(s_app.fx.adsr_preset);
+    const char *preset_name = synth_adsr_preset_name(s_app.fx.adsr_preset);
     apply_current_envelope();
 
     ESP_LOGI(TAG,
@@ -1154,12 +1154,12 @@ static void step_adsr_preset(void)
 
 static void step_glide_level(void)
 {
-    synth_app_effects_step_glide_level(&s_app.fx);
+    synth_effects_step_glide_level(&s_app.fx);
     apply_current_glide();
 
     ESP_LOGI(TAG,
              "glide=%s portamento=%ums",
-             synth_app_glide_level_name(s_app.fx.glide_level),
+             synth_glide_level_name(s_app.fx.glide_level),
              (unsigned)current_glide_ms());
     set_status(s_app.fx.glide_level == 0 ? "GLIDE OFF" : "GLIDE ON");
     update_ui();
@@ -1167,7 +1167,7 @@ static void step_glide_level(void)
 
 static void toggle_current_effect(void)
 {
-    synth_setting_t effect = synth_app_effects_selected(&s_app.fx);
+    synth_setting_t effect = synth_effects_selected(&s_app.fx);
     if (effect == SYNTH_SETTING_JOYSTICK) {
         step_joystick_mode();
         return;
@@ -1209,7 +1209,7 @@ static void toggle_current_effect(void)
         return;
     }
 
-    synth_app_effects_toggle_enabled(&s_app.fx, effect);
+    synth_effects_toggle_enabled(&s_app.fx, effect);
     esp_err_t err = ESP_OK;
     switch (effect) {
     case SYNTH_SETTING_REVERB:
@@ -1241,7 +1241,7 @@ static void toggle_current_effect(void)
 
 static void step_bpm(int16_t delta)
 {
-    if (!synth_app_tempo_step(&s_app.tempo, delta)) {
+    if (!synth_tempo_step(&s_app.tempo, delta)) {
         return;
     }
 
@@ -1302,31 +1302,31 @@ static void cycle_mode_param(void)
     update_ui();
 }
 
-static synth_app_wheel_target_t current_wheel_target(uint32_t pressed)
+static synth_wheel_target_t current_wheel_target(uint32_t pressed)
 {
     if ((pressed & (1UL << CONTROL_KEY_MENU)) != 0) {
-        return SYNTH_APP_WHEEL_TARGET_ATTACK;
+        return SYNTH_WHEEL_TARGET_ATTACK;
     }
     if ((pressed & (1UL << CONTROL_SOUND_MENU)) != 0) {
-        return SYNTH_APP_WHEEL_TARGET_RELEASE;
+        return SYNTH_WHEEL_TARGET_RELEASE;
     }
     if ((pressed & (1UL << CONTROL_MODE_MENU)) != 0) {
-        return SYNTH_APP_WHEEL_TARGET_FILTER;
+        return SYNTH_WHEEL_TARGET_FILTER;
     }
     if (s_app.mode == SYNTH_PLAY_MODE_MIXER &&
         synth_app_mixer_first_held_track(&s_app.mixer) < SYNTH_LOOPER_TRACK_COUNT) {
-        return SYNTH_APP_WHEEL_TARGET_LOOPER_TRACK;
+        return SYNTH_WHEEL_TARGET_LOOPER_TRACK;
     }
     if (s_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
         synth_play_mode_is_implemented(s_app.mode)) {
         return synth_mic_sample_is_recording()
-                   ? SYNTH_APP_WHEEL_TARGET_NONE
-                   : SYNTH_APP_WHEEL_TARGET_MIC_GAIN;
+                   ? SYNTH_WHEEL_TARGET_NONE
+                   : SYNTH_WHEEL_TARGET_MIC_GAIN;
     }
-    return SYNTH_APP_WHEEL_TARGET_VOLUME;
+    return SYNTH_WHEEL_TARGET_VOLUME;
 }
 
-static bool current_wheel_target_percent(synth_app_wheel_target_t target,
+static bool current_wheel_target_percent(synth_wheel_target_t target,
                                          uint8_t *percent)
 {
     if (percent == NULL) {
@@ -1334,19 +1334,19 @@ static bool current_wheel_target_percent(synth_app_wheel_target_t target,
     }
 
     switch (target) {
-    case SYNTH_APP_WHEEL_TARGET_ATTACK:
-        *percent = synth_app_attack_wheel_percent(s_app.fx.attack_ms);
+    case SYNTH_WHEEL_TARGET_ATTACK:
+        *percent = synth_attack_wheel_percent(s_app.fx.attack_ms);
         return true;
-    case SYNTH_APP_WHEEL_TARGET_RELEASE:
-        *percent = synth_app_release_wheel_percent(s_app.fx.release_ms);
+    case SYNTH_WHEEL_TARGET_RELEASE:
+        *percent = synth_release_wheel_percent(s_app.fx.release_ms);
         return true;
-    case SYNTH_APP_WHEEL_TARGET_FILTER:
+    case SYNTH_WHEEL_TARGET_FILTER:
         *percent = s_app.fx.filter_percent;
         return true;
-    case SYNTH_APP_WHEEL_TARGET_MIC_GAIN:
+    case SYNTH_WHEEL_TARGET_MIC_GAIN:
         *percent = s_app.mic_gain_percent;
         return true;
-    case SYNTH_APP_WHEEL_TARGET_LOOPER_TRACK: {
+    case SYNTH_WHEEL_TARGET_LOOPER_TRACK: {
         uint8_t track = synth_app_mixer_first_held_track(&s_app.mixer);
         if (track >= SYNTH_LOOPER_TRACK_COUNT) {
             return false;
@@ -1356,10 +1356,10 @@ static bool current_wheel_target_percent(synth_app_wheel_target_t target,
         *percent = snapshot.track_volume_percent[track];
         return true;
     }
-    case SYNTH_APP_WHEEL_TARGET_VOLUME:
+    case SYNTH_WHEEL_TARGET_VOLUME:
         *percent = s_app.wheel.volume_percent;
         return true;
-    case SYNTH_APP_WHEEL_TARGET_NONE:
+    case SYNTH_WHEEL_TARGET_NONE:
     default:
         return false;
     }
@@ -1367,27 +1367,27 @@ static bool current_wheel_target_percent(synth_app_wheel_target_t target,
 
 static void apply_wheel(int32_t delta, uint32_t pressed)
 {
-    synth_app_wheel_target_t target = current_wheel_target(pressed);
+    synth_wheel_target_t target = current_wheel_target(pressed);
     uint8_t current = 0;
     if (!current_wheel_target_percent(target, &current)) {
         return;
     }
-    uint8_t percent = synth_app_wheel_adjust_percent(current, delta, SYNTH_APP_WHEEL_STEP_PERCENT);
+    uint8_t percent = synth_wheel_adjust_percent(current, delta, SYNTH_WHEEL_STEP_PERCENT);
     if (percent == current) {
         return;
     }
 
-    if (target == SYNTH_APP_WHEEL_TARGET_ATTACK) {
-        synth_app_effects_set_attack_ms(&s_app.fx, synth_app_attack_ms_from_wheel(percent));
+    if (target == SYNTH_WHEEL_TARGET_ATTACK) {
+        synth_effects_set_attack_ms(&s_app.fx, synth_attack_ms_from_wheel(percent));
         apply_current_envelope();
         set_status("ATTACK");
-    } else if (target == SYNTH_APP_WHEEL_TARGET_RELEASE) {
-        synth_app_effects_set_release_ms(&s_app.fx, synth_app_release_ms_from_wheel(percent));
+    } else if (target == SYNTH_WHEEL_TARGET_RELEASE) {
+        synth_effects_set_release_ms(&s_app.fx, synth_release_ms_from_wheel(percent));
         apply_current_envelope();
         set_status("RELEASE");
-    } else if (target == SYNTH_APP_WHEEL_TARGET_FILTER) {
+    } else if (target == SYNTH_WHEEL_TARGET_FILTER) {
         s_app.fx.filter_percent = percent;
-        float cutoff_hz = synth_app_filter_cutoff_hz_from_wheel(percent);
+        float cutoff_hz = synth_filter_cutoff_hz_from_wheel(percent);
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_filter_cutoff(cutoff_hz));
         ESP_LOGI(TAG,
                  "filter=%u%% cutoff=%.1fHz enabled=%s",
@@ -1395,7 +1395,7 @@ static void apply_wheel(int32_t delta, uint32_t pressed)
                  (double)cutoff_hz,
                  s_app.fx.enabled[SYNTH_SETTING_FILTER] ? "on" : "off");
         set_status("FILTER");
-    } else if (target == SYNTH_APP_WHEEL_TARGET_MIC_GAIN) {
+    } else if (target == SYNTH_WHEEL_TARGET_MIC_GAIN) {
         esp_err_t err = apply_mic_gain(percent);
         if (err != ESP_OK) {
             ESP_LOGW(TAG, "failed to set mic gain: %s", esp_err_to_name(err));
@@ -1403,7 +1403,7 @@ static void apply_wheel(int32_t delta, uint32_t pressed)
             return;
         }
         set_status("MIC GAIN");
-    } else if (target == SYNTH_APP_WHEEL_TARGET_LOOPER_TRACK) {
+    } else if (target == SYNTH_WHEEL_TARGET_LOOPER_TRACK) {
         uint8_t track = synth_app_mixer_first_held_track(&s_app.mixer);
         synth_app_mixer_mark_action(&s_app.mixer, track);
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_looper_set_track_volume(track, percent));
@@ -1418,7 +1418,7 @@ static void apply_wheel(int32_t delta, uint32_t pressed)
 
 static void update_wheel(void)
 {
-    int32_t delta = synth_app_wheel_delta(&s_app.wheel, controls_wheel_position());
+    int32_t delta = synth_wheel_delta(&s_app.wheel, controls_wheel_position());
     if (delta != 0) {
         apply_wheel(delta, controls_pressed_mask());
         update_ui();
@@ -1710,8 +1710,8 @@ static void update_joystick(void)
 
 static void handle_mode_button_tap(void)
 {
-    synth_app_tempo_tap_result_t tap =
-        synth_app_tempo_tap(&s_app.tempo, xTaskGetTickCount());
+    synth_tempo_tap_result_t tap =
+        synth_tempo_tap(&s_app.tempo, xTaskGetTickCount());
     if (!tap.changed) {
         return;
     }
@@ -1850,7 +1850,7 @@ esp_err_t synth_app_start(void)
     ESP_RETURN_ON_ERROR(synth_amy_set_volume((float)s_app.wheel.volume_percent / 100.0f), TAG, "volume setup failed");
     ESP_RETURN_ON_ERROR(apply_mic_gain(MIC_GAIN_UNITY_PERCENT), TAG, "mic gain setup failed");
     synth_mic_sample_snapshot(&s_app.mic_sample);
-    ESP_RETURN_ON_ERROR(synth_amy_set_sound(synth_app_sound_current(&s_app.sound)),
+    ESP_RETURN_ON_ERROR(synth_amy_set_sound(synth_sound_selection_current(&s_app.sound)),
                         TAG,
                         "AMY sound setup failed");
     apply_current_glide();

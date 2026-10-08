@@ -10,7 +10,7 @@
 #include "synth/beat_scheduler.h"
 #include "domain/chords.h"
 #include "synth/play_mode.h"
-#include "synth/sound.h"
+#include "domain/sound.h"
 
 #ifdef __cplusplus
 extern "C" {

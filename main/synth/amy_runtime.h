@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "synth/sound.h"
+#include "domain/sound.h"
 
 #define AMY_MUSICAL_VOICE_COUNT 6
 #define AMY_STEREO_PAIR_OFFSET AMY_MUSICAL_VOICE_COUNT
