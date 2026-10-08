@@ -57,10 +57,8 @@ static const TickType_t CHORD_SHORTCUT_MIN_HOLD_TICKS = pdMS_TO_TICKS(150);
 static const int8_t CHORD_INVERSION_MIN = 0;
 static const int8_t CHORD_INVERSION_MAX = SYNTH_CHORD_INVERSION_COUNT - 1;
 static const TickType_t SOUND_BROWSE_APPLY_TICKS = pdMS_TO_TICKS(180);
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
 static const TickType_t MIC_SAMPLE_UI_TICKS = pdMS_TO_TICKS(100);
 static const uint8_t MIC_GAIN_UNITY_PERCENT = 23;
-#endif
 
 static synth_app_state_t s_app = {
     .key = SYNTH_KEY_C,
@@ -352,31 +350,6 @@ static void warn_unimplemented_mode(synth_play_mode_t mode)
     set_status("WARN MODE TODO");
 }
 
-static void log_chord_event(const char *verb, const synth_chord_t *chord)
-{
-#if ESP_CHORD_SYNTH_SYNTH_CHORD_LOG_ENABLED
-    if (chord == NULL) {
-        return;
-    }
-
-    char note_names[96];
-    synth_app_format_chord_notes(chord, note_names, sizeof(note_names));
-    ESP_LOGI(TAG,
-             "%s %s mode=%s key=%s octave=%d mod=%s notes=%u [%s]",
-             verb,
-             chord->name,
-             synth_play_mode_name(s_app.mode),
-             synth_key_name(s_app.key),
-             s_app.global_octave_shift,
-             synth_chord_modifier_name(chord->modifier),
-             chord->note_count,
-             note_names);
-#else
-    (void)verb;
-    (void)chord;
-#endif
-}
-
 static bool build_play_layer(synth_chord_t *layer)
 {
     uint8_t slash_bass_slot = synth_app_bass_slot_for_chord(UINT8_MAX,
@@ -409,7 +382,6 @@ static void render_play_layer(void)
     }
     synth_app_chord_state_remember_voice_anchor(&s_app.chords, &layer);
 
-    log_chord_event("play", &layer);
     strlcpy(s_app.chord_name, layer.name, sizeof(s_app.chord_name));
     set_status(layer.note_count > 3 ? "LAYER" : "PLAYING");
     update_ui();
@@ -440,14 +412,12 @@ static void play_degree(uint8_t degree)
         synth_app_play_queue_arp_source(&s_app.play, slot, &chord, xTaskGetTickCount());
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
         set_status("ARP");
-        log_chord_event("arp source", &chord);
         update_ui();
         return;
     }
 
     if (s_app.mode == SYNTH_PLAY_MODE_STRUM) {
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
-        log_chord_event("strum", &chord);
         synth_app_playback_start_strum(&s_app, slot, &chord);
         synth_app_chord_state_remember_voice_anchor(&s_app.chords, &chord);
         update_ui();
@@ -463,7 +433,6 @@ static void play_degree(uint8_t degree)
             return;
         }
         synth_app_chord_state_remember_voice_anchor(&s_app.chords, &note);
-        log_chord_event("lead", &note);
         strlcpy(s_app.chord_name, note.name, sizeof(s_app.chord_name));
         set_status("LEAD");
         update_ui();
@@ -482,7 +451,6 @@ static void play_degree(uint8_t degree)
         s_app.drone_active = true;
         s_app.drone_slot = slot;
         synth_app_chord_state_remember_voice_anchor(&s_app.chords, &chord);
-        log_chord_event("drone", &chord);
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
         set_status("DRONE");
         update_ui();
@@ -493,7 +461,6 @@ static void play_degree(uint8_t degree)
         synth_app_play_queue_repeat_source(&s_app.play, slot, xTaskGetTickCount());
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
         set_status("REPEAT");
-        log_chord_event("repeat source", &chord);
         update_ui();
         return;
     }
@@ -1632,7 +1599,6 @@ static void update_looper_periodic_ui(void)
 
 static void update_mic_sample(void)
 {
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     synth_mic_sample_snapshot_t snapshot = {0};
     synth_mic_sample_snapshot(&snapshot);
     TickType_t now = xTaskGetTickCount();
@@ -1681,7 +1647,6 @@ static void update_mic_sample(void)
         s_app.mic_last_ui_tick = now + MIC_SAMPLE_UI_TICKS;
         update_ui();
     }
-#endif
 }
 
 static void update_menu(synth_app_control_route_t route, control_joystick_direction_t direction)
@@ -1953,10 +1918,8 @@ esp_err_t synth_app_start(const esp_chord_synth_hw_t *hw)
     }
 
     ESP_RETURN_ON_ERROR(synth_amy_init(hw), TAG, "AMY synth init failed");
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     ESP_RETURN_ON_ERROR(apply_mic_gain(MIC_GAIN_UNITY_PERCENT), TAG, "mic gain setup failed");
     synth_mic_sample_snapshot(&s_app.mic_sample);
-#endif
     ESP_RETURN_ON_ERROR(synth_amy_set_sound(synth_app_sound_current(&s_app.sound)),
                         TAG,
                         "AMY sound setup failed");

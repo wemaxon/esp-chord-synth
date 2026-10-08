@@ -3,7 +3,6 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/i2s_std.h"
-#include "diagnostics/i2c_scan.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_chord_synth_board_config.h"
@@ -18,21 +17,11 @@ static const char *TAG = "ESP_CHORD_SYNTH";
 static esp_chord_synth_hw_t s_hw;
 static bool s_initialized;
 static bool s_codec_address_straps_initialized;
-#if ESP_CHORD_SYNTH_AMP_ENABLED
 static bool s_amp_initialized;
-#endif
 static bool s_amp_enabled;
 
-#if ESP_CHORD_SYNTH_I2S_BITS_PER_SAMPLE == 32
-#define ESP_CHORD_SYNTH_I2S_DATA_WIDTH I2S_DATA_BIT_WIDTH_32BIT
-#define ESP_CHORD_SYNTH_I2S_DATA_BITS_FOR_LOG 32
-#elif ESP_CHORD_SYNTH_I2S_BITS_PER_SAMPLE == 24
-#define ESP_CHORD_SYNTH_I2S_DATA_WIDTH I2S_DATA_BIT_WIDTH_24BIT
-#define ESP_CHORD_SYNTH_I2S_DATA_BITS_FOR_LOG 24
-#else
 #define ESP_CHORD_SYNTH_I2S_DATA_WIDTH I2S_DATA_BIT_WIDTH_16BIT
 #define ESP_CHORD_SYNTH_I2S_DATA_BITS_FOR_LOG 16
-#endif
 
 static uint64_t gpio_mask(gpio_num_t gpio)
 {
@@ -41,7 +30,6 @@ static uint64_t gpio_mask(gpio_num_t gpio)
 
 static esp_err_t init_codec_address_straps(void)
 {
-#if ESP_CHORD_SYNTH_CODEC_I2C_ENABLED
     if (s_codec_address_straps_initialized) {
         return ESP_OK;
     }
@@ -62,13 +50,11 @@ static esp_err_t init_codec_address_straps(void)
              ESP_CHORD_SYNTH_CODEC_AD1_GPIO,
              ESP_CHORD_SYNTH_CODEC_AD1_LEVEL ? "high" : "low");
     s_codec_address_straps_initialized = true;
-#endif
     return ESP_OK;
 }
 
 static esp_err_t init_codec_i2c(void)
 {
-#if ESP_CHORD_SYNTH_CODEC_I2C_ENABLED
     ESP_RETURN_ON_ERROR(init_codec_address_straps(), TAG, "codec address setup failed");
 
     i2c_master_bus_config_t bus_cfg = {
@@ -86,13 +72,6 @@ static esp_err_t init_codec_i2c(void)
              ESP_CHORD_SYNTH_CODEC_I2C_SCL_GPIO);
     ESP_RETURN_ON_ERROR(i2c_new_master_bus(&bus_cfg, &s_hw.codec_i2c_bus), TAG, "codec I2C bus init failed");
 
-#if ESP_CHORD_SYNTH_DIAG_I2C_SCAN_ENABLED
-    ESP_RETURN_ON_ERROR(diagnostics_i2c_scan_bus(
-        s_hw.codec_i2c_bus,
-        "codec I2C",
-        ESP_CHORD_SYNTH_CODEC_I2C_TIMEOUT_MS
-    ), TAG, "codec I2C scan failed");
-#endif
 
     esp_err_t probe = i2c_master_probe(
         s_hw.codec_i2c_bus,
@@ -111,15 +90,11 @@ static esp_err_t init_codec_i2c(void)
              "%s acknowledged at 7-bit address 0x%02x",
              audio_codec_type_name(ESP_CHORD_SYNTH_CODEC_TYPE),
              ESP_CHORD_SYNTH_CODEC_I2C_ADDR);
-#else
-    ESP_LOGI(TAG, "%s uses no codec-control I2C", audio_codec_type_name(ESP_CHORD_SYNTH_CODEC_TYPE));
-#endif
     return ESP_OK;
 }
 
 static esp_err_t init_control_i2c(void)
 {
-#if ESP_CHORD_SYNTH_CONTROL_I2C_ENABLED
     i2c_master_bus_config_t i2c_cfg = {
         .i2c_port = ESP_CHORD_SYNTH_CONTROL_I2C_PORT,
         .sda_io_num = ESP_CHORD_SYNTH_CONTROL_I2C_SDA_GPIO,
@@ -135,35 +110,16 @@ static esp_err_t init_control_i2c(void)
              ESP_CHORD_SYNTH_CONTROL_I2C_SCL_GPIO);
 
     return i2c_new_master_bus(&i2c_cfg, &s_hw.control_i2c_bus);
-#else
-    ESP_LOGI(TAG, "control I2C is disabled");
-    return ESP_OK;
-#endif
 }
 
-#if ESP_CHORD_SYNTH_CONTROL_I2C_ENABLED
 static esp_err_t init_display(void)
 {
-#if ESP_CHORD_SYNTH_OLED_ENABLED
     uint8_t oled_addr = ESP_CHORD_SYNTH_OLED_ADDR;
     esp_err_t err = i2c_master_probe(
         s_hw.control_i2c_bus,
         oled_addr,
         ESP_CHORD_SYNTH_CONTROL_I2C_TIMEOUT_MS
     );
-#if ESP_CHORD_SYNTH_OLED_TRY_ALT_ADDR
-    if (err != ESP_OK && ESP_CHORD_SYNTH_OLED_ALT_ADDR != ESP_CHORD_SYNTH_OLED_ADDR) {
-        ESP_LOGE(TAG, "OLED not detected at configured 7-bit address 0x%02x, trying 0x%02x",
-                 ESP_CHORD_SYNTH_OLED_ADDR,
-                 ESP_CHORD_SYNTH_OLED_ALT_ADDR);
-        oled_addr = ESP_CHORD_SYNTH_OLED_ALT_ADDR;
-        err = i2c_master_probe(
-            s_hw.control_i2c_bus,
-            oled_addr,
-            ESP_CHORD_SYNTH_CONTROL_I2C_TIMEOUT_MS
-        );
-    }
-#endif
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "OLED not detected at configured 7-bit address 0x%02x", oled_addr);
         ESP_LOGI(TAG, "continuing without OLED display");
@@ -187,9 +143,6 @@ static esp_err_t init_display(void)
         ESP_LOGI(TAG, "continuing without OLED display");
         return ESP_OK;
     }
-#else
-    ESP_LOGI(TAG, "OLED display is disabled");
-#endif
     return ESP_OK;
 }
 
@@ -198,7 +151,6 @@ static esp_err_t init_display_i2c(void *ctx)
     (void)ctx;
     return init_display();
 }
-#endif
 
 static i2s_std_config_t i2s_standard_config(void)
 {
@@ -231,11 +183,7 @@ static esp_err_t init_i2s_clocking(void)
 
     ESP_RETURN_ON_ERROR(i2s_new_channel(&chan_cfg,
                                         &s_hw.i2s_tx,
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
                                         &s_hw.i2s_rx
-#else
-                                        NULL
-#endif
                                         ), TAG, "I2S channel init failed");
 
     i2s_std_config_t std_cfg = i2s_standard_config();
@@ -258,7 +206,6 @@ static esp_err_t init_i2s_clocking(void)
     return ESP_OK;
 }
 
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
 static esp_err_t start_i2s_input(void)
 {
     i2s_std_config_t std_cfg = i2s_standard_config();
@@ -267,22 +214,14 @@ static esp_err_t start_i2s_input(void)
     ESP_LOGI(TAG, "I2S microphone input enabled");
     return ESP_OK;
 }
-#endif
 
-#if ESP_CHORD_SYNTH_AMP_ENABLED
 static int amp_shdn_level_for_enabled(bool enabled)
 {
-#if ESP_CHORD_SYNTH_AMP_SHDN_ACTIVE_LOW
     return enabled ? 1 : 0;
-#else
-    return enabled ? 0 : 1;
-#endif
 }
-#endif
 
 esp_err_t esp_chord_synth_amp_set_enabled(bool enabled)
 {
-#if ESP_CHORD_SYNTH_AMP_ENABLED
     if (!s_amp_initialized || ESP_CHORD_SYNTH_AMP_SHDN_GPIO == GPIO_NUM_NC) {
         return ESP_ERR_INVALID_STATE;
     }
@@ -294,10 +233,6 @@ esp_err_t esp_chord_synth_amp_set_enabled(bool enabled)
     s_amp_enabled = enabled;
     ESP_LOGI(TAG, "speaker amp %s", enabled ? "enabled" : "shutdown");
     return ESP_OK;
-#else
-    (void)enabled;
-    return ESP_ERR_NOT_SUPPORTED;
-#endif
 }
 
 bool esp_chord_synth_amp_is_enabled(void)
@@ -307,21 +242,14 @@ bool esp_chord_synth_amp_is_enabled(void)
 
 esp_err_t esp_chord_synth_mic_set_gain_db(float requested_db, float *applied_db)
 {
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     if (!s_initialized) {
         return ESP_ERR_INVALID_STATE;
     }
     return audio_codec_set_mic_gain_db(&s_hw.codec, requested_db, applied_db);
-#else
-    (void)requested_db;
-    (void)applied_db;
-    return ESP_ERR_NOT_SUPPORTED;
-#endif
 }
 
 static esp_err_t init_amp_gpio(void)
 {
-#if ESP_CHORD_SYNTH_AMP_ENABLED
     if (ESP_CHORD_SYNTH_AMP_SHDN_GPIO == GPIO_NUM_NC) {
         ESP_LOGW(TAG, "speaker amp enabled but SHDN GPIO is not configured");
         return ESP_OK;
@@ -343,10 +271,6 @@ static esp_err_t init_amp_gpio(void)
              ESP_CHORD_SYNTH_AMP_SHDN_GPIO,
              default_enabled ? "enabled" : "shutdown");
     return ESP_OK;
-#else
-    ESP_LOGI(TAG, "speaker amp is not configured");
-    return ESP_OK;
-#endif
 }
 
 esp_err_t esp_chord_synth_init(void)
@@ -362,28 +286,12 @@ esp_err_t esp_chord_synth_init(void)
     ESP_RETURN_ON_ERROR(init_codec_i2c(), TAG, "codec I2C failed");
     ESP_RETURN_ON_ERROR(audio_codec_init(&s_hw.codec, s_hw.codec_i2c_bus), TAG, "codec init failed");
     ESP_RETURN_ON_ERROR(audio_codec_start(&s_hw.codec), TAG, "codec start failed");
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     ESP_RETURN_ON_ERROR(audio_codec_configure_mic_input(&s_hw.codec), TAG, "codec mic input failed");
-#endif
     ESP_RETURN_ON_ERROR(audio_codec_set_volume(&s_hw.codec, ESP_CHORD_SYNTH_CODEC_DEFAULT_VOLUME_PERCENT),
                         TAG,
                         "codec volume failed");
-#if ESP_CHORD_SYNTH_CODEC_START_MUTED
-    ESP_RETURN_ON_ERROR(audio_codec_set_mute(&s_hw.codec, true), TAG, "codec mute failed");
-    ESP_LOGI(TAG, "codec DAC muted at startup");
-#endif
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     ESP_RETURN_ON_ERROR(start_i2s_input(), TAG, "I2S microphone input failed");
-#endif
     ESP_RETURN_ON_ERROR(init_control_i2c(), TAG, "control I2C failed");
-#if ESP_CHORD_SYNTH_CONTROL_I2C_ENABLED
-#if ESP_CHORD_SYNTH_DIAG_I2C_SCAN_ENABLED
-    ESP_RETURN_ON_ERROR(diagnostics_i2c_scan_bus(
-        s_hw.control_i2c_bus,
-        "control I2C",
-        ESP_CHORD_SYNTH_CONTROL_I2C_TIMEOUT_MS
-    ), TAG, "control I2C scan failed");
-#endif
     ESP_RETURN_ON_ERROR(control_i2c_service_start(s_hw.control_i2c_bus), TAG, "control I2C service failed");
     ESP_RETURN_ON_ERROR(controls_init(s_hw.control_i2c_bus), TAG, "controls init failed");
     ESP_RETURN_ON_ERROR(control_i2c_call_priority(
@@ -392,7 +300,6 @@ esp_err_t esp_chord_synth_init(void)
         NULL,
         pdMS_TO_TICKS(500)
     ), TAG, "display init failed");
-#endif
 
     s_initialized = true;
     ESP_LOGI(TAG, "hardware init complete");

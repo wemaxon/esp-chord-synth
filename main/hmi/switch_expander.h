@@ -5,7 +5,6 @@
 
 #include "driver/i2c_master.h"
 #include "esp_err.h"
-#include "pcf8574.h"
 #include "pcf8575.h"
 
 #ifdef __cplusplus
@@ -16,10 +15,7 @@ typedef struct {
     uint8_t type;
     uint8_t address;
     uint8_t pin_count;
-    union {
-        pcf8574_t pcf8574;
-        pcf8575_t pcf8575;
-    } dev;
+    pcf8575_t pcf8575;
 } switch_expander_t;
 
 const char *switch_expander_type_name(uint8_t type);

@@ -38,9 +38,7 @@ static const BaseType_t AUDIO_TASK_CORE = 1;
 static synth_amy_audio_config_t s_config;
 static TaskHandle_t s_audio_task;
 static _Atomic(synth_amy_audio_tap_t) s_tap;
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
 static int16_t s_input_block[AMY_BLOCK_SIZE * AMY_NCHANS];
-#endif
 
 static void audio_task(void *arg)
 {
@@ -100,7 +98,6 @@ static void audio_task(void *arg)
         );
         uint32_t input_us = 0;
         bool input_error = false;
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
         size_t bytes_read = 0;
         int64_t read_start_us = esp_timer_get_time();
         esp_err_t read_err = i2s_channel_read(
@@ -116,7 +113,6 @@ static void audio_task(void *arg)
         } else {
             input_error = true;
         }
-#endif
         int64_t write_done_us = esp_timer_get_time();
         synth_amy_perf_record_block((uint32_t)(render_done_us - render_start_us),
                                     (uint32_t)(amy_done_us - render_start_us) - flanger_us,
@@ -156,10 +152,8 @@ esp_err_t synth_amy_audio_start(const synth_amy_audio_config_t *config)
     if (config == NULL ||
         config->hw == NULL ||
         config->hw->i2s_tx == NULL ||
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
         config->hw->i2s_rx == NULL ||
         config->input == NULL ||
-#endif
         config->render == NULL ||
         config->active_osc_count == NULL ||
         config->allocated_patch_osc_count == NULL) {

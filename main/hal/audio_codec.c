@@ -6,8 +6,6 @@
 const char *audio_codec_type_name(uint8_t type)
 {
     switch (type) {
-    case ESP_CHORD_SYNTH_CODEC_ES8388:
-        return "ES8388";
     case ESP_CHORD_SYNTH_CODEC_PCM5102:
         return "PCM5102";
     case ESP_CHORD_SYNTH_CODEC_ES8390:
@@ -22,7 +20,6 @@ const char *audio_codec_type_name(uint8_t type)
 bool audio_codec_type_uses_i2c(uint8_t type)
 {
     switch (type) {
-    case ESP_CHORD_SYNTH_CODEC_ES8388:
     case ESP_CHORD_SYNTH_CODEC_ES8390:
         return true;
     default:
@@ -40,20 +37,11 @@ esp_err_t audio_codec_init(audio_codec_t *codec, i2c_master_bus_handle_t bus)
     codec->address = ESP_CHORD_SYNTH_CODEC_I2C_ADDR;
 
     switch (codec->type) {
-    case ESP_CHORD_SYNTH_CODEC_ES8388:
-        if (bus == NULL) {
-            return ESP_ERR_INVALID_ARG;
-        }
-        return es8388_init(&codec->dev.es8388,
-                           bus,
-                           ESP_CHORD_SYNTH_CODEC_I2C_ADDR,
-                           ESP_CHORD_SYNTH_CODEC_I2C_CLK_HZ,
-                           ESP_CHORD_SYNTH_CODEC_I2C_TIMEOUT_MS);
     case ESP_CHORD_SYNTH_CODEC_ES8390:
         if (bus == NULL) {
             return ESP_ERR_INVALID_ARG;
         }
-        return es8390_init(&codec->dev.es8390,
+        return es8390_init(&codec->es8390,
                            bus,
                            ESP_CHORD_SYNTH_CODEC_I2C_ADDR,
                            ESP_CHORD_SYNTH_CODEC_I2C_CLK_HZ,
@@ -75,15 +63,8 @@ esp_err_t audio_codec_start(audio_codec_t *codec)
     }
 
     switch (codec->type) {
-    case ESP_CHORD_SYNTH_CODEC_ES8388:
-        return es8388_start(&codec->dev.es8388);
     case ESP_CHORD_SYNTH_CODEC_ES8390: {
-        esp_err_t err = es8390_start(&codec->dev.es8390);
-#if ESP_CHORD_SYNTH_CODEC_DAC_ONLY_TEST
-        if (err == ESP_OK) {
-            err = es8390_enable_dac_only_test(&codec->dev.es8390);
-        }
-#endif
+        esp_err_t err = es8390_start(&codec->es8390);
         return err;
     }
     case ESP_CHORD_SYNTH_CODEC_PCM5102:
@@ -101,10 +82,8 @@ esp_err_t audio_codec_set_volume(audio_codec_t *codec, uint8_t volume_percent)
     }
 
     switch (codec->type) {
-    case ESP_CHORD_SYNTH_CODEC_ES8388:
-        return es8388_set_volume(&codec->dev.es8388, volume_percent);
     case ESP_CHORD_SYNTH_CODEC_ES8390:
-        return es8390_set_volume(&codec->dev.es8390, volume_percent);
+        return es8390_set_volume(&codec->es8390, volume_percent);
     case ESP_CHORD_SYNTH_CODEC_PCM5102:
     case ESP_CHORD_SYNTH_CODEC_NONE:
         return ESP_OK;
@@ -120,10 +99,8 @@ esp_err_t audio_codec_set_mute(audio_codec_t *codec, bool mute)
     }
 
     switch (codec->type) {
-    case ESP_CHORD_SYNTH_CODEC_ES8388:
-        return es8388_set_mute(&codec->dev.es8388, mute);
     case ESP_CHORD_SYNTH_CODEC_ES8390:
-        return es8390_set_mute(&codec->dev.es8390, mute);
+        return es8390_set_mute(&codec->es8390, mute);
     case ESP_CHORD_SYNTH_CODEC_PCM5102:
     case ESP_CHORD_SYNTH_CODEC_NONE:
         return ESP_OK;
@@ -140,7 +117,7 @@ esp_err_t audio_codec_configure_mic_input(audio_codec_t *codec)
     if (codec->type != ESP_CHORD_SYNTH_CODEC_ES8390) {
         return ESP_ERR_NOT_SUPPORTED;
     }
-    return es8390_configure_rin1_input(&codec->dev.es8390);
+    return es8390_configure_rin1_input(&codec->es8390);
 }
 
 esp_err_t audio_codec_set_mic_gain_db(audio_codec_t *codec, float requested_db, float *applied_db)
@@ -151,7 +128,7 @@ esp_err_t audio_codec_set_mic_gain_db(audio_codec_t *codec, float requested_db, 
     if (codec->type != ESP_CHORD_SYNTH_CODEC_ES8390) {
         return ESP_ERR_NOT_SUPPORTED;
     }
-    return es8390_set_rin1_gain_db(&codec->dev.es8390, requested_db, applied_db);
+    return es8390_set_rin1_gain_db(&codec->es8390, requested_db, applied_db);
 }
 
 esp_err_t audio_codec_dump_registers(const audio_codec_t *codec, const char *tag)
@@ -161,10 +138,8 @@ esp_err_t audio_codec_dump_registers(const audio_codec_t *codec, const char *tag
     }
 
     switch (codec->type) {
-    case ESP_CHORD_SYNTH_CODEC_ES8388:
-        return es8388_dump_registers((es8388_t *)&codec->dev.es8388, tag);
     case ESP_CHORD_SYNTH_CODEC_ES8390:
-        return es8390_dump_registers((es8390_t *)&codec->dev.es8390, tag);
+        return es8390_dump_registers((es8390_t *)&codec->es8390, tag);
     case ESP_CHORD_SYNTH_CODEC_PCM5102:
     case ESP_CHORD_SYNTH_CODEC_NONE:
         return ESP_OK;

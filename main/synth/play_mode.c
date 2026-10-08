@@ -96,9 +96,7 @@ bool synth_play_mode_is_implemented(synth_play_mode_t mode)
     case SYNTH_PLAY_MODE_DRONE:
     case SYNTH_PLAY_MODE_ARPEGGIO:
     case SYNTH_PLAY_MODE_REPEAT:
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     case SYNTH_PLAY_MODE_MIC_SAMPLE:
-#endif
     case SYNTH_PLAY_MODE_DRUM_MODE:
     case SYNTH_PLAY_MODE_DRUM_LOOPS:
     case SYNTH_PLAY_MODE_AUTO_DRUM:

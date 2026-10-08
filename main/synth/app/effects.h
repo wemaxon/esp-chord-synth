@@ -18,7 +18,7 @@ extern "C" {
         .effect_index = PLAY_UI_EFFECT_JOYSTICK, \
         .enabled = { \
             [PLAY_UI_EFFECT_FILTER] = true, \
-            [PLAY_UI_EFFECT_STEREO] = ESP_CHORD_SYNTH_AMY_STEREO_PAIRS != 0, \
+            [PLAY_UI_EFFECT_STEREO] = true, \
         }, \
         .adsr_preset = SYNTH_APP_ADSR_DEFAULT_PRESET, \
         .attack_ms = SYNTH_APP_ADSR_DEFAULT_ATTACK_MS, \

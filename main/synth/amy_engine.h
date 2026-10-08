@@ -9,8 +9,6 @@ typedef struct esp_chord_synth_hw esp_chord_synth_hw_t;
 #include "synth/chord_engine.h"
 #include "synth/sound.h"
 
-#define SYNTH_AMY_BUILTIN_PATCH_COUNT 258U
-
 typedef struct {
     uint32_t attack_ms;
     uint32_t decay_ms;
@@ -35,11 +33,6 @@ bool synth_amy_mic_sample_ready(void);
 const int16_t *synth_amy_synth_bus_block(void);
 float synth_amy_sound_velocity(synth_sound_t sound);
 bool synth_amy_sound_patch_info(synth_sound_t sound, uint16_t *patch_number, const char **patch_label);
-esp_err_t synth_amy_set_builtin_patch(uint16_t patch_number,
-                                      uint8_t voices,
-                                      uint8_t oscs_per_voice);
-esp_err_t synth_amy_builtin_patch_note_on(uint8_t midi_note, float velocity);
-esp_err_t synth_amy_builtin_patch_note_off(uint8_t midi_note);
 esp_err_t synth_amy_drum_hit(uint8_t pcm_preset, uint8_t midi_note, uint8_t velocity);
 esp_err_t synth_amy_drum_hit_with_gain(uint8_t pcm_preset,
                                       uint8_t midi_note,

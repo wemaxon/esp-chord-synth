@@ -111,7 +111,7 @@ static volatile float s_lfo_pitch_octaves;
 static bool s_tremolo_enabled;
 static bool s_chorus_enabled;
 static volatile float s_tremolo_amp_offset;
-static bool s_stereo_enabled = ESP_CHORD_SYNTH_AMY_STEREO_PAIRS != 0;
+static bool s_stereo_enabled = true;
 static bool s_mic_sample_ready;
 static uint16_t s_mic_sample_preset = 1024U;
 
@@ -254,13 +254,6 @@ static void amy_graph_unlock(void)
     if (s_amy_graph_lock != NULL) {
         xSemaphoreGive(s_amy_graph_lock);
     }
-}
-
-static void amy_hard_all_notes_off(void)
-{
-    amy_event event = amy_default_event();
-    event.reset_osc = RESET_ALL_NOTES;
-    amy_add_event(&event);
 }
 
 static uint8_t clamp_voice_count(uint8_t count)
@@ -976,68 +969,6 @@ bool synth_amy_sound_patch_info(synth_sound_t sound, uint16_t *patch_number, con
     return true;
 }
 
-esp_err_t synth_amy_set_builtin_patch(uint16_t patch_number,
-                                      uint8_t voices,
-                                      uint8_t oscs_per_voice)
-{
-    if (!s_initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    if (patch_number >= SYNTH_AMY_BUILTIN_PATCH_COUNT || voices == 0 || oscs_per_voice == 0) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    amy_graph_lock();
-    esp_err_t err = synth_amy_all_off();
-    if (err != ESP_OK) {
-        amy_graph_unlock();
-        ESP_LOGE(TAG, "all off failed: %s", esp_err_to_name(err));
-        return err;
-    }
-    amy_hard_all_notes_off();
-    release_patch_synth();
-
-    amy_sound_runtime_t runtime = {
-        .backend = AMY_SOUND_BACKEND_PATCH,
-        .patch_number = patch_number,
-        .patch_voices = voices,
-        .oscs_per_voice = oscs_per_voice,
-        .velocity = 0.55f,
-        .patch_label = "diagnostic",
-    };
-    configure_patch_synth_with_gain(&runtime, 1.0f);
-    amy_graph_unlock();
-    return ESP_OK;
-}
-
-esp_err_t synth_amy_builtin_patch_note_on(uint8_t midi_note, float velocity)
-{
-    if (!s_initialized || !s_patch_loaded) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    amy_sound_runtime_t runtime = {
-        .backend = AMY_SOUND_BACKEND_PATCH,
-        .patch_number = s_patch_number,
-        .patch_voices = s_patch_voice_count,
-        .oscs_per_voice = s_patch_oscs_per_voice,
-        .velocity = velocity,
-        .patch_label = "diagnostic",
-    };
-    amy_note_on_patch(midi_note, &runtime);
-    return ESP_OK;
-}
-
-esp_err_t synth_amy_builtin_patch_note_off(uint8_t midi_note)
-{
-    if (!s_initialized || !s_patch_loaded) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    amy_note_off_patch(midi_note);
-    return ESP_OK;
-}
-
 esp_err_t synth_amy_drum_hit_with_gain(uint8_t pcm_preset,
                                       uint8_t midi_note,
                                       uint8_t velocity,
@@ -1277,7 +1208,7 @@ esp_err_t synth_amy_set_flanger_enabled(bool enabled)
 
 esp_err_t synth_amy_set_stereo_enabled(bool enabled)
 {
-    s_stereo_enabled = ESP_CHORD_SYNTH_AMY_STEREO_PAIRS != 0 && enabled;
+    s_stereo_enabled = enabled;
     if (!s_initialized) {
         return ESP_OK;
     }
@@ -1490,7 +1421,6 @@ static int16_t *render_audio_block(void)
     return block;
 }
 
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
 static void capture_audio_input(const int16_t *interleaved, uint32_t frames, uint8_t channels)
 {
     synth_mic_sample_process_input(interleaved,
@@ -1498,7 +1428,6 @@ static void capture_audio_input(const int16_t *interleaved, uint32_t frames, uin
                                    channels,
                                    ESP_CHORD_SYNTH_MIC_INPUT_CHANNEL);
 }
-#endif
 
 esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
 {
@@ -1529,9 +1458,7 @@ esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
     config.max_sequencer_tags = 8;
     config.amy_external_coef_hook = amy_external_coef;
     config.amy_external_bus_postprocess_hook = amy_bus_postprocess;
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     config.ram_caps_sample = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
-#endif
     s_drum_osc_base = (uint16_t)(config.max_oscs - SYNTH_AMY_DRUM_OSC_COUNT);
     s_drum_next_osc = 0;
     amy_start(config);
@@ -1541,11 +1468,9 @@ esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
     ESP_RETURN_ON_ERROR(synth_looper_init(AMY_SAMPLE_RATE, AMY_NCHANS),
                         TAG,
                         "looper init failed");
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
     ESP_RETURN_ON_ERROR(synth_mic_sample_init(AMY_SAMPLE_RATE, ESP_CHORD_SYNTH_MIC_MAX_SECONDS),
                         TAG,
                         "mic sampler init failed");
-#endif
     s_amy_graph_lock = xSemaphoreCreateMutex();
     if (s_amy_graph_lock == NULL) {
         return ESP_ERR_NO_MEM;
@@ -1558,10 +1483,8 @@ esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
         .record_source = synth_amy_synth_bus_block,
         .active_osc_count = active_osc_count,
         .allocated_patch_osc_count = allocated_patch_osc_count,
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
         .input = capture_audio_input,
         .capture_mutes_output = synth_mic_sample_is_recording,
-#endif
     };
     ESP_RETURN_ON_ERROR(synth_amy_audio_start(&audio_config), TAG, "audio task start failed");
 
@@ -1625,7 +1548,7 @@ esp_err_t synth_amy_reset_exclusive(void)
     s_tremolo_enabled = false;
     s_tremolo_amp_offset = 0.0f;
     s_chorus_enabled = false;
-    s_stereo_enabled = ESP_CHORD_SYNTH_AMY_STEREO_PAIRS != 0;
+    s_stereo_enabled = true;
     enqueue_master_volume((float)ESP_CHORD_SYNTH_WHEEL_DEFAULT_PERCENT / 100.0f);
     amy_graph_unlock();
     return ESP_OK;
@@ -1653,10 +1576,6 @@ esp_err_t synth_amy_chord_on(uint8_t slot, const synth_chord_t *chord)
     const uint8_t *priority = amy_voice_map_role_priority(runtime->backend);
     uint8_t limit = amy_runtime_voice_limit(runtime, s_voice_limit);
     uint8_t played = 0;
-#if ESP_CHORD_SYNTH_AMY_VOICE_MAP_LOG_ENABLED
-    char assignment_log[224] = {0};
-    size_t used = 0;
-#endif
 
     for (uint8_t index = 0; index < AMY_MUSICAL_VOICE_COUNT; ++index) {
         uint8_t role = priority[index];
@@ -1667,41 +1586,12 @@ esp_err_t synth_amy_chord_on(uint8_t slot, const synth_chord_t *chord)
             continue;
         }
         if (played >= limit) {
-#if ESP_CHORD_SYNTH_AMY_VOICE_MAP_LOG_ENABLED
-            amy_voice_map_append_note_log(assignment_log,
-                                          sizeof(assignment_log),
-                                          &used,
-                                          "skip-",
-                                          role,
-                                          assignments[role].note);
-#endif
             continue;
         }
         play_voice(slot, role, assignments[role].note, runtime);
-#if ESP_CHORD_SYNTH_AMY_VOICE_MAP_LOG_ENABLED
-        amy_voice_map_append_note_log(assignment_log,
-                                      sizeof(assignment_log),
-                                      &used,
-                                      "",
-                                      role,
-                                      assignments[role].note);
-#endif
         ++played;
     }
 
-#if ESP_CHORD_SYNTH_AMY_VOICE_MAP_LOG_ENABLED
-    ESP_LOGI(TAG,
-             "voice map slot=%u sound=%s engine=%s backend=%s voices=%u/%u active_oscs=%u alloc_oscs=%u %s",
-             slot + 1,
-             synth_sound_name(s_sound),
-             synth_sound_engine_name(s_sound),
-             amy_runtime_backend_name(runtime->backend),
-             played,
-             limit,
-             (unsigned)active_osc_count(),
-             (unsigned)allocated_patch_osc_count(),
-             assignment_log);
-#endif
     return ESP_OK;
 }
 

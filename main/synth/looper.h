@@ -27,20 +27,12 @@ typedef enum {
 } synth_looper_track_state_t;
 
 typedef struct {
-    uint8_t live_peak_percent;
-    uint8_t loop_peak_percent;
-    uint8_t output_peak_percent;
-    uint16_t clipped_samples;
-} synth_looper_meter_t;
-
-typedef struct {
     synth_looper_track_state_t track_state[SYNTH_LOOPER_TRACK_COUNT];
     uint32_t track_ms[SYNTH_LOOPER_TRACK_COUNT];
     uint32_t track_position_ms[SYNTH_LOOPER_TRACK_COUNT];
     uint8_t track_volume_percent[SYNTH_LOOPER_TRACK_COUNT];
     bool track_muted[SYNTH_LOOPER_TRACK_COUNT];
     bool track_soloed[SYNTH_LOOPER_TRACK_COUNT];
-    synth_looper_meter_t meter;
     uint8_t current_track;
     uint8_t page;
     uint8_t bar_count;

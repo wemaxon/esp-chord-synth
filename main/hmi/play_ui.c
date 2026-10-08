@@ -85,7 +85,7 @@ void play_ui_model_init(play_ui_model_t *model)
     model->drum_loop_variation = SYNTH_DRUM_LOOP_VARIATION_ORIGINAL;
     strlcpy(model->drum_auto_rate, "-", sizeof(model->drum_auto_rate));
     model->effect_index = PLAY_UI_EFFECT_JOYSTICK;
-    model->effects[PLAY_UI_EFFECT_STEREO] = ESP_CHORD_SYNTH_AMY_STEREO_PAIRS != 0;
+    model->effects[PLAY_UI_EFFECT_STEREO] = true;
     model->adsr_preset = 4;
     model->attack_ms = 25;
     model->release_ms = 450;
@@ -235,15 +235,11 @@ static void draw_mode_param(pocket_oled_t *display, int row, const play_ui_model
         oled_display_draw_rowf(display, row, "RATE %s", synth_rhythm_rate_name(model->repeat_rate));
         break;
     case SYNTH_PLAY_MODE_MIC_SAMPLE:
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED
         oled_display_draw_rowf(display,
                   row,
                   "GAIN %.1fx",
                   (double)synth_mic_gain_from_percent(model->mic_gain_percent));
         pocket_oled_draw_text_row(display, row + 1, "HOLD BTN1 TO RECORD");
-#else
-        pocket_oled_draw_text_row(display, row, "NOT AVAILABLE");
-#endif
         break;
     case SYNTH_PLAY_MODE_DRUM_MODE:
         oled_display_draw_rowf(display, row, "KIT %s", synth_drum_kit_name(model->drum_kit));
@@ -441,19 +437,7 @@ static void draw_looper_track(pocket_oled_t *display,
 
 static void draw_looper_meter(pocket_oled_t *display, const play_ui_model_t *model, int row)
 {
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-    const synth_looper_meter_t *meter = &model->looper.meter;
-    const char *limit = meter->clipped_samples > 0 ? "!" : "";
-    oled_display_draw_rowf(display,
-              row,
-              "M IN%3u LP%3u O%3u%s",
-              (unsigned)meter->live_peak_percent,
-              (unsigned)meter->loop_peak_percent,
-              (unsigned)meter->output_peak_percent,
-              limit);
-#else
     oled_display_draw_rowf(display, row, "%.21s", model->looper.message);
-#endif
 }
 
 static void draw_looper(pocket_oled_t *display, const play_ui_model_t *model)

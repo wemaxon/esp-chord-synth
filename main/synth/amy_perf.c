@@ -30,10 +30,8 @@ typedef struct {
     uint64_t cycle_us_total;
     uint64_t cycle_us_max;
     int64_t next_log_us;
-    int64_t next_profile_log_us;
 } amy_perf_stats_t;
 
-#if ESP_CHORD_SYNTH_AMY_PERF_LOG_ENABLED
 typedef struct {
     uint16_t audible;
     uint16_t audible_low;
@@ -41,15 +39,11 @@ typedef struct {
     uint16_t aux;
     uint16_t suspended;
 } amy_osc_stats_t;
-#endif
 
-#if ESP_CHORD_SYNTH_AMY_PERF_LOG_ENABLED || ESP_CHORD_SYNTH_AMY_PROFILE_LOG_ENABLED
 static const char *TAG = "SYNTH_AMY";
-#endif
 
 static amy_perf_stats_t s_perf;
 
-#if ESP_CHORD_SYNTH_AMY_PERF_LOG_ENABLED
 static amy_osc_stats_t amy_runtime_osc_stats(void)
 {
     amy_osc_stats_t stats = {0};
@@ -87,7 +81,6 @@ static amy_osc_stats_t amy_runtime_osc_stats(void)
     }
     return stats;
 }
-#endif
 
 void synth_amy_perf_reset(void)
 {
@@ -106,8 +99,6 @@ void synth_amy_perf_record_block(uint32_t render_us,
                                  uint16_t allocated_patch_oscs,
                                  uint32_t audio_block_budget_us)
 {
-#if ESP_CHORD_SYNTH_AMY_PERF_LOG_ENABLED || ESP_CHORD_SYNTH_AMY_PROFILE_LOG_ENABLED
-#if ESP_CHORD_SYNTH_AMY_PERF_LOG_ENABLED
     if (s_perf.next_log_us == 0) {
         s_perf.next_log_us =
             now_us + ((int64_t)ESP_CHORD_SYNTH_AMY_PERF_LOG_INTERVAL_MS * 1000);
@@ -239,44 +230,6 @@ void synth_amy_perf_record_block(uint32_t render_us,
         s_perf.next_log_us =
             now_us + ((int64_t)ESP_CHORD_SYNTH_AMY_PERF_LOG_INTERVAL_MS * 1000);
     }
-#else
-    (void)render_us;
-    (void)amy_us;
-    (void)flanger_us;
-    (void)looper_us;
-    (void)write_us;
-    (void)input_us;
-    (void)input_error;
-    (void)app_active_oscs;
-    (void)allocated_patch_oscs;
-    (void)audio_block_budget_us;
-#endif
 
-#if ESP_CHORD_SYNTH_AMY_PROFILE_LOG_ENABLED
-    if (s_perf.next_profile_log_us == 0) {
-        s_perf.next_profile_log_us =
-            now_us + ((int64_t)ESP_CHORD_SYNTH_AMY_PROFILE_LOG_INTERVAL_MS * 1000);
-    }
-    if (now_us >= s_perf.next_profile_log_us) {
-        ESP_LOGI(TAG, "AMY profile window follows");
-        amy_profiles_print();
-        s_perf.next_profile_log_us =
-            now_us + ((int64_t)ESP_CHORD_SYNTH_AMY_PROFILE_LOG_INTERVAL_MS * 1000);
-    }
-#else
     (void)now_us;
-#endif
-#else
-    (void)render_us;
-    (void)amy_us;
-    (void)flanger_us;
-    (void)looper_us;
-    (void)write_us;
-    (void)input_us;
-    (void)input_error;
-    (void)now_us;
-    (void)app_active_oscs;
-    (void)allocated_patch_oscs;
-    (void)audio_block_budget_us;
-#endif
 }

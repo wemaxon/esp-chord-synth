@@ -7,11 +7,8 @@ endif()
 idf_component_register(
     SRCS
         "main.c"
-        "diagnostics/amy_patch_browser.c"
         "diagnostics/diagnostic_ui.c"
-        "diagnostics/i2c_scan.c"
         "diagnostics/level_calibration.c"
-        "diagnostics/sine_output.c"
         "esp_chord_synth.c"
         "hal/audio_codec.c"
         "hmi/calibration_math.c"
@@ -75,14 +72,12 @@ idf_component_register(
     REQUIRES
         ads1115
         amy
-        es8388
         es8390
         esp_driver_gpio
         esp_driver_i2c
         esp_driver_i2s
         esp_driver_pcnt
         nvs_flash
-        pcf8574
         pcf8575
         pocket-oled
         hil_console

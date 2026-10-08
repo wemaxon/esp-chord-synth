@@ -14,13 +14,8 @@
 #include "hmi/control_i2c.h"
 #include "hmi/control_logic.h"
 #include "hmi/joystick_calibration.h"
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_PCNT_ENCODER
 #include "hmi/rotary_encoder.h"
-#endif
 #include "hmi/switch_expander.h"
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_ADS1115
-#include "hmi/wheel_calibration.h"
-#endif
 
 #define CONTROLS_TASK_STACK_SIZE 4096
 
@@ -79,10 +74,8 @@ static const switch_mapping_t SWITCH_MAP[CONTROL_SWITCH_COUNT] = {
 
 static bool s_initialized;
 static i2c_master_bus_handle_t s_i2c_bus;
-#if ESP_CHORD_SYNTH_ADS1115_ENABLED
 static ads1115_t s_ads1115;
 static bool s_ads1115_present;
-#endif
 static switch_expander_t s_expanders[SWITCH_EXPANDER_STORAGE_COUNT];
 static uint16_t s_expander_port_state[SWITCH_EXPANDER_STORAGE_COUNT];
 static bool s_expander_present[SWITCH_EXPANDER_STORAGE_COUNT];
@@ -90,9 +83,7 @@ static control_debounce_t s_switches[CONTROL_SWITCH_COUNT];
 static control_event_queue_t s_event_queue;
 static control_joystick_state_t s_joystick;
 static control_wheel_state_t s_wheel;
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_PCNT_ENCODER
 static rotary_encoder_t s_rotary_encoder;
-#endif
 static volatile uint32_t s_gpio_irq_pending_mask;
 static volatile bool s_expander_irq_pending;
 static uint32_t s_gpio_debounce_pending_mask;
@@ -326,11 +317,7 @@ static void push_event(control_switch_t sw, bool pressed)
 
 static void log_switch_event(control_switch_t sw, bool pressed)
 {
-#if ESP_CHORD_SYNTH_CONTROL_EVENT_LOG_ENABLED
-    ESP_LOGI(TAG, "%s %s", controls_switch_name(sw), pressed ? "pressed" : "released");
-#else
     ESP_LOGV(TAG, "%s %s", controls_switch_name(sw), pressed ? "pressed" : "released");
-#endif
 }
 
 static bool mapping_is_available(const switch_mapping_t *mapping)
@@ -383,7 +370,6 @@ static esp_err_t init_i2c_peripherals(void *ctx)
 {
     (void)ctx;
 
-#if ESP_CHORD_SYNTH_ADS1115_ENABLED
     esp_err_t err = probe_i2c_addr(ESP_CHORD_SYNTH_ADS1115_ADDR);
     if (err != ESP_OK) {
         ESP_LOGE(TAG,
@@ -410,7 +396,6 @@ static esp_err_t init_i2c_peripherals(void *ctx)
                      ESP_CHORD_SYNTH_ADS1115_JOYSTICK_Y_CH);
         }
     }
-#endif
 
     for (size_t i = 0; i < configured_expander_count(); ++i) {
         esp_err_t err = probe_i2c_addr(SWITCH_EXPANDER_ADDRS[i]);
@@ -529,11 +514,6 @@ static esp_err_t update_expander_switches(TickType_t now_ticks)
             return err;
         }
         s_expander_port_state[i] = port_state;
-#if ESP_CHORD_SYNTH_CONTROL_PORT_LOG_ENABLED
-        if (port_state != previous) {
-            ESP_LOGI(TAG, "switch expander %u port=0x%04x", (unsigned)i, (unsigned)port_state);
-        }
-#endif
     }
 
     for (size_t i = 0; i < CONTROL_SWITCH_COUNT; ++i) {
@@ -565,7 +545,6 @@ static void update_gpio_switches(TickType_t now_ticks)
 static esp_err_t update_joystick(void)
 {
     control_joystick_state_t next = {0};
-#if ESP_CHORD_SYNTH_ADS1115_ENABLED
     if (!s_ads1115_present) {
         portENTER_CRITICAL(&s_state_mux);
         s_joystick = next;
@@ -602,48 +581,14 @@ static esp_err_t update_joystick(void)
         next.y.value = virtual_y;
     }
     next.direction = controls_joystick_direction_update(previous, next.x.value, next.y.value);
-#else
-    next.direction = CONTROL_JOYSTICK_CENTER;
-#endif
     portENTER_CRITICAL(&s_state_mux);
     s_joystick = next;
     portEXIT_CRITICAL(&s_state_mux);
     return ESP_OK;
 }
 
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_ADS1115
-static float clamp01(float value)
-{
-    if (value < 0.0f) {
-        return 0.0f;
-    }
-    if (value > 1.0f) {
-        return 1.0f;
-    }
-    return value;
-}
-#endif
 
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_ADS1115
-static void set_absolute_wheel_state(int16_t raw, float value, bool present)
-{
-    value = clamp01(value);
-    control_wheel_state_t next = {
-        .present = present,
-        .type = CONTROL_WHEEL_ABSOLUTE,
-        .data.absolute = {
-            .raw = raw,
-            .value = value,
-            .percent = (uint8_t)((value * 100.0f) + 0.5f),
-        },
-    };
-    portENTER_CRITICAL(&s_state_mux);
-    s_wheel = next;
-    portEXIT_CRITICAL(&s_state_mux);
-}
-#endif
 
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_PCNT_ENCODER
 static void set_relative_wheel_state(int32_t position)
 {
     control_wheel_state_t next = {
@@ -655,33 +600,14 @@ static void set_relative_wheel_state(int32_t position)
     s_wheel = next;
     portEXIT_CRITICAL(&s_state_mux);
 }
-#endif
 
 static esp_err_t update_i2c_wheel(void)
 {
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_ADS1115
-    if (!s_ads1115_present) {
-        set_absolute_wheel_state(0,
-                                 (float)ESP_CHORD_SYNTH_WHEEL_DEFAULT_PERCENT / 100.0f,
-                                 false);
-        return ESP_OK;
-    }
-
-    int16_t raw = 0;
-    esp_err_t err = ads1115_read_single_ended(&s_ads1115, (ads1115_channel_t)ESP_CHORD_SYNTH_ADS1115_WHEEL_CH, &raw);
-    if (err != ESP_OK) {
-        log_control_io_error("ADS1115 wheel read", err);
-        return err;
-    }
-
-    set_absolute_wheel_state(raw, wheel_calibration_normalize(raw), true);
-#endif
     return ESP_OK;
 }
 
 static esp_err_t update_rotary_wheel(void)
 {
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_PCNT_ENCODER
     int32_t position = 0;
     esp_err_t err = rotary_encoder_get_position(&s_rotary_encoder, &position);
     if (err != ESP_OK) {
@@ -689,15 +615,6 @@ static esp_err_t update_rotary_wheel(void)
         return err;
     }
     set_relative_wheel_state(position);
-#elif ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_NONE
-    control_wheel_state_t next = {
-        .present = false,
-        .type = CONTROL_WHEEL_NONE,
-    };
-    portENTER_CRITICAL(&s_state_mux);
-    s_wheel = next;
-    portEXIT_CRITICAL(&s_state_mux);
-#endif
     return ESP_OK;
 }
 
@@ -740,11 +657,7 @@ static void log_pressed_switches(uint32_t pressed_mask)
             used += snprintf(line + used, sizeof(line) - used, " %s", controls_switch_name((control_switch_t)i));
         }
     }
-#if ESP_CHORD_SYNTH_CONTROL_EVENT_LOG_ENABLED
-    ESP_LOGI(TAG, "%s", line);
-#else
     ESP_LOGV(TAG, "%s", line);
-#endif
 }
 
 static void service_task(void *arg)
@@ -844,9 +757,6 @@ esp_err_t controls_init(i2c_master_bus_handle_t bus)
 
     s_i2c_bus = bus;
     ESP_RETURN_ON_ERROR(joystick_calibration_init(), TAG, "joystick calibration init failed");
-#if ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_ADS1115
-    ESP_RETURN_ON_ERROR(wheel_calibration_init(), TAG, "wheel calibration init failed");
-#elif ESP_CHORD_SYNTH_WHEEL_SOURCE == ESP_CHORD_SYNTH_WHEEL_SOURCE_PCNT_ENCODER
     const rotary_encoder_config_t encoder_config = {
         .phase_a_gpio = ESP_CHORD_SYNTH_ENCODER_PHASE_A_GPIO,
         .phase_b_gpio = ESP_CHORD_SYNTH_ENCODER_PHASE_B_GPIO,
@@ -863,7 +773,6 @@ esp_err_t controls_init(i2c_master_bus_handle_t bus)
              ESP_CHORD_SYNTH_ENCODER_PHASE_B_GPIO,
              (unsigned)ESP_CHORD_SYNTH_ENCODER_COUNTS_PER_DETENT,
              ESP_CHORD_SYNTH_ENCODER_INTERNAL_PULLUPS ? "internal" : "external");
-#endif
     ESP_RETURN_ON_ERROR(init_interrupt_pin(), TAG, "PCF interrupt pin failed");
     ESP_RETURN_ON_ERROR(control_i2c_call(init_i2c_peripherals, NULL, pdMS_TO_TICKS(500)), TAG, "control I2C peripheral init failed");
 

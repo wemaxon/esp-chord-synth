@@ -29,10 +29,6 @@ static const uint32_t MIN_RECORD_MS = 120;
 static const uint32_t RECORD_LATENCY_MS = 90;
 /* Loop-end crossfade into the pre-roll; keeps the wrap click-free. */
 static const uint32_t SEAM_MS = 50;
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-static const uint32_t METER_LOG_INTERVAL_MS = 1000;
-static const uint32_t CLIP_LOG_INTERVAL_MS = 500;
-#endif
 /* Initialized before task startup, then written only by the audio task. */
 static synth_looper_track_t s_tracks[SYNTH_LOOPER_TRACK_COUNT];
 static uint32_t s_sample_rate_hz;
@@ -63,11 +59,6 @@ static synth_looper_message_code_t s_message_code = SYNTH_LOOPER_MESSAGE_EMPTY;
 static uint8_t s_message_arg0;
 static uint8_t s_message_arg1;
 static _Atomic uint32_t s_audio_block;
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-static synth_looper_meter_t s_meter;
-static uint64_t s_next_meter_log_frame;
-static uint64_t s_next_clip_log_frame;
-#endif
 /* Application-to-audio commands and audio-to-application immutable views. */
 static synth_looper_command_queue_t s_command_queue;
 static synth_looper_snapshot_store_t s_snapshot_store;
@@ -167,11 +158,6 @@ static void clear_all(void)
     s_mute_mask = 0;
     s_solo_mask = 0;
     synth_metronome_set_enabled(&s_record_metronome, false, s_current_bpm, s_global_frame);
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-    memset(&s_meter, 0, sizeof(s_meter));
-    s_next_meter_log_frame = 0;
-    s_next_clip_log_frame = 0;
-#endif
     set_message(SYNTH_LOOPER_MESSAGE_CLEARED, 0, 0);
 }
 
@@ -200,46 +186,6 @@ static bool track_is_audible(uint8_t track)
     return (s_mute_mask & bit) == 0;
 }
 
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-static void log_meter_if_due(const synth_looper_meter_t *meter,
-                             uint64_t block_start_frame,
-                             uint8_t max_audible_tracks)
-{
-    if (meter == NULL || s_sample_rate_hz == 0) {
-        return;
-    }
-
-    bool clipped = meter->clipped_samples > 0;
-    uint64_t *next_log_frame = clipped ? &s_next_clip_log_frame : &s_next_meter_log_frame;
-    if (block_start_frame < *next_log_frame) {
-        return;
-    }
-
-    uint32_t interval_frames = ms_to_frames(clipped ? CLIP_LOG_INTERVAL_MS : METER_LOG_INTERVAL_MS);
-    if (interval_frames == 0) {
-        interval_frames = 1;
-    }
-    *next_log_frame = block_start_frame + interval_frames;
-
-    if (clipped) {
-        ESP_LOGW(TAG,
-                 "mix clipped live=%u%% loop=%u%% out=%u%% clipped=%u audible_tracks=%u",
-                 (unsigned)meter->live_peak_percent,
-                 (unsigned)meter->loop_peak_percent,
-                 (unsigned)meter->output_peak_percent,
-                 (unsigned)meter->clipped_samples,
-                 (unsigned)max_audible_tracks);
-    } else {
-        ESP_LOGD(TAG,
-                 "mix meter live=%u%% loop=%u%% out=%u%% clipped=%u audible_tracks=%u",
-                 (unsigned)meter->live_peak_percent,
-                 (unsigned)meter->loop_peak_percent,
-                 (unsigned)meter->output_peak_percent,
-                 (unsigned)meter->clipped_samples,
-                 (unsigned)max_audible_tracks);
-    }
-}
-#endif
 
 static esp_err_t ensure_track_buffer(uint8_t track)
 {
@@ -534,9 +480,6 @@ static void build_runtime_view(synth_looper_runtime_view_t *view)
         .record_metronome_enabled = s_record_metronome_enabled,
         .record_metronome_active = synth_metronome_is_enabled(&s_record_metronome),
     };
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-    view->meter = s_meter;
-#endif
 
     for (uint8_t track = 0; track < SYNTH_LOOPER_TRACK_COUNT; ++track) {
         view->track_state[track] = s_tracks[track].state;
@@ -852,13 +795,6 @@ void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uin
     uint16_t current_bpm = 120;
     synth_metronome_t global_metronome = {0};
     synth_metronome_t record_metronome = {0};
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-    uint32_t live_peak = 0;
-    uint32_t loop_peak = 0;
-    uint32_t output_peak = 0;
-    uint8_t max_audible_tracks = 0;
-    synth_looper_meter_t block_meter = {0};
-#endif
 
     uint64_t block_start = s_global_frame;
     s_global_frame += frames;
@@ -879,9 +815,6 @@ void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uin
         (!has_active_track &&
          !synth_metronome_is_enabled(&global_metronome) &&
          !synth_metronome_is_enabled(&record_metronome))) {
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-        memset(&s_meter, 0, sizeof(s_meter));
-#endif
         atomic_fetch_add_explicit(&s_audio_block, 1, memory_order_release);
         publish_runtime_view();
         return;
@@ -947,11 +880,6 @@ void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uin
                 ++active_playback_tracks;
             }
         }
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-        if (active_playback_tracks > max_audible_tracks) {
-            max_audible_tracks = active_playback_tracks;
-        }
-#endif
 
         if (active_playback_tracks > 0) {
             loop_mix = synth_looper_dsp_apply_gain_q8(
@@ -959,48 +887,21 @@ void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uin
                 synth_looper_dsp_bus_gain_q8(active_playback_tracks));
         }
         loop_mix += click_mix;
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-        synth_looper_dsp_meter_peak(&loop_peak, loop_mix);
-#endif
 
         uint32_t sample_index = frame * channels;
         bool mix_path_active = active_playback_tracks > 0 || click_mix != 0;
         if (!mix_path_active) {
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-            for (uint8_t channel = 0; channel < channels; ++channel) {
-                int32_t live = block[sample_index + channel];
-                synth_looper_dsp_meter_peak(&live_peak, live);
-                synth_looper_dsp_meter_peak(&output_peak, live);
-            }
-#endif
             continue;
         }
 
         for (uint8_t channel = 0; channel < channels; ++channel) {
             int32_t live_input = block[sample_index + channel];
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-            synth_looper_dsp_meter_peak(&live_peak, live_input);
-#endif
             int32_t mixed = live_input + loop_mix;
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-            block[sample_index + channel] = synth_looper_dsp_saturate(mixed, &block_meter);
-            synth_looper_dsp_meter_peak(&output_peak, block[sample_index + channel]);
-#else
-            block[sample_index + channel] = synth_looper_dsp_saturate(mixed, NULL);
-#endif
+            block[sample_index + channel] = synth_looper_dsp_encode_sample(mixed);
         }
     }
 
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-    block_meter.live_peak_percent = synth_looper_dsp_peak_percent(live_peak);
-    block_meter.loop_peak_percent = synth_looper_dsp_peak_percent(loop_peak);
-    block_meter.output_peak_percent = synth_looper_dsp_peak_percent(output_peak);
-    log_meter_if_due(&block_meter, block_start, max_audible_tracks);
-#endif
 
-#if ESP_CHORD_SYNTH_LOOPER_MIX_METER_ENABLED
-    s_meter = block_meter;
-#endif
     s_record_metronome = record_metronome;
     atomic_fetch_add_explicit(&s_audio_block, 1, memory_order_release);
     publish_runtime_view();

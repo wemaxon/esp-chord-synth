@@ -91,7 +91,6 @@ typedef struct {
     uint8_t track_volume_percent[SYNTH_LOOPER_TRACK_COUNT];
     uint8_t mute_mask;
     uint8_t solo_mask;
-    synth_looper_meter_t meter;
     uint64_t global_frame;
     uint32_t master_length_frames;
     /* Audio frame of loop position 0 of the first loop; valid with a master. */

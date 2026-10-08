@@ -19,8 +19,6 @@ add_library(test_build_options INTERFACE)
 target_include_directories(test_build_options INTERFACE
     "${REPO_ROOT}/main"
     "${CMAKE_CURRENT_SOURCE_DIR}/fakes/esp_idf"
-    "${REPO_ROOT}/components/pcf857x"
-    "${REPO_ROOT}/components/pcf8574"
     "${REPO_ROOT}/components/pcf8575"
     "${REPO_ROOT}/components/amy/amy/src"
     "${REPO_ROOT}/components/hil_console/include")
@@ -94,9 +92,7 @@ native_test(chord
     main/synth/app/key.c)
 native_test(calibration_store
     main/hmi/calibration_store.c)
-native_test(pcf857x
-    components/pcf857x/pcf857x.c
-    components/pcf8574/pcf8574.c
+native_test(pcf8575
     components/pcf8575/pcf8575.c)
 native_test(mic_sample_dsp
     main/synth/mic_sample_dsp.c)

@@ -125,7 +125,6 @@ void synth_looper_view_to_snapshot(uint32_t sample_rate_hz,
             snapshot->track_ms[track] = snapshot->track_position_ms[track];
         }
     }
-    snapshot->meter = view->meter;
     snapshot->current_track = view->current_track;
     snapshot->page = view->current_track / SYNTH_LOOPER_TRACKS_PER_PAGE;
     snapshot->bar_count = view->bar_count;

@@ -46,8 +46,6 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t device,
     return s_transmit_result;
 }
 
-#include "pcf857x.h"
-#include "pcf8574.h"
 #include "pcf8575.h"
 
 static void reset_fake_bus(void)
@@ -58,22 +56,6 @@ static void reset_fake_bus(void)
     s_rx[0] = 0;
     s_rx[1] = 0;
     s_transmit_result = ESP_OK;
-}
-
-int32_t host_vector_pcf8574_init_latch(void)
-{
-    pcf8574_t device;
-    reset_fake_bus();
-    pcf8574_init(&device, (i2c_master_bus_handle_t)(uintptr_t)1, 0x20, 400000, 10);
-    return device.output_latch;
-}
-
-int32_t host_vector_pcf8575_init_latch(void)
-{
-    pcf8575_t device;
-    reset_fake_bus();
-    pcf8575_init(&device, (i2c_master_bus_handle_t)(uintptr_t)1, 0x20, 400000, 10);
-    return device.output_latch;
 }
 
 int32_t host_vector_pcf8575_write_encoding(void)
@@ -97,29 +79,26 @@ int32_t host_vector_pcf8575_read_decoding(void)
     return value;
 }
 
-int32_t host_vector_pcf8575_failed_write_latch(void)
+int32_t host_vector_pcf8575_failed_write(void)
 {
     pcf8575_t device;
     reset_fake_bus();
     pcf8575_init(&device, (i2c_master_bus_handle_t)(uintptr_t)1, 0x20, 400000, 10);
     s_transmit_result = ESP_FAIL;
-    pcf8575_write_port(&device, 0);
-    return device.output_latch;
+    return pcf8575_write_port(&device, 0);
 }
 
-int32_t host_vector_pcf8574_pin_bound(void)
+int32_t host_vector_pcf8575_null_bus(void)
 {
-    pcf8574_t device = {0};
-    return pcf8574_write_pin(&device, 8, true);
+    pcf8575_t device;
+    return pcf8575_init(&device, NULL, 0x20, 400000, 10);
 }
 
 int main(void)
 {
-    CHECK_VECTOR(host_vector_pcf8574_init_latch, 255);
-    CHECK_VECTOR(host_vector_pcf8575_init_latch, 65535);
     CHECK_VECTOR(host_vector_pcf8575_write_encoding, 175053);
     CHECK_VECTOR(host_vector_pcf8575_read_decoding, 4660);
-    CHECK_VECTOR(host_vector_pcf8575_failed_write_latch, 65535);
-    CHECK_VECTOR(host_vector_pcf8574_pin_bound, 258);
+    CHECK_VECTOR(host_vector_pcf8575_failed_write, ESP_FAIL);
+    CHECK_VECTOR(host_vector_pcf8575_null_bus, ESP_ERR_INVALID_ARG);
     return 0;
 }

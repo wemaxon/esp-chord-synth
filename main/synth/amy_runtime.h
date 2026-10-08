@@ -10,7 +10,8 @@
 #define AMY_STEREO_PAIR_OFFSET AMY_MUSICAL_VOICE_COUNT
 #define AMY_PATCH_MAIN_SYNTH 0
 #define AMY_PATCH_PAIR_SYNTH 1
-#define AMY_PATCH_SYNTH_COUNT (ESP_CHORD_SYNTH_AMY_STEREO_PAIRS ? 2U : 1U)
+/* Each patch sound runs twice: the main synth and its detuned stereo pair. */
+#define AMY_PATCH_SYNTH_COUNT 2U
 #define AMY_JUNO_OSCS_PER_VOICE 5
 #define AMY_DX7_OSCS_PER_VOICE 8
 #define AMY_PCM_OSCS_PER_VOICE 1

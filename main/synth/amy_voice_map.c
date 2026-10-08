@@ -19,23 +19,6 @@ static const float VOICE_MAIN_PANS[AMY_MUSICAL_VOICE_COUNT] = {
     0.20f, 0.80f, 0.35f, 0.65f, 0.45f, 0.55f,
 };
 
-static void format_midi_note(uint8_t midi_note, char *buffer, size_t buffer_size)
-{
-    static const char *const NOTE_NAMES[12] = {
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    };
-
-    if (buffer == NULL || buffer_size == 0) {
-        return;
-    }
-
-    snprintf(buffer,
-             buffer_size,
-             "%s%d",
-             NOTE_NAMES[midi_note % 12],
-             (int)(midi_note / 12) - 1);
-}
-
 static uint8_t octave_fill_note(uint8_t note)
 {
     return note <= 115 ? (uint8_t)(note + 12U) : note;
@@ -128,31 +111,4 @@ void amy_voice_map_build_assignment(const synth_chord_t *chord,
     assign_voice_note(assignments, 3, chord_fill_note(chord, 3));
     assign_voice_note(assignments, 4, chord_fill_note(chord, 4));
     assign_voice_note(assignments, 5, chord_fill_note(chord, 5));
-}
-
-void amy_voice_map_append_note_log(char *buffer,
-                                   size_t buffer_size,
-                                   size_t *used,
-                                   const char *prefix,
-                                   uint8_t role,
-                                   uint8_t note)
-{
-    if (buffer == NULL || used == NULL || *used >= buffer_size || role >= AMY_MUSICAL_VOICE_COUNT) {
-        return;
-    }
-
-    char note_name[8] = {0};
-    format_midi_note(note, note_name, sizeof(note_name));
-    int written = snprintf(buffer + *used,
-                           buffer_size - *used,
-                           "%s%s%s=%s(%u)",
-                           *used == 0 ? "" : " ",
-                           prefix,
-                           amy_voice_map_role_name(role),
-                           note_name,
-                           note);
-    if (written > 0) {
-        size_t available = buffer_size - *used;
-        *used += (size_t)written < available ? (size_t)written : available - 1U;
-    }
 }
