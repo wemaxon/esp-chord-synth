@@ -70,7 +70,7 @@ passed in.
 |---|---|
 | board | bring-up (amplifier, codec, full-duplex I2S, control bus, controls, display); accessors; private pin map `pins.h` |
 | control_bus | one task runs all control-bus I2C; input scans before display pages |
-| controls | 20 ms acquisition task: expander switches (interrupt + slow poll), joystick, wheel; events; virtual input for tests |
+| controls | 20 ms acquisition task: expander switches (on the interrupt line), joystick, wheel; events; virtual input for tests |
 | encoder | PCNT quadrature decoding |
 | joystick_cal | active joystick calibration and its NVS blob (`joy_cal/data`, version 2) |
 | display | cooperative OLED flush and row/line helpers |
