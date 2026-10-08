@@ -231,8 +231,7 @@ int host_vector_chord_invalid(void)
     request.previous_note_count = 0;
     request.bass_mode = SYNTH_BASS_MODE_SLASH;
     request.bass_degree = 0;
-    return synth_build_chord(&request, &chord) == -1 && chord.note_count == 99 &&
-           synth_build_chord(NULL, &chord) == -1 && synth_build_chord(&request, NULL) == -1;
+    return synth_build_chord(&request, &chord) == -1 && chord.note_count == 99;
 }
 int host_vector_chord_gestures(void)
 {
@@ -254,10 +253,10 @@ static int application_chords(void)
     int8_t octaves[7] = {0};
     synth_chord_pad_t state = SYNTH_CHORD_PAD_INITIALIZER;
     if (!synth_chord_pad_toggle_lock(&state, 0, SYNTH_CHORD_MOD_NINTH, SYNTH_KEY_B)) return 0;
+    state.held_mask = 3;
+    state.focus_slot = 1;
     synth_chord_build_context_t context = {.key = SYNTH_KEY_B,
-        .button_octave_shift = octaves, .chord_inversion = state.chord_inversion,
-        .locked_modifier = state.locked_modifier, .locked_key = state.locked_key,
-        .locked_octave = state.locked_octave, .held_mask = 3, .focus_slot = 1,
+        .button_octave_shift = octaves, .pad = &state,
         .modifier = SYNTH_CHORD_MOD_FLAT_MAJOR};
     synth_chord_t chord;
     if (!synth_chord_build_for_degree(&context, 1, &chord) ||
@@ -287,7 +286,7 @@ static int application_chords(void)
     if (!synth_chord_build_for_degree(&context, 2, &chord) ||
         !matches(&chord, "Dm/C", (uint8_t[]){74,77,81}, 3) || chord.bass_note != 72) return 0;
     /* Releasing the designated bass leaves the held chord's own root. */
-    context.held_mask = 2;
+    state.held_mask = 2;
     if (!synth_chord_build_for_degree(&context, 2, &chord) || chord.bass_note != 62) return 0;
     /* The selected scale reaches the engine. */
     context.scale = SYNTH_SCALE_NATURAL_MINOR;

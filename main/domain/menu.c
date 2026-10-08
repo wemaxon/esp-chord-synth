@@ -98,14 +98,11 @@ static synth_looper_nav_result_t looper_result(synth_looper_nav_action_t action)
 
 bool synth_looper_nav_visible(const synth_looper_nav_t *looper)
 {
-    return looper != NULL && looper->visible;
+    return looper->visible;
 }
 
 void synth_looper_nav_hide(synth_looper_nav_t *looper)
 {
-    if (looper == NULL) {
-        return;
-    }
     looper->visible = false;
     looper->menu_held = false;
     looper->menu_clear_used = false;
@@ -113,30 +110,23 @@ void synth_looper_nav_hide(synth_looper_nav_t *looper)
 
 void synth_looper_nav_reset_direction(synth_looper_nav_t *looper)
 {
-    if (looper != NULL) {
-        looper->last_direction = CONTROL_JOYSTICK_CENTER;
-    }
+    looper->last_direction = CONTROL_JOYSTICK_CENTER;
 }
 
 void synth_looper_nav_begin_menu_hold(synth_looper_nav_t *looper)
 {
-    if (looper == NULL) {
-        return;
-    }
     looper->menu_held = true;
     looper->menu_clear_used = false;
 }
 
 void synth_looper_nav_mark_menu_clear_used(synth_looper_nav_t *looper)
 {
-    if (looper != NULL) {
-        looper->menu_clear_used = true;
-    }
+    looper->menu_clear_used = true;
 }
 
 void synth_looper_nav_finish_menu_hold(synth_looper_nav_t *looper)
 {
-    if (looper == NULL || !looper->menu_held) {
+    if (!looper->menu_held) {
         return;
     }
     if (!looper->menu_clear_used) {
@@ -148,7 +138,7 @@ void synth_looper_nav_finish_menu_hold(synth_looper_nav_t *looper)
 
 bool synth_looper_nav_periodic_due(synth_looper_nav_t *looper, bool screen_visible, uint32_t now_ms)
 {
-    if (looper == NULL || !screen_visible) {
+    if (!screen_visible) {
         return false;
     }
     if ((int32_t)(now_ms - looper->next_ui_ms) < 0) {
@@ -160,9 +150,6 @@ bool synth_looper_nav_periodic_due(synth_looper_nav_t *looper, bool screen_visib
 
 static synth_looper_nav_result_t open_screen(synth_looper_nav_t *looper, uint32_t now_ms)
 {
-    if (looper == NULL) {
-        return (synth_looper_nav_result_t){0};
-    }
     looper->visible = true;
     looper->last_direction = CONTROL_JOYSTICK_CENTER;
     looper->next_ui_ms = now_ms;
@@ -171,9 +158,6 @@ static synth_looper_nav_result_t open_screen(synth_looper_nav_t *looper, uint32_
 
 synth_looper_nav_result_t synth_looper_nav_click(synth_looper_nav_t *looper, uint32_t now_ms)
 {
-    if (looper == NULL) {
-        return (synth_looper_nav_result_t){0};
-    }
     if (!looper->visible) {
         return open_screen(looper, now_ms);
     }
@@ -191,7 +175,7 @@ synth_looper_nav_result_t synth_looper_nav_handle_joystick(synth_looper_nav_t *l
                                                            control_joystick_direction_t direction,
                                                            bool current_track_waiting)
 {
-    if (looper == NULL || direction == looper->last_direction) {
+    if (direction == looper->last_direction) {
         return (synth_looper_nav_result_t){0};
     }
     looper->last_direction = direction;

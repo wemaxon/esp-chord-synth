@@ -15,19 +15,12 @@ static synth_mixer_result_t mixer_result(bool handled)
 
 void synth_mixer_reset(synth_mixer_t *mixer)
 {
-    if (mixer == NULL) {
-        return;
-    }
     mixer->held_mask = 0;
     mixer->action_mask = 0;
 }
 
 uint8_t synth_mixer_first_held_track(const synth_mixer_t *mixer)
 {
-    if (mixer == NULL) {
-        return SYNTH_MIXER_NO_TRACK;
-    }
-
     for (uint8_t track = 0; track < SYNTH_LOOPER_TRACK_COUNT; ++track) {
         if ((mixer->held_mask & (1U << track)) != 0) {
             return track;
@@ -38,7 +31,7 @@ uint8_t synth_mixer_first_held_track(const synth_mixer_t *mixer)
 
 void synth_mixer_mark_action(synth_mixer_t *mixer, uint8_t track)
 {
-    if (mixer != NULL && track < SYNTH_LOOPER_TRACK_COUNT) {
+    if (track < SYNTH_LOOPER_TRACK_COUNT) {
         mixer->action_mask |= (uint8_t)(1U << track);
     }
 }

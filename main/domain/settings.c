@@ -267,18 +267,11 @@ static uint8_t next_level(uint8_t current, uint8_t count)
 
 synth_setting_t synth_effects_selected(const synth_effects_t *effects)
 {
-    if (effects == NULL) {
-        return SYNTH_SETTING_REVERB;
-    }
     return (synth_setting_t)(effects->effect_index % SYNTH_SETTING_COUNT);
 }
 
 void synth_effects_step_selected(synth_effects_t *effects, int8_t steps)
 {
-    if (effects == NULL) {
-        return;
-    }
-
     int value = (int)effects->effect_index + steps;
     while (value < 0) {
         value += SYNTH_SETTING_COUNT;
@@ -288,7 +281,7 @@ void synth_effects_step_selected(synth_effects_t *effects, int8_t steps)
 
 void synth_effects_toggle_enabled(synth_effects_t *effects, synth_setting_t effect)
 {
-    if (effects == NULL || effect >= SYNTH_SETTING_COUNT) {
+    if (effect >= SYNTH_SETTING_COUNT) {
         return;
     }
     effects->enabled[effect] = !effects->enabled[effect];
@@ -296,44 +289,29 @@ void synth_effects_toggle_enabled(synth_effects_t *effects, synth_setting_t effe
 
 void synth_effects_step_lfo_level(synth_effects_t *effects)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->lfo_level = next_level(effects->lfo_level, synth_lfo_level_count());
     effects->enabled[SYNTH_SETTING_LFO] = effects->lfo_level > 0;
 }
 
 void synth_effects_step_delay_level(synth_effects_t *effects)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->delay_level = next_level(effects->delay_level, synth_delay_level_count());
     effects->enabled[SYNTH_SETTING_DELAY] = effects->delay_level > 0;
 }
 
 void synth_effects_step_tremolo_level(synth_effects_t *effects)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->tremolo_level = next_level(effects->tremolo_level, synth_tremolo_level_count());
     effects->enabled[SYNTH_SETTING_TREMOLO] = effects->tremolo_level > 0;
 }
 
 void synth_effects_step_voice_level(synth_effects_t *effects)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->voice_level = next_level(effects->voice_level, synth_voice_level_count());
 }
 
 void synth_effects_step_adsr_preset(synth_effects_t *effects)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->adsr_preset = next_level(effects->adsr_preset, SYNTH_ADSR_PRESET_COUNT);
     synth_envelope_t preset = synth_adsr_preset_envelope(effects->adsr_preset);
     effects->attack_ms = preset.attack_ms;
@@ -343,26 +321,17 @@ void synth_effects_step_adsr_preset(synth_effects_t *effects)
 
 void synth_effects_step_glide_level(synth_effects_t *effects)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->glide_level = next_level(effects->glide_level, synth_glide_level_count());
 }
 
 void synth_effects_set_attack_ms(synth_effects_t *effects, uint32_t attack_ms)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->attack_ms = attack_ms;
     effects->adsr_modified = true;
 }
 
 void synth_effects_set_release_ms(synth_effects_t *effects, uint32_t release_ms)
 {
-    if (effects == NULL) {
-        return;
-    }
     effects->release_ms = release_ms;
     effects->adsr_modified = true;
 }
@@ -370,12 +339,10 @@ void synth_effects_set_release_ms(synth_effects_t *effects, uint32_t release_ms)
 synth_envelope_t synth_effects_envelope(const synth_effects_t *effects,
                                         bool repeat_mode)
 {
-    uint8_t preset = effects != NULL ? effects->adsr_preset : SYNTH_ADSR_DEFAULT_PRESET;
+    uint8_t preset = effects->adsr_preset;
     synth_envelope_t envelope = synth_adsr_preset_envelope(preset);
-    if (effects != NULL) {
-        envelope.attack_ms = effects->attack_ms;
-        envelope.release_ms = effects->release_ms;
-    }
+    envelope.attack_ms = effects->attack_ms;
+    envelope.release_ms = effects->release_ms;
 
     uint32_t repeat_cap_ms = synth_adsr_repeat_release_cap_ms();
     if (repeat_mode && envelope.release_ms > repeat_cap_ms) {
@@ -386,7 +353,7 @@ synth_envelope_t synth_effects_envelope(const synth_effects_t *effects,
 
 uint16_t synth_effects_glide_ms(const synth_effects_t *effects)
 {
-    return synth_glide_ms(effects != NULL ? effects->glide_level : 0);
+    return synth_glide_ms(effects->glide_level);
 }
 
 static const float LFO_RATE_HZ = 5.0f;
@@ -396,7 +363,7 @@ static bool advance_phase(synth_modulation_t *modulation,
                           float rate_hz,
                           uint32_t now_ms)
 {
-    if (modulation == NULL || rate_hz <= 0.0f) {
+    if (rate_hz <= 0.0f) {
         return false;
     }
     if (modulation->last_ms == 0) {
@@ -420,9 +387,6 @@ static bool advance_phase(synth_modulation_t *modulation,
 
 void synth_modulation_reset(synth_modulation_t *modulation, uint32_t now_ms)
 {
-    if (modulation == NULL) {
-        return;
-    }
     modulation->phase = 0.0f;
     modulation->last_ms = now_ms;
 }
@@ -432,8 +396,7 @@ bool synth_lfo_pitch(synth_modulation_t *modulation,
                      uint32_t now_ms,
                      float *pitch_semitones)
 {
-    if (pitch_semitones == NULL ||
-        level == 0 ||
+    if (level == 0 ||
         level >= synth_lfo_level_count() ||
         !advance_phase(modulation, LFO_RATE_HZ, now_ms)) {
         return false;
@@ -449,8 +412,7 @@ bool synth_tremolo_amount(synth_modulation_t *modulation,
                           uint32_t now_ms,
                           float *amount)
 {
-    if (amount == NULL ||
-        level == 0 ||
+    if (level == 0 ||
         level >= synth_tremolo_level_count() ||
         !advance_phase(modulation, synth_tremolo_rate_hz(level, bpm), now_ms)) {
         return false;

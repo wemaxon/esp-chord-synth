@@ -163,9 +163,6 @@ const char *synth_arp_chord_mode_name(synth_arp_chord_mode_t mode)
 
 void synth_play_stop_strum(synth_play_state_t *play)
 {
-    if (play == NULL) {
-        return;
-    }
     play->strum_active = false;
     play->strum_slot = SYNTH_PLAY_NO_SLOT;
     play->strum_voice_index = 0;
@@ -176,9 +173,6 @@ void synth_play_start_strum(synth_play_state_t *play,
                             const synth_chord_t *chord,
                             uint32_t now_ms)
 {
-    if (play == NULL || chord == NULL) {
-        return;
-    }
     play->strum_chord = *chord;
     play->strum_slot = slot;
     play->strum_voice_index = 0;
@@ -188,7 +182,7 @@ void synth_play_start_strum(synth_play_state_t *play,
 
 bool synth_play_arp_clock_active(const synth_play_state_t *play)
 {
-    return play != NULL && play->arp_last_slot != SYNTH_PLAY_NO_SLOT;
+    return play->arp_last_slot != SYNTH_PLAY_NO_SLOT;
 }
 
 void synth_play_queue_arp_source(synth_play_state_t *play,
@@ -196,7 +190,7 @@ void synth_play_queue_arp_source(synth_play_state_t *play,
                                  const synth_chord_t *chord,
                                  uint32_t now_ms)
 {
-    if (play == NULL || slot >= SYNTH_CHORD_BUTTON_COUNT || chord == NULL) {
+    if (slot >= SYNTH_CHORD_BUTTON_COUNT) {
         return;
     }
 
@@ -211,25 +205,19 @@ void synth_play_queue_arp_source(synth_play_state_t *play,
 
 void synth_play_clear_arp_source(synth_play_state_t *play, uint8_t slot)
 {
-    if (play != NULL && slot < SYNTH_CHORD_BUTTON_COUNT) {
+    if (slot < SYNTH_CHORD_BUTTON_COUNT) {
         play->arp_chord_valid[slot] = false;
     }
 }
 
 void synth_play_stop_arp(synth_play_state_t *play)
 {
-    if (play == NULL) {
-        return;
-    }
     play->arp_last_slot = SYNTH_PLAY_NO_SLOT;
     play->arp_step_index = 0;
 }
 
 void synth_play_clear_arp_sources(synth_play_state_t *play, uint32_t now_ms)
 {
-    if (play == NULL) {
-        return;
-    }
     memset(play->arp_chord_valid, 0, sizeof(play->arp_chord_valid));
     play->arp_step_index = 0;
     play->arp_next_ms = now_ms;
@@ -237,17 +225,16 @@ void synth_play_clear_arp_sources(synth_play_state_t *play, uint32_t now_ms)
 
 bool synth_play_repeat_clock_active(const synth_play_state_t *play)
 {
-    return play != NULL &&
-           (play->repeat_active ||
-            play->repeat_gate_open ||
-            play->repeat_slot != SYNTH_PLAY_NO_SLOT);
+    return play->repeat_active ||
+           play->repeat_gate_open ||
+           play->repeat_slot != SYNTH_PLAY_NO_SLOT;
 }
 
 void synth_play_queue_repeat_source(synth_play_state_t *play,
                                     uint8_t slot,
                                     uint32_t now_ms)
 {
-    if (play == NULL || slot >= SYNTH_CHORD_BUTTON_COUNT) {
+    if (slot >= SYNTH_CHORD_BUTTON_COUNT) {
         return;
     }
     if (synth_play_repeat_clock_active(play)) {
@@ -262,9 +249,6 @@ void synth_play_queue_repeat_source(synth_play_state_t *play,
 
 void synth_play_stop_repeat(synth_play_state_t *play)
 {
-    if (play == NULL) {
-        return;
-    }
     play->repeat_active = false;
     play->repeat_gate_open = false;
     play->repeat_slot = SYNTH_PLAY_NO_SLOT;
@@ -371,7 +355,7 @@ static void build_fingerpick_step(const int16_t *notes,
                                   uint32_t step_index,
                                   synth_chord_t *step)
 {
-    if (note_count == 0 || step == NULL) {
+    if (note_count == 0) {
         return;
     }
 
@@ -389,10 +373,6 @@ static void build_fingerpick_step(const int16_t *notes,
 
 void synth_chord_append_notes(synth_chord_t *dest, const synth_chord_t *step)
 {
-    if (dest == NULL || step == NULL) {
-        return;
-    }
-
     for (uint8_t i = 0; i < step->note_count && dest->note_count < SYNTH_MAX_CHORD_NOTES; ++i) {
         bool duplicate = false;
         for (uint8_t j = 0; j < dest->note_count; ++j) {
@@ -413,7 +393,7 @@ void synth_arp_step_chord(synth_arp_pattern_t pattern,
                           const synth_chord_t *source,
                           synth_chord_t *step)
 {
-    if (source == NULL || step == NULL || source->note_count == 0) {
+    if (source->note_count == 0) {
         return;
     }
 

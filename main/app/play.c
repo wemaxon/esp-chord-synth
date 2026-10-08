@@ -49,17 +49,10 @@ static bool build_chord(uint8_t degree, synth_chord_t *chord)
         .global_octave_shift = g_app.global_octave_shift,
         .button_octave_shift = g_app.button_octave_shift,
         .modifier = g_app.modifier,
-        .focus_slot = g_app.chords.focus_slot,
-        .held_mask = g_app.chords.held_mask,
-        .locked_modifier = g_app.chords.locked_modifier,
-        .locked_key = g_app.chords.locked_key,
-        .locked_octave = g_app.chords.locked_octave,
         .bass_mode = g_app.bass_mode,
         .slash_bass_slot = g_app.slash_bass_slot,
-        .chord_inversion = g_app.chords.chord_inversion,
         .voice_leading_enabled = g_app.voice_leading_enabled,
-        .voice_anchor = &g_app.chords.voice_anchor,
-        .voice_anchor_valid = g_app.chords.voice_anchor_valid,
+        .pad = &g_app.chords,
     };
     return synth_chord_build_for_degree(&context, degree, chord);
 }

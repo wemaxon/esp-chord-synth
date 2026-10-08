@@ -7,7 +7,7 @@
 void synth_chord_pad_remember_voice_anchor(synth_chord_pad_t *state,
                                            const synth_chord_t *chord)
 {
-    if (state == NULL || chord == NULL || chord->note_count == 0) {
+    if (chord->note_count == 0) {
         return;
     }
     state->voice_anchor = *chord;
@@ -16,9 +16,6 @@ void synth_chord_pad_remember_voice_anchor(synth_chord_pad_t *state,
 
 void synth_chord_pad_clear_voice_anchor(synth_chord_pad_t *state)
 {
-    if (state == NULL) {
-        return;
-    }
     memset(&state->voice_anchor, 0, sizeof(state->voice_anchor));
     state->voice_anchor_valid = false;
 }
@@ -26,10 +23,6 @@ void synth_chord_pad_clear_voice_anchor(synth_chord_pad_t *state)
 static uint8_t synth_chord_pad_first_valid_slot(const synth_chord_pad_t *state,
                                                 const bool valid[SYNTH_CHORD_BUTTON_COUNT])
 {
-    if (state == NULL || valid == NULL) {
-        return UINT8_MAX;
-    }
-
     for (uint8_t slot = 0; slot < SYNTH_CHORD_BUTTON_COUNT; ++slot) {
         if ((state->held_mask & (1U << slot)) != 0 && valid[slot]) {
             return slot;
@@ -41,9 +34,6 @@ static uint8_t synth_chord_pad_first_valid_slot(const synth_chord_pad_t *state,
 uint8_t synth_chord_pad_active_valid_slot(const synth_chord_pad_t *state,
                                           const bool valid[SYNTH_CHORD_BUTTON_COUNT])
 {
-    if (state == NULL || valid == NULL) {
-        return UINT8_MAX;
-    }
     if ((state->held_mask & (1U << state->focus_slot)) != 0 && valid[state->focus_slot]) {
         return state->focus_slot;
     }
@@ -52,10 +42,6 @@ uint8_t synth_chord_pad_active_valid_slot(const synth_chord_pad_t *state,
 
 uint8_t synth_chord_pad_focused_slot(synth_chord_pad_t *state)
 {
-    if (state == NULL) {
-        return UINT8_MAX;
-    }
-
     uint8_t slot = state->focus_slot;
     if ((state->held_mask & (1U << slot)) != 0) {
         return slot;
@@ -70,9 +56,6 @@ uint8_t synth_chord_pad_focused_slot(synth_chord_pad_t *state)
 
 void synth_chord_pad_clear_held(synth_chord_pad_t *state)
 {
-    if (state == NULL) {
-        return;
-    }
     state->held_mask = 0;
     memset(state->held_chord_valid, 0, sizeof(state->held_chord_valid));
 }
@@ -82,7 +65,7 @@ bool synth_chord_pad_toggle_lock(synth_chord_pad_t *state,
                                  synth_chord_modifier_t modifier,
                                  synth_key_t key)
 {
-    if (state == NULL || slot >= SYNTH_CHORD_BUTTON_COUNT) {
+    if (slot >= SYNTH_CHORD_BUTTON_COUNT) {
         return false;
     }
     if (modifier == SYNTH_CHORD_MOD_NONE || state->locked_modifier[slot] == modifier) {
@@ -97,9 +80,6 @@ bool synth_chord_pad_toggle_lock(synth_chord_pad_t *state,
 
 void synth_chord_pad_pin_locks(synth_chord_pad_t *state, int8_t key_octave_carry)
 {
-    if (state == NULL) {
-        return;
-    }
     for (uint8_t slot = 0; slot < SYNTH_CHORD_BUTTON_COUNT; ++slot) {
         if (state->locked_modifier[slot] != SYNTH_CHORD_MOD_NONE) {
             state->locked_octave[slot] = (int8_t)(state->locked_octave[slot] - key_octave_carry);
@@ -109,7 +89,7 @@ void synth_chord_pad_pin_locks(synth_chord_pad_t *state, int8_t key_octave_carry
 
 void synth_chord_pad_note_press(synth_chord_pad_t *state, uint8_t slot, uint32_t now_ms)
 {
-    if (state != NULL && slot < SYNTH_CHORD_BUTTON_COUNT) {
+    if (slot < SYNTH_CHORD_BUTTON_COUNT) {
         state->pressed_ms[slot] = now_ms;
     }
 }
@@ -119,8 +99,7 @@ bool synth_chord_pad_held_since(const synth_chord_pad_t *state,
                                 uint32_t now_ms,
                                 uint32_t min_ms)
 {
-    return state != NULL &&
-           slot < SYNTH_CHORD_BUTTON_COUNT &&
+    return slot < SYNTH_CHORD_BUTTON_COUNT &&
            (state->held_mask & (1U << slot)) != 0 &&
            (uint32_t)(now_ms - state->pressed_ms[slot]) >= min_ms;
 }
@@ -144,7 +123,7 @@ static uint8_t held_chord_count(const bool held_valid[SYNTH_CHORD_BUTTON_COUNT],
 
 static void append_unique_layer_note(synth_chord_t *layer, uint8_t note)
 {
-    if (layer == NULL || layer->note_count >= SYNTH_MAX_CHORD_NOTES) {
+    if (layer->note_count >= SYNTH_MAX_CHORD_NOTES) {
         return;
     }
 
@@ -159,31 +138,25 @@ static void append_unique_layer_note(synth_chord_t *layer, uint8_t note)
 static bool transient_modifier_applies(const synth_chord_build_context_t *context, uint8_t slot)
 {
     return context->modifier != SYNTH_CHORD_MOD_NONE &&
-           slot == context->focus_slot &&
-           (context->held_mask & (1U << slot)) != 0;
+           slot == context->pad->focus_slot &&
+           (context->pad->held_mask & (1U << slot)) != 0;
 }
 
 static synth_chord_modifier_t effective_modifier_for_slot(const synth_chord_build_context_t *context,
                                                           uint8_t slot)
 {
-    if (context == NULL) {
-        return SYNTH_CHORD_MOD_NONE;
-    }
     if (transient_modifier_applies(context, slot)) {
         return context->modifier;
     }
-    if (slot < SYNTH_CHORD_BUTTON_COUNT && context->locked_modifier != NULL) {
-        return context->locked_modifier[slot];
+    if (slot < SYNTH_CHORD_BUTTON_COUNT) {
+        return context->pad->locked_modifier[slot];
     }
     return SYNTH_CHORD_MOD_NONE;
 }
 
 static bool slot_is_pinned(const synth_chord_build_context_t *context, uint8_t slot)
 {
-    return context->locked_modifier != NULL &&
-           context->locked_key != NULL &&
-           context->locked_octave != NULL &&
-           context->locked_modifier[slot] != SYNTH_CHORD_MOD_NONE &&
+    return context->pad->locked_modifier[slot] != SYNTH_CHORD_MOD_NONE &&
            !transient_modifier_applies(context, slot);
 }
 
@@ -219,20 +192,13 @@ bool synth_chord_build_for_degree(const synth_chord_build_context_t *context,
                                   uint8_t degree,
                                   synth_chord_t *chord)
 {
-    if (context == NULL ||
-        context->button_octave_shift == NULL ||
-        context->chord_inversion == NULL ||
-        chord == NULL) {
-        return false;
-    }
-
     uint8_t slot = synth_chord_slot_from_degree(degree);
     if (slot >= SYNTH_CHORD_BUTTON_COUNT) {
         return false;
     }
 
     uint8_t bass_slot = synth_chord_bass_slot(slot,
-                                              context->held_mask,
+                                              context->pad->held_mask,
                                               context->bass_mode,
                                               context->slash_bass_slot);
     if (bass_slot >= SYNTH_CHORD_BUTTON_COUNT) {
@@ -247,37 +213,31 @@ bool synth_chord_build_for_degree(const synth_chord_build_context_t *context,
         .button_octave_shift = context->button_octave_shift[slot],
         .modifier = effective_modifier_for_slot(context, slot),
         .bass_mode = context->bass_mode,
-        .inversion = context->chord_inversion[slot],
+        .inversion = context->pad->chord_inversion[slot],
         .bass_degree = (uint8_t)(bass_slot + 1U),
         .bass_octave_shift = context->button_octave_shift[bass_slot],
         .voice_leading_enabled = context->voice_leading_enabled,
     };
     if (slot_is_pinned(context, slot)) {
-        request.key = context->locked_key[slot];
-        request.global_octave_shift = (int8_t)(request.global_octave_shift + context->locked_octave[slot]);
+        request.key = context->pad->locked_key[slot];
+        request.global_octave_shift = (int8_t)(request.global_octave_shift + context->pad->locked_octave[slot]);
     }
-    if (context->voice_leading_enabled &&
-        context->voice_anchor_valid &&
-        context->voice_anchor != NULL) {
-        request.previous_note_count = context->voice_anchor->note_count;
+    if (context->voice_leading_enabled && context->pad->voice_anchor_valid) {
+        request.previous_note_count = context->pad->voice_anchor.note_count;
         if (request.previous_note_count > SYNTH_MAX_CHORD_NOTES) {
             request.previous_note_count = SYNTH_MAX_CHORD_NOTES;
         }
-        memcpy(request.previous_notes, context->voice_anchor->notes, request.previous_note_count);
+        memcpy(request.previous_notes, context->pad->voice_anchor.notes, request.previous_note_count);
     }
     return synth_build_chord(&request, chord) == 0;
 }
 
 void synth_chord_format_notes(const synth_chord_t *chord, char *out, size_t out_size)
 {
-    if (out == NULL || out_size == 0) {
+    if (out_size == 0) {
         return;
     }
     out[0] = '\0';
-    if (chord == NULL) {
-        return;
-    }
-
     size_t used = 0;
     for (uint8_t i = 0; i < chord->note_count && used < out_size; ++i) {
         uint8_t midi_note = chord->notes[i];
@@ -302,10 +262,6 @@ void synth_chord_format_notes(const synth_chord_t *chord, char *out, size_t out_
 
 void synth_chord_root_note(const synth_chord_t *source, synth_chord_t *note)
 {
-    if (source == NULL || note == NULL) {
-        return;
-    }
-
     *note = *source;
     note->notes[0] = source->root_midi;
     note->note_count = 1;
@@ -324,10 +280,6 @@ bool synth_chord_build_layer(const synth_chord_t held_chords[SYNTH_CHORD_BUTTON_
                              uint8_t slash_bass_slot,
                              synth_chord_t *layer)
 {
-    if (held_chords == NULL || held_valid == NULL || layer == NULL) {
-        return false;
-    }
-
     memset(layer, 0, sizeof(*layer));
     bool initialized = false;
     uint8_t chord_count = 0;
@@ -366,10 +318,6 @@ bool synth_chord_build_layer(const synth_chord_t held_chords[SYNTH_CHORD_BUTTON_
 
 static bool octave_step(int8_t current, int8_t octaves, int8_t min_value, int8_t max_value, int8_t *next)
 {
-    if (next == NULL) {
-        return false;
-    }
-
     int value = (int)current + (int)octaves;
     if (value < min_value) {
         value = min_value;
@@ -387,9 +335,7 @@ bool synth_key_step_with_octave(synth_key_t current_key,
                                 synth_key_t *next_key,
                                 int8_t *next_global_octave)
 {
-    if (next_key == NULL ||
-        next_global_octave == NULL ||
-        current_key >= SYNTH_KEY_COUNT) {
+    if (current_key >= SYNTH_KEY_COUNT) {
         return false;
     }
 

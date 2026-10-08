@@ -49,10 +49,6 @@ uint16_t synth_looper_dsp_bus_gain_q8(uint8_t active_tracks)
 
 void synth_looper_track_reset(synth_looper_track_t *track, uint8_t default_volume_percent)
 {
-    if (track == NULL) {
-        return;
-    }
-
     int16_t *samples = track->samples;
     *track = (synth_looper_track_t){
         .samples = samples,
@@ -63,10 +59,6 @@ void synth_looper_track_reset(synth_looper_track_t *track, uint8_t default_volum
 
 void synth_looper_track_start_recording(synth_looper_track_t *track, uint32_t target_frames)
 {
-    if (track == NULL) {
-        return;
-    }
-
     track->state = SYNTH_LOOPER_TRACK_RECORDING;
     track->record_armed = false;
     track->sync_to_master = false;
@@ -80,9 +72,9 @@ void synth_looper_track_start_recording(synth_looper_track_t *track, uint32_t ta
 
 bool synth_looper_track_advance_recording(synth_looper_track_t *track, uint32_t capacity_frames)
 {
-    if (track == NULL || track->state != SYNTH_LOOPER_TRACK_RECORDING ||
+    if (track->state != SYNTH_LOOPER_TRACK_RECORDING ||
         track->record_position >= capacity_frames) {
-        return track != NULL && track->record_position >= capacity_frames;
+        return track->record_position >= capacity_frames;
     }
 
     ++track->record_position;
@@ -93,10 +85,6 @@ bool synth_looper_track_advance_recording(synth_looper_track_t *track, uint32_t 
 
 void synth_looper_track_finish_recording(synth_looper_track_t *track, uint32_t length_frames)
 {
-    if (track == NULL) {
-        return;
-    }
-
     track->state = SYNTH_LOOPER_TRACK_LOOPING;
     track->record_armed = false;
     track->sync_to_master = false;
@@ -112,8 +100,7 @@ bool synth_looper_track_mix_playback(synth_looper_track_t *track,
                                      bool audible,
                                      int32_t *mixed_sample)
 {
-    if (track == NULL || mixed_sample == NULL ||
-        track->state != SYNTH_LOOPER_TRACK_LOOPING ||
+    if (track->state != SYNTH_LOOPER_TRACK_LOOPING ||
         track->samples == NULL || track->length_frames == 0) {
         return false;
     }

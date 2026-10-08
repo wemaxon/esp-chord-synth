@@ -24,9 +24,6 @@ float synth_mic_gain_from_percent(uint8_t percent)
 
 void synth_mic_gain_plan(uint8_t percent, float applied_analog_db, synth_mic_gain_plan_t *plan)
 {
-    if (plan == NULL) {
-        return;
-    }
     plan->total_gain = synth_mic_gain_from_percent(percent);
     plan->analog_gain_db = applied_analog_db;
     plan->digital_gain = plan->total_gain / powf(10.0f, applied_analog_db / 20.0f);
@@ -42,8 +39,7 @@ uint32_t synth_mic_copy_input_channel(int16_t *destination,
                                       int32_t digital_gain_q16,
                                       synth_mic_capture_meter_t *meter)
 {
-    if (destination == NULL || interleaved == NULL || meter == NULL ||
-        write_frame >= capacity_frames || channels == 0 || input_channel >= channels) {
+    if (write_frame >= capacity_frames || channels == 0 || input_channel >= channels) {
         return 0;
     }
 

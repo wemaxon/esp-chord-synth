@@ -73,17 +73,10 @@ typedef struct {
     int8_t global_octave_shift;
     const int8_t *button_octave_shift;
     synth_chord_modifier_t modifier;
-    uint8_t focus_slot;
-    uint8_t held_mask;
-    const synth_chord_modifier_t *locked_modifier;
-    const synth_key_t *locked_key;     /* optional; NULL makes locks follow the key */
-    const int8_t *locked_octave;
     synth_bass_mode_t bass_mode;
     uint8_t slash_bass_slot;
-    const int8_t *chord_inversion;
     bool voice_leading_enabled;
-    const synth_chord_t *voice_anchor;
-    bool voice_anchor_valid;
+    const synth_chord_pad_t *pad; /* held, focused and locked buttons; voice anchor */
 } synth_chord_build_context_t;
 
 uint8_t synth_chord_pad_first_held_slot_except(uint8_t held_mask, uint8_t excluded_slot);

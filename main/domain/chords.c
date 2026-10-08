@@ -327,8 +327,7 @@ static void append_name(char name[16], const char *part)
 
 int synth_build_chord(const synth_chord_request_t *request, synth_chord_t *chord)
 {
-    if (request == NULL || chord == NULL ||
-        (unsigned)request->key >= SYNTH_KEY_COUNT ||
+    if ((unsigned)request->key >= SYNTH_KEY_COUNT ||
         !synth_scale_is_available(request->scale) ||
         request->degree == 0 || request->degree > SYNTH_CHORD_BUTTON_COUNT ||
         (unsigned)request->modifier >= SYNTH_CHORD_MOD_COUNT ||

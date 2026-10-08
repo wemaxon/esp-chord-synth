@@ -6,10 +6,6 @@
 
 static bool direction_rate(control_joystick_direction_t direction, synth_rhythm_rate_t *rate)
 {
-    if (rate == NULL) {
-        return false;
-    }
-
     switch (direction) {
     case CONTROL_JOYSTICK_UP:
         *rate = SYNTH_RHYTHM_RATE_QUARTER;
@@ -49,9 +45,6 @@ bool synth_drum_modes_use_buttons(synth_play_mode_t mode)
 synth_drum_result_t synth_drum_modes_set_kit(synth_drum_modes_t *drums,
                                              uint8_t button)
 {
-    if (drums == NULL) {
-        return (synth_drum_result_t){0};
-    }
     drums->loop.kit = synth_drum_kit_for_button(button);
     return (synth_drum_result_t){
         .handled = true,
@@ -69,7 +62,7 @@ synth_drum_result_t synth_drum_modes_press(synth_drum_modes_t *drums,
                                            uint32_t now_ms,
                                            const synth_audio_clock_t *clock)
 {
-    if (drums == NULL || clock == NULL || !synth_drum_modes_use_buttons(mode)) {
+    if (!synth_drum_modes_use_buttons(mode)) {
         return (synth_drum_result_t){0};
     }
 
@@ -125,7 +118,7 @@ synth_drum_result_t synth_drum_modes_release(synth_drum_modes_t *drums,
                                              synth_play_mode_t mode,
                                              uint8_t button)
 {
-    if (drums == NULL || mode != SYNTH_PLAY_MODE_AUTO_DRUM) {
+    if (mode != SYNTH_PLAY_MODE_AUTO_DRUM) {
         return (synth_drum_result_t){0};
     }
 
@@ -145,7 +138,7 @@ synth_drum_result_t synth_drum_modes_joystick(synth_drum_modes_t *drums,
                                               control_joystick_direction_t direction,
                                               uint32_t now_ms)
 {
-    if (drums == NULL || !synth_drum_modes_use_buttons(mode)) {
+    if (!synth_drum_modes_use_buttons(mode)) {
         return (synth_drum_result_t){0};
     }
 
@@ -249,19 +242,17 @@ uint8_t synth_drum_modes_update(synth_drum_modes_t *drums,
 
 void synth_drum_modes_stop_auto(synth_drum_modes_t *drums)
 {
-    if (drums != NULL) {
-        drums->auto_mask = 0;
-    }
+    drums->auto_mask = 0;
 }
 
 bool synth_drum_modes_loop_active(const synth_drum_modes_t *drums)
 {
-    return drums != NULL && drums->loop.running;
+    return drums->loop.running;
 }
 
 const char *synth_drum_modes_auto_rate_name(const synth_drum_modes_t *drums)
 {
-    if (drums == NULL || drums->auto_mask == 0) {
+    if (drums->auto_mask == 0) {
         return "-";
     }
     for (uint8_t voice = 0; voice < SYNTH_DRUM_VOICE_COUNT; ++voice) {

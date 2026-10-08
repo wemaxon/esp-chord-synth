@@ -16,18 +16,11 @@ static uint16_t clamp_bpm(int bpm)
 
 uint16_t synth_tempo_bpm(const synth_tempo_t *tempo)
 {
-    if (tempo == NULL || tempo->bpm == 0) {
-        return SYNTH_TEMPO_DEFAULT_BPM;
-    }
     return tempo->bpm;
 }
 
 bool synth_tempo_step(synth_tempo_t *tempo, int16_t delta)
 {
-    if (tempo == NULL) {
-        return false;
-    }
-
     uint16_t next = clamp_bpm((int)synth_tempo_bpm(tempo) + delta);
     if (next == tempo->bpm) {
         return false;
@@ -41,10 +34,6 @@ synth_tempo_tap_result_t synth_tempo_tap(synth_tempo_t *tempo, uint32_t now_ms)
     synth_tempo_tap_result_t result = {
         .bpm = synth_tempo_bpm(tempo),
     };
-    if (tempo == NULL) {
-        return result;
-    }
-
     if (tempo->tap_count == 0 ||
         now_ms - tempo->tap_last_ms > TAP_RESET_MS) {
         tempo->tap_count = 1;

@@ -42,11 +42,8 @@ void synth_pitch_detect(const int16_t *samples,
                         uint32_t sample_rate_hz,
                         synth_pitch_result_t *result)
 {
-    if (result == NULL) {
-        return;
-    }
     memset(result, 0, sizeof(*result));
-    if (samples == NULL || sample_rate_hz == 0) {
+    if (sample_rate_hz == 0) {
         return;
     }
 

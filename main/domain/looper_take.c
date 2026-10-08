@@ -8,9 +8,6 @@ static const float HALF_PI = 1.57079633f;
 
 void synth_looper_take_init(synth_looper_take_t *take, uint32_t latency_frames, uint32_t seam_frames)
 {
-    if (take == NULL) {
-        return;
-    }
     memset(take, 0, sizeof(*take));
     take->latency = latency_frames;
     take->seam = seam_frames > SYNTH_LOOPER_TAKE_SEAM_MAX_FRAMES ? SYNTH_LOOPER_TAKE_SEAM_MAX_FRAMES : seam_frames;
@@ -18,7 +15,7 @@ void synth_looper_take_init(synth_looper_take_t *take, uint32_t latency_frames, 
 
 void synth_looper_take_begin(synth_looper_take_t *take, int16_t *samples, uint32_t capacity, uint32_t length)
 {
-    if (take == NULL || samples == NULL || capacity == 0) {
+    if (capacity == 0) {
         return;
     }
     take->active = true;
@@ -31,14 +28,12 @@ void synth_looper_take_begin(synth_looper_take_t *take, int16_t *samples, uint32
 
 void synth_looper_take_abort(synth_looper_take_t *take)
 {
-    if (take != NULL) {
-        take->active = false;
-    }
+    take->active = false;
 }
 
 bool synth_looper_take_active(const synth_looper_take_t *take)
 {
-    return take != NULL && take->active;
+    return take->active;
 }
 
 static void snapshot_preroll(synth_looper_take_t *take)
@@ -86,9 +81,6 @@ static synth_looper_take_status_t finish(synth_looper_take_t *take)
 
 synth_looper_take_status_t synth_looper_take_capture(synth_looper_take_t *take, int16_t sample)
 {
-    if (take == NULL) {
-        return SYNTH_LOOPER_TAKE_IDLE;
-    }
     synth_looper_take_status_t status = SYNTH_LOOPER_TAKE_IDLE;
     if (take->active) {
         if (take->position == 0 && !take->pre_ready) {
@@ -115,7 +107,7 @@ synth_looper_take_status_t synth_looper_take_capture(synth_looper_take_t *take, 
 
 synth_looper_take_status_t synth_looper_take_set_length(synth_looper_take_t *take, uint32_t length)
 {
-    if (take == NULL || !take->active || length == 0) {
+    if (!take->active || length == 0) {
         return SYNTH_LOOPER_TAKE_IDLE;
     }
     take->length = length > take->capacity ? take->capacity : length;
