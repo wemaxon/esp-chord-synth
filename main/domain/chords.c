@@ -1,4 +1,4 @@
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 
 #include <limits.h>
 #include <stddef.h>
@@ -182,10 +182,6 @@ static int wrap_step(int value, int steps, int count)
 {
     int result = (value % count + steps) % count;
     return result < 0 ? result + count : result;
-}
-synth_key_t synth_key_step(synth_key_t key, int8_t semitones)
-{
-    return (synth_key_t)wrap_step((int)key, semitones, SYNTH_KEY_COUNT);
 }
 synth_scale_t synth_scale_step(synth_scale_t scale, int8_t steps)
 {

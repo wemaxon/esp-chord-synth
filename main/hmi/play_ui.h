@@ -7,7 +7,7 @@
 #include "esp_err.h"
 #include "pocket_oled.h"
 #include "board/controls.h"
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 #include "synth/drums.h"
 #include "synth/looper.h"
 #include "synth/mic_sample.h"

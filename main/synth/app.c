@@ -17,12 +17,12 @@
 #include "board/controls.h"
 #include "hmi/play_ui.h"
 #include "synth/amy_engine.h"
-#include "synth/app/chord_tools.h"
-#include "synth/app/chords.h"
+#include "domain/chord_pad.h"
+#include "domain/chord_pad.h"
 #include "synth/app/control_route.h"
 #include "synth/app/drum_modes.h"
 #include "synth/app/effects.h"
-#include "synth/app/key.h"
+#include "domain/chord_pad.h"
 #include "synth/app/looper.h"
 #include "synth/app/mixer.h"
 #include "synth/app/mic.h"
@@ -36,7 +36,7 @@
 #include "synth/app/tempo.h"
 #include "synth/app/ui_model.h"
 #include "synth/app/wheel.h"
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 #include "synth/looper.h"
 #include "synth/mic_sample.h"
 #include "synth/play_mode.h"
@@ -62,12 +62,12 @@ static const uint8_t MIC_GAIN_UNITY_PERCENT = 23;
 static synth_app_state_t s_app = {
     .key = SYNTH_KEY_C,
     .scale = SYNTH_SCALE_MAJOR,
-    .global_octave_shift = SYNTH_APP_GLOBAL_OCTAVE_DEFAULT,
+    .global_octave_shift = SYNTH_GLOBAL_OCTAVE_DEFAULT,
     .modifier = SYNTH_CHORD_MOD_NONE,
     .joystick_mode = SYNTH_JOYSTICK_MODE_DEFAULT,
     .bass_mode = SYNTH_BASS_MODE_OFF,
     .voice_leading_enabled = false,
-    .chords = SYNTH_APP_CHORD_STATE_INITIALIZER,
+    .chords = SYNTH_CHORD_PAD_INITIALIZER,
     .sound = SYNTH_APP_SOUND_INITIALIZER(SYNTH_SOUND_SAW),
     .mode = SYNTH_PLAY_MODE_PLAY,
     .tempo = SYNTH_APP_TEMPO_INITIALIZER,
@@ -300,7 +300,7 @@ static void publish_beat_grid(void)
 
 static bool build_chord(uint8_t degree, synth_chord_t *chord)
 {
-    synth_app_chord_build_context_t context = {
+    synth_chord_build_context_t context = {
         .key = s_app.key,
         .scale = s_app.scale,
         .global_octave_shift = s_app.global_octave_shift,
@@ -318,7 +318,7 @@ static bool build_chord(uint8_t degree, synth_chord_t *chord)
         .voice_anchor = &s_app.chords.voice_anchor,
         .voice_anchor_valid = s_app.chords.voice_anchor_valid,
     };
-    return synth_app_build_chord_for_degree(&context, degree, chord);
+    return synth_chord_build_for_degree(&context, degree, chord);
 }
 
 static void update_lfo(void)
@@ -351,16 +351,16 @@ static void warn_unimplemented_mode(synth_play_mode_t mode)
 
 static bool build_play_layer(synth_chord_t *layer)
 {
-    uint8_t slash_bass_slot = synth_app_bass_slot_for_chord(UINT8_MAX,
-                                                            s_app.chords.held_mask,
-                                                            s_app.bass_mode,
-                                                            s_app.slash_bass_slot);
-    return synth_app_build_play_layer(s_app.chords.held_chords,
-                                      s_app.chords.held_chord_valid,
-                                      s_app.chords.held_mask,
-                                      s_app.bass_mode,
-                                      slash_bass_slot,
-                                      layer);
+    uint8_t slash_bass_slot = synth_chord_bass_slot(UINT8_MAX,
+                                                    s_app.chords.held_mask,
+                                                    s_app.bass_mode,
+                                                    s_app.slash_bass_slot);
+    return synth_chord_build_layer(s_app.chords.held_chords,
+                                   s_app.chords.held_chord_valid,
+                                   s_app.chords.held_mask,
+                                   s_app.bass_mode,
+                                   slash_bass_slot,
+                                   layer);
 }
 
 static void render_play_layer(void)
@@ -379,7 +379,7 @@ static void render_play_layer(void)
         ESP_LOGW(TAG, "failed to play layer: %s", esp_err_to_name(err));
         return;
     }
-    synth_app_chord_state_remember_voice_anchor(&s_app.chords, &layer);
+    synth_chord_pad_remember_voice_anchor(&s_app.chords, &layer);
 
     strlcpy(s_app.chord_name, layer.name, sizeof(s_app.chord_name));
     set_status(layer.note_count > 3 ? "LAYER" : "PLAYING");
@@ -418,20 +418,20 @@ static void play_degree(uint8_t degree)
     if (s_app.mode == SYNTH_PLAY_MODE_STRUM) {
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
         synth_app_playback_start_strum(&s_app, slot, &chord);
-        synth_app_chord_state_remember_voice_anchor(&s_app.chords, &chord);
+        synth_chord_pad_remember_voice_anchor(&s_app.chords, &chord);
         update_ui();
         return;
     }
 
     if (s_app.mode == SYNTH_PLAY_MODE_LEAD) {
         synth_chord_t note = {0};
-        synth_app_make_root_note_chord(&chord, &note);
+        synth_chord_root_note(&chord, &note);
         esp_err_t err = synth_amy_chord_on(slot, &note);
         if (err != ESP_OK) {
             ESP_LOGW(TAG, "failed to play lead note: %s", esp_err_to_name(err));
             return;
         }
-        synth_app_chord_state_remember_voice_anchor(&s_app.chords, &note);
+        synth_chord_pad_remember_voice_anchor(&s_app.chords, &note);
         strlcpy(s_app.chord_name, note.name, sizeof(s_app.chord_name));
         set_status("LEAD");
         update_ui();
@@ -449,7 +449,7 @@ static void play_degree(uint8_t degree)
         }
         s_app.drone_active = true;
         s_app.drone_slot = slot;
-        synth_app_chord_state_remember_voice_anchor(&s_app.chords, &chord);
+        synth_chord_pad_remember_voice_anchor(&s_app.chords, &chord);
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
         set_status("DRONE");
         update_ui();
@@ -661,7 +661,7 @@ static void release_degree(uint8_t degree)
     }
 
     if (s_app.slash_bass_slot == slot) {
-        uint8_t replacement = synth_app_first_held_slot_except(s_app.chords.held_mask, UINT8_MAX);
+        uint8_t replacement = synth_chord_pad_first_held_slot_except(s_app.chords.held_mask, UINT8_MAX);
         s_app.slash_bass_slot = replacement < SYNTH_CHORD_BUTTON_COUNT ? replacement : UINT8_MAX;
     }
 
@@ -697,7 +697,7 @@ static void release_degree(uint8_t degree)
         }
         set_status("READY");
     } else if (s_app.mode == SYNTH_PLAY_MODE_PLAY) {
-        uint8_t next_slot = synth_app_chord_state_active_valid_slot(&s_app.chords, s_app.chords.held_chord_valid);
+        uint8_t next_slot = synth_chord_pad_active_valid_slot(&s_app.chords, s_app.chords.held_chord_valid);
         if (next_slot != SYNTH_APP_PLAY_NO_SLOT) {
             play_degree((uint8_t)(next_slot + 1));
         }
@@ -776,7 +776,7 @@ static void handle_chord_event(const control_event_t *event)
     }
 
     if (event->type == CONTROL_EVENT_SWITCH_PRESSED) {
-        synth_app_chord_state_note_press(&s_app.chords, slot, xTaskGetTickCount());
+        synth_chord_pad_note_press(&s_app.chords, slot, xTaskGetTickCount());
         if (controls_switch_is_pressed(CONTROL_SOUND_MENU)) {
             apply_sound_button_combo(degree);
             return;
@@ -798,7 +798,7 @@ static void handle_chord_event(const control_event_t *event)
                 return;
             }
             ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-            synth_app_chord_state_clear_held(&s_app.chords);
+            synth_chord_pad_clear_held(&s_app.chords);
             esp_err_t err = synth_mic_sample_begin(s_app.mic_digital_gain);
             if (err != ESP_OK) {
                 ESP_LOGE(TAG, "mic capture start failed: %s", esp_err_to_name(err));
@@ -833,7 +833,7 @@ static void handle_chord_event(const control_event_t *event)
         if (s_app.bass_mode == SYNTH_BASS_MODE_SLASH &&
             s_app.chords.held_mask != 0 &&
             (s_app.chords.held_mask & (1U << slot)) == 0) {
-            uint8_t bass_slot = synth_app_chord_state_active_valid_slot(&s_app.chords, s_app.chords.held_chord_valid);
+            uint8_t bass_slot = synth_chord_pad_active_valid_slot(&s_app.chords, s_app.chords.held_chord_valid);
             if (bass_slot < SYNTH_CHORD_BUTTON_COUNT) {
                 s_app.slash_bass_slot = bass_slot;
             }
@@ -862,18 +862,18 @@ static bool step_key(int8_t semitones)
 {
     synth_key_t next_key = s_app.key;
     int8_t next_octave = s_app.global_octave_shift;
-    if (!synth_app_key_step(s_app.key,
-                            s_app.global_octave_shift,
-                            semitones,
-                            &next_key,
-                            &next_octave)) {
+    if (!synth_key_step_with_octave(s_app.key,
+                                    s_app.global_octave_shift,
+                                    semitones,
+                                    &next_key,
+                                    &next_octave)) {
         return false;
     }
 
-    synth_app_chord_state_pin_locks(&s_app.chords, (int8_t)(next_octave - s_app.global_octave_shift));
+    synth_chord_pad_pin_locks(&s_app.chords, (int8_t)(next_octave - s_app.global_octave_shift));
     s_app.key = next_key;
     s_app.global_octave_shift = next_octave;
-    synth_app_chord_state_clear_voice_anchor(&s_app.chords);
+    synth_chord_pad_clear_voice_anchor(&s_app.chords);
     ESP_LOGI(TAG, "key=%s octave=%d", synth_key_name(s_app.key), s_app.global_octave_shift);
     set_status("KEY CHANGED");
     refresh_held_chords();
@@ -884,12 +884,12 @@ static bool step_key(int8_t semitones)
 static void step_global_octave(int8_t octaves)
 {
     int8_t next = s_app.global_octave_shift;
-    if (!synth_app_global_octave_step(s_app.global_octave_shift, octaves, &next)) {
+    if (!synth_global_octave_step(s_app.global_octave_shift, octaves, &next)) {
         return;
     }
 
     s_app.global_octave_shift = next;
-    synth_app_chord_state_clear_voice_anchor(&s_app.chords);
+    synth_chord_pad_clear_voice_anchor(&s_app.chords);
     ESP_LOGI(TAG, "global octave=%d", s_app.global_octave_shift);
     set_status("OCTAVE CHANGED");
     refresh_held_chords();
@@ -903,14 +903,14 @@ static void step_focused_button_octave(int8_t octaves)
     }
 
     int8_t next = s_app.button_octave_shift[s_app.chords.focus_slot];
-    if (!synth_app_button_octave_step(s_app.button_octave_shift[s_app.chords.focus_slot],
-                                      octaves,
-                                      &next)) {
+    if (!synth_button_octave_step(s_app.button_octave_shift[s_app.chords.focus_slot],
+                                  octaves,
+                                  &next)) {
         return;
     }
 
     s_app.button_octave_shift[s_app.chords.focus_slot] = next;
-    synth_app_chord_state_clear_voice_anchor(&s_app.chords);
+    synth_chord_pad_clear_voice_anchor(&s_app.chords);
     ESP_LOGI(TAG, "chord %u octave=%d", (unsigned)(s_app.chords.focus_slot + 1), next);
     set_status("BUTTON OCTAVE");
     play_degree((uint8_t)(s_app.chords.focus_slot + 1));
@@ -973,7 +973,7 @@ static void step_bass_mode(void)
 static void step_scale(void)
 {
     s_app.scale = synth_scale_step(s_app.scale, 1);
-    synth_app_chord_state_clear_voice_anchor(&s_app.chords);
+    synth_chord_pad_clear_voice_anchor(&s_app.chords);
     ESP_LOGI(TAG, "scale=%s", synth_scale_name(s_app.scale));
     set_status(synth_scale_name(s_app.scale));
     refresh_held_chords();
@@ -984,7 +984,7 @@ static void toggle_voice_leading(void)
 {
     s_app.voice_leading_enabled = !s_app.voice_leading_enabled;
     if (!s_app.voice_leading_enabled) {
-        synth_app_chord_state_clear_voice_anchor(&s_app.chords);
+        synth_chord_pad_clear_voice_anchor(&s_app.chords);
     }
     ESP_LOGI(TAG, "voice leading=%s", s_app.voice_leading_enabled ? "on" : "off");
     set_status(s_app.voice_leading_enabled ? "VOICE LEAD ON" : "VOICE LEAD OFF");
@@ -998,7 +998,7 @@ static void cycle_focused_chord_inversion(void)
         return;
     }
 
-    uint8_t slot = synth_app_chord_state_focused_slot(&s_app.chords);
+    uint8_t slot = synth_chord_pad_focused_slot(&s_app.chords);
     if (slot >= SYNTH_CHORD_BUTTON_COUNT) {
         return;
     }
@@ -1008,7 +1008,7 @@ static void cycle_focused_chord_inversion(void)
         next = CHORD_INVERSION_MIN;
     }
     s_app.chords.chord_inversion[slot] = next;
-    synth_app_chord_state_clear_voice_anchor(&s_app.chords);
+    synth_chord_pad_clear_voice_anchor(&s_app.chords);
     ESP_LOGI(TAG,
              "chord %u inversion=%d",
              (unsigned)(slot + 1),
@@ -1024,12 +1024,12 @@ static void toggle_focused_chord_lock(void)
         return;
     }
 
-    uint8_t slot = synth_app_chord_state_focused_slot(&s_app.chords);
+    uint8_t slot = synth_chord_pad_focused_slot(&s_app.chords);
     if (slot >= SYNTH_CHORD_BUTTON_COUNT) {
         return;
     }
 
-    if (!synth_app_chord_state_toggle_lock(&s_app.chords, slot, s_app.modifier, s_app.key)) {
+    if (!synth_chord_pad_toggle_lock(&s_app.chords, slot, s_app.modifier, s_app.key)) {
         ESP_LOGI(TAG, "chord %u lock cleared", (unsigned)(slot + 1));
         set_status("LOCK OFF");
     } else {
@@ -1450,7 +1450,7 @@ static void step_mode(int8_t steps)
         synth_app_drums_stop_auto(&s_app.drums);
     }
     if (synth_app_drums_mode_uses_buttons(previous) && !synth_app_drums_mode_uses_buttons(next)) {
-        synth_app_chord_state_clear_held(&s_app.chords);
+        synth_chord_pad_clear_held(&s_app.chords);
     }
     if (previous == SYNTH_PLAY_MODE_MIXER) {
         synth_app_mixer_reset(&s_app.mixer);
@@ -1462,14 +1462,14 @@ static void step_mode(int8_t steps)
     apply_current_envelope_if_modified();
     if (s_app.mode == SYNTH_PLAY_MODE_MIXER) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-        synth_app_chord_state_clear_held(&s_app.chords);
+        synth_chord_pad_clear_held(&s_app.chords);
         synth_app_play_clear_arp_sources(&s_app.play, xTaskGetTickCount());
         synth_app_looper_hide(&s_app.looper);
         set_status("MIXER");
     } else if (s_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
                synth_play_mode_is_implemented(s_app.mode)) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-        synth_app_chord_state_clear_held(&s_app.chords);
+        synth_chord_pad_clear_held(&s_app.chords);
         strlcpy(s_app.chord_name, "MIC SAMPLE", sizeof(s_app.chord_name));
         set_status("HOLD BUTTON 1");
     } else if (s_app.mode == SYNTH_PLAY_MODE_ARPEGGIO) {
@@ -1478,7 +1478,7 @@ static void step_mode(int8_t steps)
         refresh_held_chords();
     } else if (synth_app_drums_mode_uses_buttons(s_app.mode)) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-        synth_app_chord_state_clear_held(&s_app.chords);
+        synth_chord_pad_clear_held(&s_app.chords);
         strlcpy(s_app.chord_name, synth_play_mode_short_name(s_app.mode), sizeof(s_app.chord_name));
         set_status(synth_drum_kit_name(s_app.drums.loop.kit));
     } else if (synth_play_mode_is_implemented(s_app.mode) && s_app.chords.held_mask != 0) {
@@ -1766,10 +1766,10 @@ static void handle_menu_event(const control_event_t *event)
                event->sw == CONTROL_MODE_MENU) {
         if (s_app.chords.held_mask != 0) {
             uint8_t slot = s_app.chords.focus_slot;
-            if (!synth_app_chord_state_held_since(&s_app.chords,
-                                                  slot,
-                                                  xTaskGetTickCount(),
-                                                  CHORD_SHORTCUT_MIN_HOLD_TICKS)) {
+            if (!synth_chord_pad_held_since(&s_app.chords,
+                                            slot,
+                                            xTaskGetTickCount(),
+                                            CHORD_SHORTCUT_MIN_HOLD_TICKS)) {
                 /* Pressed together with the chord: the player meant the
                  * function+chord combo (Red: mode/arp, Yellow: sound), not a
                  * per-button octave/inversion/lock. Gray has no combo. */

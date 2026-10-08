@@ -12,7 +12,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "pocket_oled.h"
-#include "synth/app/key.h"
+#include "domain/chord_pad.h"
 #include "synth/app/settings.h"
 
 static const char *TAG = "PLAY_UI";
@@ -42,7 +42,7 @@ void play_ui_model_init(play_ui_model_t *model)
     memset(model, 0, sizeof(*model));
     model->screen = PLAY_UI_SCREEN_HOME;
     model->key = SYNTH_KEY_C;
-    model->global_octave_shift = SYNTH_APP_GLOBAL_OCTAVE_DEFAULT;
+    model->global_octave_shift = SYNTH_GLOBAL_OCTAVE_DEFAULT;
     model->modifier = SYNTH_CHORD_MOD_NONE;
     model->joystick_mode = SYNTH_JOYSTICK_MODE_DEFAULT;
     model->bass_mode = SYNTH_BASS_MODE_OFF;
@@ -135,7 +135,7 @@ static void draw_octave_marker(pocket_oled_t *display, const play_ui_model_t *mo
     if (used > strlen("BTN ")) {
         pocket_oled_draw_text_row(display, 6, buttons);
     }
-    if (model->global_octave_shift != SYNTH_APP_GLOBAL_OCTAVE_DEFAULT) {
+    if (model->global_octave_shift != SYNTH_GLOBAL_OCTAVE_DEFAULT) {
         display_rowf(display, 7, "OCT %+d", model->global_octave_shift);
     }
 }

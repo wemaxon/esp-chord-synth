@@ -1,5 +1,5 @@
-#ifndef SYNTH_CHORD_ENGINE_H
-#define SYNTH_CHORD_ENGINE_H
+#ifndef DOMAIN_CHORDS_H
+#define DOMAIN_CHORDS_H
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -137,7 +137,6 @@ synth_scale_t synth_scale_step(synth_scale_t scale, int8_t steps);
 const char *synth_bass_mode_name(synth_bass_mode_t mode);
 const char *synth_joystick_mode_name(synth_joystick_mode_t mode);
 const char *synth_chord_modifier_name(synth_chord_modifier_t modifier);
-synth_key_t synth_key_step(synth_key_t key, int8_t semitones);
 synth_bass_mode_t synth_bass_mode_step(synth_bass_mode_t mode, int8_t steps);
 synth_joystick_mode_t synth_joystick_mode_step(synth_joystick_mode_t mode, int8_t steps);
 synth_chord_modifier_t synth_chord_modifier_from_joystick(synth_joystick_mode_t mode,

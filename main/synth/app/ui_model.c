@@ -4,7 +4,7 @@
 
 #include "synth/looper.h"
 
-static bool any_chord_locked(const synth_app_chord_state_t *chords)
+static bool any_chord_locked(const synth_chord_pad_t *chords)
 {
     for (uint8_t slot = 0; slot < SYNTH_CHORD_BUTTON_COUNT; ++slot) {
         if (chords->locked_modifier[slot] != SYNTH_CHORD_MOD_NONE) {

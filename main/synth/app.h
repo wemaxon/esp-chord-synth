@@ -8,7 +8,7 @@
 #include "domain/input.h"
 #include "hmi/play_ui.h"
 #include "synth/beat_scheduler.h"
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 #include "synth/play_mode.h"
 #include "synth/sound.h"
 

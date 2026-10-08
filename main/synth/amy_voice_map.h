@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include "synth/amy_runtime.h"
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 
 typedef struct {
     bool enabled;

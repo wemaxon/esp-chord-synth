@@ -7,7 +7,7 @@
 #include "driver/i2s_types.h"
 #include "esp_err.h"
 #include "domain/envelope.h"
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 #include "synth/sound.h"
 
 #ifdef __cplusplus

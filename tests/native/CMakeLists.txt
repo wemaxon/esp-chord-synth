@@ -60,7 +60,8 @@ native_test(transport_regression
     main/synth/transport_timing.c
     main/synth/app/control_route.c)
 native_test(playback
-    main/synth/app/chords.c
+    main/domain/chords.c
+    main/domain/chord_pad.c
     main/synth/app/play_state.c
     main/synth/app/rhythm.c
     main/synth/app/tempo.c
@@ -83,11 +84,9 @@ native_test(amy_event_builder
 native_test(settings
     main/synth/app/settings.c)
 native_test(chord
-    main/synth/chord_engine.c
+    main/domain/chords.c
     main/synth/amy_voice_map.c
-    main/synth/app/chord_tools.c
-    main/synth/app/chords.c
-    main/synth/app/key.c)
+    main/domain/chord_pad.c)
 native_test(joystick_cal
     main/board/joystick_cal.c
     main/domain/input.c)

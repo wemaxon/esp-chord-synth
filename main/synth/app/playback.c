@@ -5,7 +5,7 @@
 #include "esp_check.h"
 #include "esp_log.h"
 #include "synth/amy_engine.h"
-#include "synth/app/chord_tools.h"
+#include "domain/chord_pad.h"
 #include "synth/app/rhythm.h"
 
 static const char *TAG = "SYNTH_APP";
@@ -63,7 +63,7 @@ void synth_app_playback_update_strum(synth_app_state_t *app)
 
 static uint8_t active_arp_slot(const synth_app_state_t *app)
 {
-    return synth_app_chord_state_active_valid_slot(&app->chords, app->play.arp_chord_valid);
+    return synth_chord_pad_active_valid_slot(&app->chords, app->play.arp_chord_valid);
 }
 
 void synth_app_playback_stop_arp(synth_app_state_t *app)
@@ -119,10 +119,10 @@ void synth_app_playback_update_arp(synth_app_state_t *app)
         ESP_LOGW(TAG, "failed to play arp step: %s", esp_err_to_name(err));
         return;
     }
-    synth_app_chord_state_remember_voice_anchor(&app->chords, &output);
+    synth_chord_pad_remember_voice_anchor(&app->chords, &output);
 
     char note_name[48];
-    synth_app_format_chord_notes(&step, note_name, sizeof(note_name));
+    synth_chord_format_notes(&step, note_name, sizeof(note_name));
     ESP_LOGD(TAG,
              "arp %s slot=%u pattern=%s rate=%s mode=%s step=%lu notes=%s",
              source->name,
@@ -155,7 +155,7 @@ void synth_app_playback_update_repeat(synth_app_state_t *app)
         return;
     }
 
-    uint8_t slot = synth_app_chord_state_active_valid_slot(&app->chords, app->chords.held_chord_valid);
+    uint8_t slot = synth_chord_pad_active_valid_slot(&app->chords, app->chords.held_chord_valid);
     if (slot == SYNTH_APP_PLAY_NO_SLOT) {
         synth_app_playback_stop_repeat(app);
         return;
@@ -185,7 +185,7 @@ void synth_app_playback_update_repeat(synth_app_state_t *app)
         ESP_LOGW(TAG, "failed to repeat chord: %s", esp_err_to_name(err));
         return;
     }
-    synth_app_chord_state_remember_voice_anchor(&app->chords, &app->chords.held_chords[slot]);
+    synth_chord_pad_remember_voice_anchor(&app->chords, &app->chords.held_chords[slot]);
     app->play.repeat_active = true;
     app->play.repeat_gate_open = true;
     app->play.repeat_next_tick = now + gate_ticks;

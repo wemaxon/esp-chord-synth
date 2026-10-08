@@ -3,11 +3,11 @@
 #include <stdio.h>
 #include <string.h>
 #include "synth/amy_runtime.h"
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 #include "synth/amy_voice_map.h"
-#include "synth/app/chord_tools.h"
-#include "synth/app/chords.h"
-#include "synth/app/key.h"
+#include "domain/chord_pad.h"
+#include "domain/chord_pad.h"
+#include "domain/chord_pad.h"
 
 static int matches(const synth_chord_t *chord, const char *name,
                    const uint8_t *notes, uint8_t count)
@@ -252,67 +252,67 @@ int host_vector_chord_gestures(void)
 static int application_chords(void)
 {
     int8_t octaves[7] = {0};
-    synth_app_chord_state_t state = SYNTH_APP_CHORD_STATE_INITIALIZER;
-    if (!synth_app_chord_state_toggle_lock(&state, 0, SYNTH_CHORD_MOD_NINTH, SYNTH_KEY_B)) return 0;
-    synth_app_chord_build_context_t context = {.key = SYNTH_KEY_B,
+    synth_chord_pad_t state = SYNTH_CHORD_PAD_INITIALIZER;
+    if (!synth_chord_pad_toggle_lock(&state, 0, SYNTH_CHORD_MOD_NINTH, SYNTH_KEY_B)) return 0;
+    synth_chord_build_context_t context = {.key = SYNTH_KEY_B,
         .button_octave_shift = octaves, .chord_inversion = state.chord_inversion,
         .locked_modifier = state.locked_modifier, .locked_key = state.locked_key,
         .locked_octave = state.locked_octave, .held_mask = 3, .focus_slot = 1,
         .modifier = SYNTH_CHORD_MOD_FLAT_MAJOR};
     synth_chord_t chord;
-    if (!synth_app_build_chord_for_degree(&context, 1, &chord) ||
+    if (!synth_chord_build_for_degree(&context, 1, &chord) ||
         !matches(&chord, "Bmaj9", (uint8_t[]){71,75,78,82,85}, 5)) return 0;
-    if (!synth_app_build_chord_for_degree(&context, 2, &chord) ||
+    if (!synth_chord_build_for_degree(&context, 2, &chord) ||
         !matches(&chord, "C", (uint8_t[]){72,76,79}, 3)) return 0;
     /* A locked chord stays pinned to the key it was locked in.
      * A B->C key step carries the global octave; the lock keeps its pitch. */
     int8_t previous_octave = context.global_octave_shift;
-    if (!synth_app_key_step(context.key, 0, 1, &context.key, &context.global_octave_shift)) return 0;
-    synth_app_chord_state_pin_locks(&state, (int8_t)(context.global_octave_shift - previous_octave));
+    if (!synth_key_step_with_octave(context.key, 0, 1, &context.key, &context.global_octave_shift)) return 0;
+    synth_chord_pad_pin_locks(&state, (int8_t)(context.global_octave_shift - previous_octave));
     context.modifier = SYNTH_CHORD_MOD_NONE;
-    if (!synth_app_build_chord_for_degree(&context, 1, &chord) ||
+    if (!synth_chord_build_for_degree(&context, 1, &chord) ||
         !matches(&chord, "Bmaj9", (uint8_t[]){71,75,78,82,85}, 5)) return 0;
-    if (!synth_app_build_chord_for_degree(&context, 2, &chord) ||
+    if (!synth_chord_build_for_degree(&context, 2, &chord) ||
         !matches(&chord, "Dm", (uint8_t[]){74,77,81}, 3)) return 0;
     /* A deliberate global octave change still moves locked buttons. */
     context.global_octave_shift = 2;
-    if (!synth_app_build_chord_for_degree(&context, 1, &chord) || chord.notes[0] != 83) return 0;
+    if (!synth_chord_build_for_degree(&context, 1, &chord) || chord.notes[0] != 83) return 0;
     context.global_octave_shift = 1;
     /* Locking the same modifier again unlocks, and the button follows the key. */
-    if (synth_app_chord_state_toggle_lock(&state, 0, SYNTH_CHORD_MOD_NINTH, context.key)) return 0;
-    if (!synth_app_build_chord_for_degree(&context, 1, &chord) ||
+    if (synth_chord_pad_toggle_lock(&state, 0, SYNTH_CHORD_MOD_NINTH, context.key)) return 0;
+    if (!synth_chord_build_for_degree(&context, 1, &chord) ||
         !matches(&chord, "C", (uint8_t[]){72,76,79}, 3)) return 0;
     context.bass_mode = SYNTH_BASS_MODE_SLASH;
     context.slash_bass_slot = 0;
-    if (!synth_app_build_chord_for_degree(&context, 2, &chord) ||
+    if (!synth_chord_build_for_degree(&context, 2, &chord) ||
         !matches(&chord, "Dm/C", (uint8_t[]){74,77,81}, 3) || chord.bass_note != 72) return 0;
     /* Releasing the designated bass leaves the held chord's own root. */
     context.held_mask = 2;
-    if (!synth_app_build_chord_for_degree(&context, 2, &chord) || chord.bass_note != 62) return 0;
+    if (!synth_chord_build_for_degree(&context, 2, &chord) || chord.bass_note != 62) return 0;
     /* The selected scale reaches the engine. */
     context.scale = SYNTH_SCALE_NATURAL_MINOR;
     context.bass_mode = SYNTH_BASS_MODE_OFF;
-    if (!synth_app_build_chord_for_degree(&context, 1, &chord) || strcmp(chord.name, "Cm") != 0) return 0;
-    return !synth_app_build_chord_for_degree(&context, 0, &chord) &&
-           !synth_app_build_chord_for_degree(&context, 8, &chord) &&
-           synth_app_button_octave_step(1, 1, &octaves[0]) && octaves[0] == 2 &&
-           !synth_app_button_octave_step(2, 1, &octaves[0]);
+    if (!synth_chord_build_for_degree(&context, 1, &chord) || strcmp(chord.name, "Cm") != 0) return 0;
+    return !synth_chord_build_for_degree(&context, 0, &chord) &&
+           !synth_chord_build_for_degree(&context, 8, &chord) &&
+           synth_button_octave_step(1, 1, &octaves[0]) && octaves[0] == 2 &&
+           !synth_button_octave_step(2, 1, &octaves[0]);
 }
 
 /* Per-button shortcuts (octave, inversion, lock) need the chord held first;
  * a near-simultaneous function press is the function+chord combo instead. */
 static int shortcut_hold(void)
 {
-    synth_app_chord_state_t state = SYNTH_APP_CHORD_STATE_INITIALIZER;
-    synth_app_chord_state_note_press(&state, 2, UINT32_MAX - 50U);
+    synth_chord_pad_t state = SYNTH_CHORD_PAD_INITIALIZER;
+    synth_chord_pad_note_press(&state, 2, UINT32_MAX - 50U);
     state.held_mask = 1U << 2;
-    if (synth_app_chord_state_held_since(&state, 2, UINT32_MAX - 50U + 149U, 150)) return 0;
+    if (synth_chord_pad_held_since(&state, 2, UINT32_MAX - 50U + 149U, 150)) return 0;
     /* Tick wrap-around is handled. */
-    if (!synth_app_chord_state_held_since(&state, 2, 100U, 150)) return 0;
+    if (!synth_chord_pad_held_since(&state, 2, 100U, 150)) return 0;
     /* A released or never-pressed button is not a shortcut source. */
     state.held_mask = 0;
-    if (synth_app_chord_state_held_since(&state, 2, 100U, 150)) return 0;
-    return !synth_app_chord_state_held_since(&state, 9, 100U, 150);
+    if (synth_chord_pad_held_since(&state, 2, 100U, 150)) return 0;
+    return !synth_chord_pad_held_since(&state, 9, 100U, 150);
 }
 
 static int register_boundaries(void)

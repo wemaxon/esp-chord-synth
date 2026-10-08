@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #include "freertos/FreeRTOS.h"
-#include "synth/chord_engine.h"
+#include "domain/chords.h"
 #include "synth/play_mode.h"
 
 #ifdef __cplusplus

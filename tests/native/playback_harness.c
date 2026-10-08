@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "freertos/task.h"
-#include "synth/app/chords.h"
+#include "domain/chord_pad.h"
 #include "synth/app/play_state.h"
 #include "synth/app/rhythm.h"
 #include "synth/app/tempo.h"
@@ -28,11 +28,6 @@ esp_err_t synth_amy_chord_on(uint8_t slot, const synth_chord_t *chord)
 esp_err_t synth_amy_chord_voice_on(uint8_t slot, const synth_chord_t *chord, uint8_t voice)
 {
     (void)chord; (void)voice; ++voice_count; last_slot = slot; return engine_result;
-}
-/* Only log formatting is replaced; timing and note construction are real C. */
-void synth_app_format_chord_notes(const synth_chord_t *chord, char *out, size_t size)
-{
-    (void)chord; if (size) out[0] = 0;
 }
 static synth_app_state_t initial(synth_play_mode_t mode)
 {
