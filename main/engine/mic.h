@@ -1,5 +1,5 @@
-#ifndef SYNTH_MIC_SAMPLE_H
-#define SYNTH_MIC_SAMPLE_H
+#ifndef ENGINE_MIC_H
+#define ENGINE_MIC_H
 
 #include <stdbool.h>
 #include <stdint.h>

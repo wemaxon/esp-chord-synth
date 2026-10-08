@@ -1,5 +1,5 @@
-#ifndef SYNTH_AMY_AUDIO_H
-#define SYNTH_AMY_AUDIO_H
+#ifndef ENGINE_AUDIO_H
+#define ENGINE_AUDIO_H
 
 #include <stdint.h>
 

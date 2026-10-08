@@ -1,7 +1,7 @@
 #include "test_check.h"
 #include <stdint.h>
 
-#include "synth/audio_meter.h"
+#include "engine/meter.h"
 
 static void fill_half_scale(int16_t *samples, uint32_t frames)
 {

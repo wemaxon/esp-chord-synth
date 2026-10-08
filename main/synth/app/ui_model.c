@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include "synth/looper.h"
+#include "engine/looper.h"
 
 static bool any_chord_locked(const synth_chord_pad_t *chords)
 {

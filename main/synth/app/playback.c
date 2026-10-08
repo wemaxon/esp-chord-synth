@@ -5,7 +5,7 @@
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_random.h"
-#include "synth/amy_engine.h"
+#include "engine/engine.h"
 #include "domain/chord_pad.h"
 #include "domain/play.h"
 

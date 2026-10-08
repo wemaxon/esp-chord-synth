@@ -19,7 +19,7 @@
 #include "domain/wheel.h"
 #include "domain/chords.h"
 #include "domain/play.h"
-#include "synth/mic_sample.h"
+#include "engine/mic.h"
 
 /*
  * Private aggregate owned by the application task.  Keeping this definition

@@ -5,7 +5,7 @@
 #include "board/controls.h"
 #include "synth/app.h"
 #include "domain/drums.h"
-#include "synth/looper.h"
+#include "engine/looper.h"
 
 static char s_text[3072];
 

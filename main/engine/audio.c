@@ -1,4 +1,4 @@
-#include "synth/amy_audio.h"
+#include "engine/audio.h"
 
 #include <stdatomic.h>
 #include <stddef.h>
@@ -12,12 +12,12 @@
 #include "esp_task.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "synth/amy_flanger.h"
-#include "synth/amy_perf.h"
-#include "synth/looper.h"
+#include "engine/flanger.h"
+#include "engine/perf.h"
+#include "engine/looper.h"
 
 #if CONFIG_SYNTH_LEVEL_CALIBRATION
-#include "synth/audio_meter.h"
+#include "engine/meter.h"
 #endif
 
 #if BOARD_SAMPLE_RATE_HZ != AMY_SAMPLE_RATE

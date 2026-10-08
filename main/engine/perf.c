@@ -1,4 +1,4 @@
-#include "synth/amy_perf.h"
+#include "engine/perf.h"
 
 #include <string.h>
 
@@ -7,7 +7,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "synth/looper.h"
+#include "engine/looper.h"
 
 typedef struct {
     uint32_t blocks;

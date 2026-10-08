@@ -29,26 +29,25 @@ set(srcs
     "domain/tempo.c"
     "domain/timing.c"
     "domain/wheel.c"
+    "engine/audio.c"
+    "engine/beat.c"
+    "engine/drum_kits.c"
+    "engine/engine.c"
+    "engine/events.c"
+    "engine/flanger.c"
+    "engine/looper.c"
+    "engine/mic.c"
+    "engine/perf.c"
+    "engine/programs.c"
     "hmi/play_ui.c"
-    "synth/amy_audio.c"
-    "synth/amy_engine.c"
-    "synth/amy_event_builder.c"
-    "synth/amy_flanger.c"
-    "synth/amy_perf.c"
-    "synth/amy_runtime.c"
-    "synth/amy_voice_map.c"
     "synth/app.c"
     "synth/app/mic.c"
     "synth/app/playback.c"
-    "synth/app/ui_model.c"
-    "synth/beat_player.c"
-    "synth/drum_kits.c"
-    "synth/looper.c"
-    "synth/mic_sample.c")
+    "synth/app/ui_model.c")
 
 # Diagnostic firmware only (sdkconfig.level-cal).
 if(CONFIG_SYNTH_LEVEL_CALIBRATION)
-    list(APPEND srcs "diagnostics/level_calibration.c" "synth/audio_meter.c")
+    list(APPEND srcs "diagnostics/level_calibration.c" "engine/meter.c")
 endif()
 
 # Hardware-in-the-loop commands (components/hil_console), test builds only.

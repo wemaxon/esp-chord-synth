@@ -1,6 +1,6 @@
 #include "synth/app/mic.h"
 
-#include "synth/amy_engine.h"
+#include "engine/engine.h"
 
 esp_err_t synth_app_mic_finalize(synth_mic_sample_snapshot_t *snapshot)
 {

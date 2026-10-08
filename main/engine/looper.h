@@ -1,5 +1,5 @@
-#ifndef SYNTH_LOOPER_H
-#define SYNTH_LOOPER_H
+#ifndef ENGINE_LOOPER_H
+#define ENGINE_LOOPER_H
 
 #include <stdbool.h>
 #include <stdint.h>

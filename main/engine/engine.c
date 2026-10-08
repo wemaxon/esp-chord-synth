@@ -1,4 +1,4 @@
-#include "synth/amy_engine.h"
+#include "engine/engine.h"
 
 #include <stdatomic.h>
 #include <inttypes.h>
@@ -16,15 +16,15 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "synth/amy_audio.h"
-#include "synth/amy_event_builder.h"
-#include "synth/amy_flanger.h"
-#include "synth/beat_player.h"
-#include "synth/amy_perf.h"
-#include "synth/amy_runtime.h"
-#include "synth/amy_voice_map.h"
-#include "synth/looper.h"
-#include "synth/mic_sample.h"
+#include "engine/audio.h"
+#include "engine/events.h"
+#include "engine/flanger.h"
+#include "engine/beat.h"
+#include "engine/perf.h"
+#include "engine/programs.h"
+#include "engine/programs.h"
+#include "engine/looper.h"
+#include "engine/mic.h"
 #include "domain/level_gain.h"
 
 

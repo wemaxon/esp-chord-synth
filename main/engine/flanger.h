@@ -1,5 +1,5 @@
-#ifndef SYNTH_AMY_FLANGER_H
-#define SYNTH_AMY_FLANGER_H
+#ifndef ENGINE_FLANGER_H
+#define ENGINE_FLANGER_H
 
 #include <stdbool.h>
 #include <stdint.h>

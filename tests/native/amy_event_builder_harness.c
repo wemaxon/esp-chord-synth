@@ -1,7 +1,7 @@
 #include "test_check.h"
 #include <stdint.h>
 
-#include "synth/amy_event_builder.h"
+#include "engine/events.h"
 
 static amy_event sent[16];
 static unsigned sent_count;

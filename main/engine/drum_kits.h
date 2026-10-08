@@ -1,5 +1,5 @@
-#ifndef SYNTH_DRUM_KITS_H
-#define SYNTH_DRUM_KITS_H
+#ifndef ENGINE_DRUM_KITS_H
+#define ENGINE_DRUM_KITS_H
 
 #include <stdint.h>
 

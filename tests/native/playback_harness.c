@@ -7,7 +7,7 @@
 #include "domain/tempo.h"
 
 #include "synth/app/state.h"
-#include "synth/amy_engine.h"
+#include "engine/engine.h"
 #include "synth/app/playback.h"
 
 static TickType_t clock_tick;

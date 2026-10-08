@@ -1,5 +1,5 @@
-#ifndef SYNTH_AUDIO_METER_H
-#define SYNTH_AUDIO_METER_H
+#ifndef ENGINE_METER_H
+#define ENGINE_METER_H
 
 #include <stdbool.h>
 #include <stdint.h>

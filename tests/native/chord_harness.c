@@ -2,9 +2,9 @@
  * Named vectors follow the feature description. */
 #include <stdio.h>
 #include <string.h>
-#include "synth/amy_runtime.h"
+#include "engine/programs.h"
 #include "domain/chords.h"
-#include "synth/amy_voice_map.h"
+#include "engine/programs.h"
 #include "domain/chord_pad.h"
 #include "domain/chord_pad.h"
 #include "domain/chord_pad.h"

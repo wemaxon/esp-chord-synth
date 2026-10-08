@@ -13,10 +13,10 @@
 #include "board/board.h"
 #include "board/display.h"
 #include "pocket_oled.h"
-#include "synth/amy_engine.h"
-#include "synth/audio_meter.h"
+#include "engine/engine.h"
+#include "engine/meter.h"
 #include "domain/drums.h"
-#include "synth/drum_kits.h"
+#include "engine/drum_kits.h"
 #include "domain/level_gain.h"
 #include "domain/sound.h"
 

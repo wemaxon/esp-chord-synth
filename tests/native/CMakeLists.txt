@@ -77,20 +77,20 @@ native_test(mic_finalize
     main/synth/app/mic.c)
 native_test(amy_prng)
 native_test(audio_meter
-    main/synth/audio_meter.c
+    main/engine/meter.c
     tests/native/fakes/meter_clock.c)
 native_test(looper_track
     main/domain/looper_track.c)
 native_test(rhythm
     main/domain/play.c)
 native_test(amy_event_builder
-    main/synth/amy_event_builder.c
+    main/engine/events.c
     components/amy/amy/src/api.c)
 native_test(settings
     main/domain/settings.c)
 native_test(chord
     main/domain/chords.c
-    main/synth/amy_voice_map.c
+    main/engine/programs.c
     main/domain/chord_pad.c)
 native_test(joystick_cal
     main/board/joystick_cal.c

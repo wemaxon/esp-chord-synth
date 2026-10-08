@@ -1,12 +1,12 @@
-#ifndef SYNTH_AMY_EVENT_BUILDER_H
-#define SYNTH_AMY_EVENT_BUILDER_H
+#ifndef ENGINE_EVENTS_H
+#define ENGINE_EVENTS_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "amy.h"
-#include "synth/amy_engine.h"
-#include "synth/amy_runtime.h"
+#include "engine/engine.h"
+#include "engine/programs.h"
 
 #ifdef __cplusplus
 extern "C" {

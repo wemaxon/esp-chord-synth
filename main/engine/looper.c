@@ -1,4 +1,4 @@
-#include "synth/looper.h"
+#include "engine/looper.h"
 
 #include <stdatomic.h>
 #include <string.h>

@@ -1,5 +1,5 @@
-#ifndef SYNTH_BEAT_PLAYER_H
-#define SYNTH_BEAT_PLAYER_H
+#ifndef ENGINE_BEAT_H
+#define ENGINE_BEAT_H
 
 #include <stdint.h>
 

@@ -1,5 +1,5 @@
-#ifndef SYNTH_AMY_PERF_H
-#define SYNTH_AMY_PERF_H
+#ifndef ENGINE_PERF_H
+#define ENGINE_PERF_H
 
 #include <stdbool.h>
 #include <stdint.h>

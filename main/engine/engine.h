@@ -1,5 +1,5 @@
-#ifndef SYNTH_AMY_ENGINE_H
-#define SYNTH_AMY_ENGINE_H
+#ifndef ENGINE_ENGINE_H
+#define ENGINE_ENGINE_H
 
 #include <stdbool.h>
 #include <stdint.h>

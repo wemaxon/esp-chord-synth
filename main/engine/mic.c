@@ -1,4 +1,4 @@
-#include "synth/mic_sample.h"
+#include "engine/mic.h"
 
 #include <math.h>
 #include <stdatomic.h>

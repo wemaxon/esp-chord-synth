@@ -1,4 +1,4 @@
-#include "synth/amy_flanger.h"
+#include "engine/flanger.h"
 
 #include <math.h>
 #include <string.h>
