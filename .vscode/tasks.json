@@ -17,13 +17,32 @@
       "problemMatcher": []
     },
     {
+      "label": "Native: configure Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--preset", "native-debug"],
+      "options": {"cwd": "${workspaceFolder}/tests/native"},
+      "dependsOn": "AMY: verify firmware patch",
+      "problemMatcher": []
+    },
+    {
+      "label": "Native: build Debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--build", "--preset", "native-debug"],
+      "options": {"cwd": "${workspaceFolder}/tests/native"},
+      "dependsOn": "Native: configure Debug",
+      "problemMatcher": ["$gcc"]
+    },
+    {
       "label": "Native: Debug tests",
       "type": "process",
-      "command": "python3",
-      "args": ["tools/host_parity_check.py"],
-      "dependsOn": "AMY: verify firmware patch",
+      "command": "ctest",
+      "args": ["--preset", "native-debug", "--output-junit", "../../build/native-debug/results.xml"],
+      "options": {"cwd": "${workspaceFolder}/tests/native"},
+      "dependsOn": "Native: build Debug",
       "group": {"kind": "test", "isDefault": true},
-      "problemMatcher": ["$gcc"]
+      "problemMatcher": []
     },
     {
       "label": "Native: configure Release",
@@ -54,20 +73,6 @@
       "problemMatcher": []
     },
     {
-      "label": "Checks: chord specification",
-      "type": "process",
-      "command": "python3",
-      "args": ["tools/chord_engine_spec_check.py"],
-      "problemMatcher": ["$gcc"]
-    },
-    {
-      "label": "Checks: firmware contracts",
-      "type": "process",
-      "command": "python3",
-      "args": ["tools/firmware_refactor_check.py"],
-      "problemMatcher": []
-    },
-    {
       "label": "Checks: level calibration",
       "type": "process",
       "command": "python3",
@@ -76,15 +81,17 @@
     },
     {
       "label": "Tests: all native and repository checks",
-      "dependsOrder": "sequence",
-      "dependsOn": ["Native: Debug tests", "Native: Release tests", "Checks: chord specification", "Checks: firmware contracts", "Checks: level calibration"],
-      "problemMatcher": []
+      "type": "process",
+      "command": "python3",
+      "args": ["tools/check.py"],
+      "dependsOn": "AMY: verify firmware patch",
+      "problemMatcher": ["$gcc"]
     },
     {
       "label": "P4: build firmware (container)",
       "type": "process",
       "command": "/opt/esp/entrypoint.sh",
-      "args": ["idf.py", "-B", "build/esp32p4", "-D", "SDKCONFIG=build/esp32p4/sdkconfig", "-D", "SDKCONFIG_DEFAULTS=sdkconfig.defaults.esp32p4", "-D", "IDF_TARGET=esp32p4", "build"],
+      "args": ["idf.py", "-B", "build/p4", "build"],
       "dependsOn": "AMY: verify firmware patch",
       "group": {"kind": "build", "isDefault": true},
       "problemMatcher": ["$gcc"]
@@ -93,7 +100,7 @@
       "label": "P4: size report (container)",
       "type": "process",
       "command": "/opt/esp/entrypoint.sh",
-      "args": ["idf.py", "-B", "build/esp32p4", "size"],
+      "args": ["idf.py", "-B", "build/p4", "size"],
       "dependsOn": "P4: build firmware (container)",
       "problemMatcher": []
     }

@@ -394,6 +394,24 @@ static int matrix(void)
     return 1;
 }
 
+/* Octave ranges, key carry across B/C, and the ROOT bass two octaves down. */
+_Static_assert(SYNTH_CHORD_INVERSION_COUNT == 3, "three inversions per chord");
+static int octave_and_bass_rules(void)
+{
+    int8_t octave = 0;
+    synth_key_t key = SYNTH_KEY_B;
+    if (SYNTH_GLOBAL_OCTAVE_DEFAULT != 0 || SYNTH_GLOBAL_OCTAVE_MIN != -2 || SYNTH_GLOBAL_OCTAVE_MAX != 2 ||
+        SYNTH_BUTTON_OCTAVE_MIN != -2 || SYNTH_BUTTON_OCTAVE_MAX != 2) return 0;
+    if (!synth_key_step_with_octave(SYNTH_KEY_B, 0, 1, &key, &octave) || key != SYNTH_KEY_C || octave != 1) return 0;
+    if (!synth_key_step_with_octave(SYNTH_KEY_C, 0, -1, &key, &octave) || key != SYNTH_KEY_B || octave != -1) return 0;
+    if (synth_key_step_with_octave(SYNTH_KEY_B, 2, 1, &key, &octave)) return 0; /* would leave the range */
+    int8_t next = 0;
+    if (synth_global_octave_step(2, 1, &next) || next != 2) return 0; /* clamped at +2 */
+    synth_chord_request_t request = {.key = SYNTH_KEY_C, .degree = 1, .bass_mode = SYNTH_BASS_MODE_ROOT, .bass_degree = 1};
+    synth_chord_t chord;
+    return synth_build_chord(&request, &chord) == 0 && chord.bass_enabled && chord.bass_note == 60 - 24;
+}
+
 int main(void)
 {
     static const struct { const char *name; int (*run)(void); } tests[] = {
@@ -407,6 +425,7 @@ int main(void)
         {"voice leading drift", host_vector_chord_voice_leading_no_drift},
         {"shortcut hold", shortcut_hold},
         {"application chords", application_chords}, {"register boundaries", register_boundaries},
+        {"octave and bass rules", octave_and_bass_rules},
     };
     for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
         if (!tests[i].run()) { fprintf(stderr, "FAIL: chord %s\n", tests[i].name); return 1; }
