@@ -47,10 +47,8 @@ native_test(looper_dsp
 native_test(wheel
     main/synth/app/wheel.c
     main/synth/app/settings.c)
-native_test(control_logic
-    main/hmi/control_logic.c)
-native_test(calibration_math
-    main/hmi/calibration_math.c)
+native_test(input
+    main/domain/input.c)
 native_test(looper_view
     main/synth/looper_view.c)
 native_test(menu
@@ -90,8 +88,9 @@ native_test(chord
     main/synth/app/chord_tools.c
     main/synth/app/chords.c
     main/synth/app/key.c)
-native_test(calibration_store
-    main/hmi/calibration_store.c)
+native_test(joystick_cal
+    main/board/joystick_cal.c
+    main/domain/input.c)
 native_test(pcf8575
     components/pcf8575/pcf8575.c)
 native_test(mic_sample_dsp

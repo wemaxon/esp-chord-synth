@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "esp_heap_caps.h"
-#include "esp_chord_synth_board_config.h"
+#include "board/board.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -13,7 +13,7 @@
 
 /* Mono (L+R averaged) audio through the audio tap, which is installed only
  * while a capture runs. */
-#define SAMPLE_RATE ((uint32_t)ESP_CHORD_SYNTH_I2S_SAMPLE_RATE_HZ)
+#define SAMPLE_RATE ((uint32_t)BOARD_SAMPLE_RATE_HZ)
 #define MAX_MS 10000U
 
 typedef enum {

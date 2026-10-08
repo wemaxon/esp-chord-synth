@@ -4,23 +4,19 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "driver/i2s_types.h"
 #include "esp_err.h"
-typedef struct esp_chord_synth_hw esp_chord_synth_hw_t;
+#include "domain/envelope.h"
 #include "synth/chord_engine.h"
 #include "synth/sound.h"
-
-typedef struct {
-    uint32_t attack_ms;
-    uint32_t decay_ms;
-    float sustain_level;
-    uint32_t release_ms;
-} synth_amy_envelope_t;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw);
+/* Starts AMY, the looper, the mic sampler and the audio task. The master
+ * volume stays at AMY's default until synth_amy_set_volume. */
+esp_err_t synth_amy_init(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx);
 /* Exclusive-mode reset: discard pending events and restore a fresh AMY graph. */
 esp_err_t synth_amy_reset_exclusive(void);
 esp_err_t synth_amy_set_sound(synth_sound_t sound);
@@ -57,7 +53,7 @@ esp_err_t synth_amy_set_stereo_enabled(bool enabled);
 esp_err_t synth_amy_set_lfo_enabled(bool enabled);
 esp_err_t synth_amy_set_lfo_pitch(float semitones);
 esp_err_t synth_amy_set_voice_limit(uint8_t voices);
-esp_err_t synth_amy_set_envelope(const synth_amy_envelope_t *envelope);
+esp_err_t synth_amy_set_envelope(const synth_envelope_t *envelope);
 esp_err_t synth_amy_set_portamento(uint16_t portamento_ms);
 esp_err_t synth_amy_chord_on(uint8_t slot, const synth_chord_t *chord);
 esp_err_t synth_amy_chord_voice_on(uint8_t slot, const synth_chord_t *chord, uint8_t voice_index);

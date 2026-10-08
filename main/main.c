@@ -1,31 +1,30 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#include <stdbool.h>
-
+#include "board/board.h"
+#include "board/controls.h"
+#include "diagnostics/diagnostic_ui.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
-
-#include "diagnostics/diagnostic_ui.h"
-#include "diagnostics/level_calibration.h"
-#include "esp_chord_synth.h"
-#include "esp_chord_synth_board_config.h"
-#include "hmi/controls.h"
+#include "sdkconfig.h"
 #include "synth/app.h"
+#if CONFIG_SYNTH_LEVEL_CALIBRATION
+#include "diagnostics/level_calibration.h"
+#endif
 #if CONFIG_HIL_CONSOLE
 #include "hil/hil_app.h"
 #endif
 
 static const char *TAG = "main";
 
-static const uint32_t APP_TASK_STACK_SIZE = 8192;
-static const BaseType_t APP_TASK_CORE = 0;
+static const uint32_t STARTUP_TASK_STACK_SIZE = 8192;
+static const BaseType_t STARTUP_TASK_CORE = 0;
 
 static void log_setup(void)
 {
     esp_log_level_set("*", ESP_LOG_INFO);
-    esp_log_level_set("ESP_CHORD_SYNTH", ESP_LOG_VERBOSE);
+    esp_log_level_set("BOARD", ESP_LOG_VERBOSE);
     esp_log_level_set("ES8390", ESP_LOG_VERBOSE);
     esp_log_level_set("POCKET_OLED", ESP_LOG_VERBOSE);
     esp_log_level_set("CONTROLS", ESP_LOG_INFO);
@@ -47,68 +46,28 @@ static void init_nvs(void)
     ESP_ERROR_CHECK(err);
 }
 
-static void discard_pending_control_events(void)
-{
-    control_event_t event;
-    while (controls_pop_event(&event) == ESP_OK) {
-    }
-}
-
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
-static bool run_level_calibration(const esp_chord_synth_hw_t *hw)
-{
-    esp_err_t err = diagnostics_level_calibration_run(hw);
-    if (err == ESP_OK) {
-        return true;
-    }
-    ESP_LOGE(TAG,
-             "level calibration stopped: %s (0x%x)",
-             esp_err_to_name(err),
-             (unsigned)err);
-    return false;
-}
-#endif
-
-static void app_task(void *arg)
+static void startup_task(void *arg)
 {
     (void)arg;
 
     log_setup();
-    ESP_LOGI(TAG, "esp-chord-synth synth app starting");
-
+    ESP_LOGI(TAG, "esp-chord-synth synth starting");
     init_nvs();
-    ESP_ERROR_CHECK(esp_chord_synth_init());
+    ESP_ERROR_CHECK(board_init());
 
-    const esp_chord_synth_hw_t *hw = esp_chord_synth_hw();
-    ESP_ERROR_CHECK(hw != NULL ? ESP_OK : ESP_ERR_INVALID_STATE);
-    bool level_calibration_ran = false;
-#if ESP_CHORD_SYNTH_AUTO_LEVEL_CALIBRATION_MODE
-    ESP_LOGI(TAG, "auto level calibration enabled, starting fixture sweep");
-    if (!run_level_calibration(hw)) {
-        vTaskDelete(NULL);
-        return;
+#if CONFIG_SYNTH_LEVEL_CALIBRATION
+    ESP_LOGI(TAG, "level calibration firmware: starting fixture sweep");
+    ESP_ERROR_CHECK(diagnostics_level_calibration_run());
+    control_event_t event;
+    while (controls_pop_event(&event)) {
     }
-    level_calibration_ran = true;
-#endif
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
-    if (controls_switch_is_pressed(CONTROL_SOUND_MENU) &&
-        controls_switch_is_pressed(CONTROL_MODE_MENU)) {
-        ESP_LOGI(TAG, "sound+mode held on boot, starting level calibration");
-        if (!run_level_calibration(hw)) {
-            vTaskDelete(NULL);
-            return;
-        }
-        level_calibration_ran = true;
-    }
-#endif
-    if (level_calibration_ran) {
-        discard_pending_control_events();
-    }
-    if (!level_calibration_ran && controls_switch_is_pressed(CONTROL_MODE_MENU)) {
+#else
+    if (controls_switch_is_pressed(CONTROL_MODE_MENU)) {
         ESP_LOGI(TAG, "mode key held on boot, entering diagnostic UI");
-        diagnostic_ui_run(hw);
+        diagnostic_ui_run();
     }
-    ESP_ERROR_CHECK(synth_app_start(hw));
+#endif
+    ESP_ERROR_CHECK(synth_app_start());
 #if CONFIG_HIL_CONSOLE
     ESP_ERROR_CHECK(hil_app_start());
 #endif
@@ -117,15 +76,7 @@ static void app_task(void *arg)
 
 void app_main(void)
 {
-    BaseType_t task_created = xTaskCreatePinnedToCore(
-        app_task,
-        "app_task",
-        APP_TASK_STACK_SIZE,
-        NULL,
-        5,
-        NULL,
-        APP_TASK_CORE
-    );
-
-    ESP_ERROR_CHECK((task_created == pdPASS) ? ESP_OK : ESP_FAIL);
+    BaseType_t created = xTaskCreatePinnedToCore(startup_task, "startup", STARTUP_TASK_STACK_SIZE, NULL, 5, NULL,
+                                                 STARTUP_TASK_CORE);
+    ESP_ERROR_CHECK(created == pdPASS ? ESP_OK : ESP_FAIL);
 }

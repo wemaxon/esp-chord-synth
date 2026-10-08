@@ -3,9 +3,27 @@
 #include <math.h>
 #include <stddef.h>
 
+static const char *const SETTING_NAMES[SYNTH_SETTING_COUNT] = {
+    [SYNTH_SETTING_REVERB] = "REVERB",
+    [SYNTH_SETTING_DELAY] = "DELAY",
+    [SYNTH_SETTING_CHORUS] = "CHORUS",
+    [SYNTH_SETTING_STEREO] = "STEREO",
+    [SYNTH_SETTING_FILTER] = "FILTER",
+    [SYNTH_SETTING_TREMOLO] = "TREMOLO",
+    [SYNTH_SETTING_FLANGER] = "FLANGER",
+    [SYNTH_SETTING_LFO] = "LFO",
+    [SYNTH_SETTING_JOYSTICK] = "JOYSTICK",
+    [SYNTH_SETTING_VOICE_LEADING] = "VOICE LEAD",
+    [SYNTH_SETTING_BASS_MODE] = "BASS MODE",
+    [SYNTH_SETTING_VOICE_COUNT] = "VOICES",
+    [SYNTH_SETTING_ADSR] = "ADSR",
+    [SYNTH_SETTING_GLIDE] = "GLIDE",
+    [SYNTH_SETTING_SCALE] = "SCALE",
+};
+
 typedef struct {
     const char *name;
-    synth_amy_envelope_t envelope;
+    synth_envelope_t envelope;
 } adsr_preset_def_t;
 
 static const adsr_preset_def_t ADSR_PRESETS[SYNTH_APP_ADSR_PRESET_COUNT] = {
@@ -97,13 +115,18 @@ static uint8_t range_ms_to_wheel(uint32_t value_ms, uint32_t min_ms, uint32_t ma
     return (uint8_t)((((value_ms - min_ms) * 100U) + (span / 2U)) / span);
 }
 
+const char *synth_setting_name(synth_setting_t setting)
+{
+    return setting < SYNTH_SETTING_COUNT ? SETTING_NAMES[setting] : "?";
+}
+
 const char *synth_app_adsr_preset_name(uint8_t preset)
 {
     preset = normalize_index(preset, SYNTH_APP_ADSR_PRESET_COUNT);
     return ADSR_PRESETS[preset].name;
 }
 
-synth_amy_envelope_t synth_app_adsr_preset_envelope(uint8_t preset)
+synth_envelope_t synth_app_adsr_preset_envelope(uint8_t preset)
 {
     if (preset >= SYNTH_APP_ADSR_PRESET_COUNT) {
         preset = SYNTH_APP_ADSR_DEFAULT_PRESET;

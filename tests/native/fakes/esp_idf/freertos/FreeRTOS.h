@@ -9,4 +9,10 @@ typedef uint32_t TickType_t;
 #define configTICK_RATE_HZ 1000U
 #define portTICK_PERIOD_MS 1U
 
+/* Single-threaded tests: critical sections are no-ops. */
+typedef int portMUX_TYPE;
+#define portMUX_INITIALIZER_UNLOCKED 0
+#define portENTER_CRITICAL(mux) ((void)(mux))
+#define portEXIT_CRITICAL(mux) ((void)(mux))
+
 #endif

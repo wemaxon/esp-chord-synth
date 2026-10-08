@@ -5,8 +5,7 @@
 #include <stdint.h>
 
 #include "esp_err.h"
-#include "esp_chord_synth.h"
-#include "hmi/control_direction.h"
+#include "domain/input.h"
 #include "hmi/play_ui.h"
 #include "synth/beat_scheduler.h"
 #include "synth/chord_engine.h"
@@ -32,7 +31,7 @@ typedef struct {
     synth_chord_modifier_t modifier;
     control_joystick_direction_t joystick_direction;
     synth_joystick_mode_t joystick_mode;
-    play_ui_effect_t selected_setting;
+    synth_setting_t selected_setting;
     bool voice_leading;
     synth_bass_mode_t bass_mode;
     synth_sound_t sound;
@@ -42,7 +41,8 @@ typedef struct {
     uint32_t stack_free_bytes;
 } synth_app_snapshot_t;
 
-esp_err_t synth_app_start(const esp_chord_synth_hw_t *hw);
+/* Starts the synth engine, the OLED UI and the application task. */
+esp_err_t synth_app_start(void);
 /* Fills snapshot within one application update (20 ms). One caller at a time. */
 esp_err_t synth_app_snapshot(synth_app_snapshot_t *snapshot, uint32_t timeout_ms);
 

@@ -68,7 +68,7 @@ static amy_event build_raw_vector(void)
             .resonance = 0.3f,
         },
     };
-    const synth_amy_envelope_t envelope = {
+    const synth_envelope_t envelope = {
         .attack_ms = 10,
         .decay_ms = 20,
         .sustain_level = 0.7f,

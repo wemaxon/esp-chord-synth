@@ -62,9 +62,7 @@ void synth_app_ui_render(const synth_app_state_t *state, play_ui_screen_t screen
     model.attack_ms = state->fx.attack_ms;
     model.release_ms = state->fx.release_ms;
     model.glide_level = state->fx.glide_level;
-    model.wheel_present = synth_app_wheel_present(&state->wheel);
-    model.wheel_percent = synth_app_wheel_percent(&state->wheel);
-    model.volume_percent = synth_app_wheel_volume_percent(&state->wheel);
+    model.volume_percent = state->wheel.volume_percent;
     model.mic_gain_percent = state->mic_gain_percent;
     model.mic_sample = state->mic_sample;
     model.joystick_direction = state->joystick_direction;

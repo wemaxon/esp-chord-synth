@@ -8,18 +8,16 @@
 #include "amy.h"
 #include "esp_check.h"
 #include "esp_log.h"
-#include "esp_chord_synth_board_config.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "hmi/oled_display.h"
+#include "board/board.h"
+#include "board/display.h"
 #include "pocket_oled.h"
 #include "synth/amy_engine.h"
 #include "synth/audio_meter.h"
 #include "synth/drums.h"
 #include "synth/level_calibration.h"
 #include "synth/sound.h"
-
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
 
 static const char *TAG = "LEVEL_CAL";
 
@@ -54,7 +52,6 @@ typedef struct {
     uint32_t session_id;
     uint32_t completed;
     uint32_t total;
-    const esp_chord_synth_hw_t *hw;
 } calibration_run_t;
 
 static float power_db(float value)
@@ -72,11 +69,7 @@ static void draw_progress(const calibration_run_t *run,
                           const char *name,
                           const char *fixture)
 {
-    if (run == NULL || run->hw == NULL || !pocket_oled_is_initialized(&run->hw->display)) {
-        return;
-    }
-
-    pocket_oled_t *display = (pocket_oled_t *)&run->hw->display;
+    pocket_oled_t *display = board_display();
     char line[32];
     pocket_oled_clear(display);
     pocket_oled_draw_text_row(display, 0, "LEVEL CALIBRATION");
@@ -89,23 +82,19 @@ static void draw_progress(const calibration_run_t *run,
     pocket_oled_draw_text_row(display, 5, fixture);
     pocket_oled_draw_text_row(display, 7, "SPEAKER MUTED");
     ESP_ERROR_CHECK_WITHOUT_ABORT(
-        oled_display_flush_cooperatively(display, pdMS_TO_TICKS(25))
+        display_flush(display, pdMS_TO_TICKS(25))
     );
 }
 
-static void draw_complete(const calibration_run_t *run, esp_err_t result)
+static void draw_complete(esp_err_t result)
 {
-    if (run == NULL || run->hw == NULL || !pocket_oled_is_initialized(&run->hw->display)) {
-        return;
-    }
-
-    pocket_oled_t *display = (pocket_oled_t *)&run->hw->display;
+    pocket_oled_t *display = board_display();
     pocket_oled_clear(display);
     pocket_oled_draw_text_row(display, 0, "LEVEL CALIBRATION");
     pocket_oled_draw_text_row(display, 3, result == ESP_OK ? "COMPLETE" : "FAILED");
     pocket_oled_draw_text_row(display, 5, "COPY SERIAL JSONL");
     ESP_ERROR_CHECK_WITHOUT_ABORT(
-        oled_display_flush_cooperatively(display, pdMS_TO_TICKS(25))
+        display_flush(display, pdMS_TO_TICKS(25))
     );
 }
 
@@ -391,20 +380,16 @@ static esp_err_t run_fixtures(calibration_run_t *run)
     return ESP_OK;
 }
 
-esp_err_t diagnostics_level_calibration_run(const esp_chord_synth_hw_t *hw)
+esp_err_t diagnostics_level_calibration_run(void)
 {
-    if (hw == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
     calibration_run_t run = {
         .total = (uint32_t)REPEAT_COUNT *
                  ((uint32_t)CALIBRATED_SOUND_COUNT * 5U +
                   (uint32_t)SYNTH_DRUM_KIT_COUNT * SYNTH_DRUM_VOICE_COUNT),
-        .hw = hw,
     };
-    bool restore_amp = esp_chord_synth_amp_is_enabled();
+    bool restore_amp = board_amp_is_enabled();
     if (restore_amp) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(esp_chord_synth_amp_set_enabled(false));
+        ESP_ERROR_CHECK_WITHOUT_ABORT(board_amp_set_enabled(false));
     }
 
     ESP_LOGI(TAG,
@@ -421,22 +406,19 @@ esp_err_t diagnostics_level_calibration_run(const esp_chord_synth_hw_t *hw)
            synth_level_calibration_revision());
     fflush(stdout);
 
-    esp_err_t result = synth_amy_init(hw);
+    esp_err_t result = synth_amy_init(board_i2s_tx(), board_i2s_rx());
     bool synth_initialized = result == ESP_OK;
     if (result == ESP_OK) {
         result = run_fixtures(&run);
     }
     if (synth_initialized) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_all_off());
-        ESP_ERROR_CHECK_WITHOUT_ABORT(
-            synth_amy_set_volume((float)ESP_CHORD_SYNTH_WHEEL_DEFAULT_PERCENT / 100.0f)
-        );
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_sound(SYNTH_SOUND_SAW));
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_filter_enabled(true));
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_stereo_enabled(true));
     }
     if (restore_amp) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(esp_chord_synth_amp_set_enabled(true));
+        ESP_ERROR_CHECK_WITHOUT_ABORT(board_amp_set_enabled(true));
     }
 
     printf("{\"schema\":\"esp-chord-synth.level.v1\",\"type\":\"run_end\","
@@ -445,15 +427,6 @@ esp_err_t diagnostics_level_calibration_run(const esp_chord_synth_hw_t *hw)
            (unsigned long)run.total,
            (long)result);
     fflush(stdout);
-    draw_complete(&run, result);
+    draw_complete(result);
     return result;
 }
-
-#else
-
-esp_err_t diagnostics_level_calibration_run(const esp_chord_synth_hw_t *hw)
-{
-    return hw == NULL ? ESP_ERR_INVALID_ARG : ESP_ERR_NOT_SUPPORTED;
-}
-
-#endif

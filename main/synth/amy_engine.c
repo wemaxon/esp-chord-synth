@@ -12,7 +12,7 @@
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
-#include "esp_chord_synth_board_config.h"
+#include "board/board.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -81,12 +81,18 @@ static const uint32_t ENVELOPE_RELEASE_MIN_MS = 1;
 static const uint32_t ENVELOPE_RELEASE_MAX_MS = 5000;
 static const uint16_t PORTAMENTO_MAX_MS = 1000;
 
+/* Oscillators: the largest patch set (DX7: 8 per voice, two synths for the
+ * stereo pairs), the reserved drum oscillators and headroom for raw voices. */
+#define AMY_MAX_OSCS 160
+_Static_assert(AMY_MAX_OSCS >= AMY_MUSICAL_VOICE_COUNT * AMY_DX7_OSCS_PER_VOICE * AMY_PATCH_SYNTH_COUNT + 16 + 20,
+               "AMY oscillator pool too small");
+
 static SemaphoreHandle_t s_amy_graph_lock;
 static bool s_initialized;
 static amy_voice_t s_voices[AMY_MUSICAL_VOICE_COUNT];
 static uint32_t s_voice_age;
 static uint8_t s_voice_limit = AMY_MUSICAL_VOICE_COUNT;
-static synth_amy_envelope_t s_envelope = {
+static synth_envelope_t s_envelope = {
     .attack_ms = 25,
     .decay_ms = 260,
     .sustain_level = 0.66f,
@@ -296,38 +302,6 @@ static float raw_amp_scale_for_runtime(const amy_sound_runtime_t *runtime)
                RAW_STEREO_PAIR_AMP_SCALE : 1.0f;
 }
 
-static uint16_t patch_osc_capacity(uint8_t voices, uint8_t oscs_per_voice)
-{
-    return (uint16_t)voices * (uint16_t)oscs_per_voice * (uint16_t)AMY_PATCH_SYNTH_COUNT;
-}
-
-static uint16_t required_patch_osc_capacity(void)
-{
-    uint16_t max_oscs = patch_osc_capacity(ESP_CHORD_SYNTH_AMY_JUNO_VOICES,
-                                           AMY_JUNO_OSCS_PER_VOICE);
-    uint16_t dx7_oscs = patch_osc_capacity(ESP_CHORD_SYNTH_AMY_DX7_VOICES,
-                                           AMY_DX7_OSCS_PER_VOICE);
-    if (dx7_oscs > max_oscs) {
-        max_oscs = dx7_oscs;
-    }
-    return (uint16_t)(max_oscs + SYNTH_AMY_DRUM_OSC_COUNT + 20U);
-}
-
-static uint16_t amy_config_max_oscs(void)
-{
-    uint16_t configured = ESP_CHORD_SYNTH_AMY_MAX_OSCS;
-    uint16_t required = required_patch_osc_capacity();
-    if (configured < required) {
-        return required;
-    }
-    return configured;
-}
-
-static uint32_t amy_config_max_voices(void)
-{
-    return AMY_MUSICAL_VOICE_COUNT * AMY_PATCH_SYNTH_COUNT;
-}
-
 static uint16_t active_osc_count(void)
 {
     const amy_sound_runtime_t *runtime = amy_runtime_for_sound(s_sound);
@@ -357,7 +331,7 @@ static uint16_t allocated_patch_osc_count(void)
                       ((uint16_t)s_patch_voice_count * (uint16_t)s_patch_oscs_per_voice * synth_count));
 }
 
-static void raw_profile_envelope(const amy_sound_runtime_t *runtime, synth_amy_envelope_t *envelope)
+static void raw_profile_envelope(const amy_sound_runtime_t *runtime, synth_envelope_t *envelope)
 {
     if (runtime == NULL || envelope == NULL) {
         return;
@@ -369,8 +343,8 @@ static void raw_profile_envelope(const amy_sound_runtime_t *runtime, synth_amy_e
     envelope->release_ms = runtime->raw.release_ms;
 }
 
-static const synth_amy_envelope_t *effective_raw_envelope(const amy_sound_runtime_t *runtime,
-                                                          synth_amy_envelope_t *profile_envelope)
+static const synth_envelope_t *effective_raw_envelope(const amy_sound_runtime_t *runtime,
+                                                          synth_envelope_t *profile_envelope)
 {
     if (s_envelope_override_enabled) {
         return &s_envelope;
@@ -418,7 +392,7 @@ static void amy_note_on_raw_osc(uint8_t voice,
         return;
     }
 
-    synth_amy_envelope_t profile_envelope = {0};
+    synth_envelope_t profile_envelope = {0};
     amy_raw_note_event_config_t config = {
         .amplitude = raw_amp_for_voice(voice, runtime, amp_scale),
         .pan = pan,
@@ -531,8 +505,8 @@ static void apply_raw_envelope(uint8_t voice)
     }
 
     const amy_sound_runtime_t *runtime = amy_runtime_for_sound(s_sound);
-    synth_amy_envelope_t profile_envelope = {0};
-    const synth_amy_envelope_t *envelope = effective_raw_envelope(runtime, &profile_envelope);
+    synth_envelope_t profile_envelope = {0};
+    const synth_envelope_t *envelope = effective_raw_envelope(runtime, &profile_envelope);
 
     amy_event event = amy_default_event();
     amy_event_apply_envelope(&event, envelope);
@@ -1310,13 +1284,13 @@ esp_err_t synth_amy_set_voice_limit(uint8_t voices)
     return err;
 }
 
-esp_err_t synth_amy_set_envelope(const synth_amy_envelope_t *envelope)
+esp_err_t synth_amy_set_envelope(const synth_envelope_t *envelope)
 {
     if (envelope == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
 
-    synth_amy_envelope_t next = {
+    synth_envelope_t next = {
         .attack_ms = clamp_u32(envelope->attack_ms,
                                ENVELOPE_ATTACK_MIN_MS,
                                ENVELOPE_ATTACK_MAX_MS),
@@ -1426,16 +1400,13 @@ static void capture_audio_input(const int16_t *interleaved, uint32_t frames, uin
     synth_mic_sample_process_input(interleaved,
                                    frames,
                                    channels,
-                                   ESP_CHORD_SYNTH_MIC_INPUT_CHANNEL);
+                                   BOARD_MIC_CHANNEL);
 }
 
-esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
+esp_err_t synth_amy_init(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx)
 {
     if (s_initialized) {
         return ESP_OK;
-    }
-    if (hw == NULL || hw->i2s_tx == NULL) {
-        return ESP_ERR_INVALID_ARG;
     }
 
     amy_config_t config = amy_default_config();
@@ -1448,10 +1419,10 @@ esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
     config.features.echo = 1;
     config.features.partials = 1;
     config.features.custom = 0;
-    config.platform.multicore = ESP_CHORD_SYNTH_AMY_MULTICORE;
+    config.platform.multicore = 1;
     config.platform.multithread = 0;
-    config.max_oscs = amy_config_max_oscs();
-    config.max_voices = amy_config_max_voices();
+    config.max_oscs = AMY_MAX_OSCS;
+    config.max_voices = AMY_MUSICAL_VOICE_COUNT * AMY_PATCH_SYNTH_COUNT;
     config.max_synths = AMY_PATCH_SYNTH_COUNT;
     config.max_buses = AMY_BUS_COUNT;
     config.max_memory_patches = 4;
@@ -1463,12 +1434,11 @@ esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
     s_drum_next_osc = 0;
     amy_start(config);
     reserve_drum_oscillators();
-    enqueue_master_volume((float)ESP_CHORD_SYNTH_WHEEL_DEFAULT_PERCENT / 100.0f);
     synth_amy_perf_reset();
     ESP_RETURN_ON_ERROR(synth_looper_init(AMY_SAMPLE_RATE, AMY_NCHANS),
                         TAG,
                         "looper init failed");
-    ESP_RETURN_ON_ERROR(synth_mic_sample_init(AMY_SAMPLE_RATE, ESP_CHORD_SYNTH_MIC_MAX_SECONDS),
+    ESP_RETURN_ON_ERROR(synth_mic_sample_init(AMY_SAMPLE_RATE, SYNTH_MIC_SAMPLE_MAX_SECONDS),
                         TAG,
                         "mic sampler init failed");
     s_amy_graph_lock = xSemaphoreCreateMutex();
@@ -1477,7 +1447,8 @@ esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
     }
 
     const synth_amy_audio_config_t audio_config = {
-        .hw = hw,
+        .i2s_tx = i2s_tx,
+        .i2s_rx = i2s_rx,
         .before_render = schedule_block_events,
         .render = render_audio_block,
         .record_source = synth_amy_synth_bus_block,
@@ -1490,20 +1461,14 @@ esp_err_t synth_amy_init(const esp_chord_synth_hw_t *hw)
 
     s_initialized = true;
     ESP_LOGI(TAG,
-             "AMY synth started: %d Hz, %d channels, block=%d (%u us), max_oscs=%u synth_voices=%u drum_oscs=%u juno=%u dx7=%u pcm=%u stereo_pairs=%s multicore=%s perf_log=%s",
+             "AMY synth started: %d Hz, %d channels, block=%d (%u us), max_oscs=%u synth_voices=%u drum_oscs=%u",
              AMY_SAMPLE_RATE,
              AMY_NCHANS,
              AMY_BLOCK_SIZE,
              synth_amy_audio_block_us(),
              (unsigned)config.max_oscs,
              (unsigned)config.max_voices,
-             (unsigned)SYNTH_AMY_DRUM_OSC_COUNT,
-             (unsigned)ESP_CHORD_SYNTH_AMY_JUNO_VOICES,
-             (unsigned)ESP_CHORD_SYNTH_AMY_DX7_VOICES,
-             (unsigned)ESP_CHORD_SYNTH_AMY_PCM_VOICES,
-             s_stereo_enabled ? "on" : "off",
-             config.platform.multicore ? "on" : "off",
-             ESP_CHORD_SYNTH_AMY_PERF_LOG_ENABLED ? "on" : "off");
+             (unsigned)SYNTH_AMY_DRUM_OSC_COUNT);
     return ESP_OK;
 }
 
@@ -1549,7 +1514,6 @@ esp_err_t synth_amy_reset_exclusive(void)
     s_tremolo_amp_offset = 0.0f;
     s_chorus_enabled = false;
     s_stereo_enabled = true;
-    enqueue_master_volume((float)ESP_CHORD_SYNTH_WHEEL_DEFAULT_PERCENT / 100.0f);
     amy_graph_unlock();
     return ESP_OK;
 }

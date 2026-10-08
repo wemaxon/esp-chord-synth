@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include "freertos/FreeRTOS.h"
-#include "hmi/controls.h"
+#include "board/controls.h"
 #include "synth/app/drum_transport.h"
 #include "synth/drums.h"
 #include "synth/play_mode.h"

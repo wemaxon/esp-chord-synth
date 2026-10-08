@@ -6,7 +6,7 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "hmi/controls.h"
+#include "board/controls.h"
 #include "synth/app/chords.h"
 #include "synth/app/drum_modes.h"
 #include "synth/app/effects.h"

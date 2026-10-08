@@ -3,7 +3,27 @@
 
 #include <stdint.h>
 
-#include "synth/amy_engine.h"
+#include "domain/envelope.h"
+
+/* Sound/FX menu rows (effects, then settings). */
+typedef enum {
+    SYNTH_SETTING_REVERB = 0,
+    SYNTH_SETTING_DELAY,
+    SYNTH_SETTING_CHORUS,
+    SYNTH_SETTING_STEREO,
+    SYNTH_SETTING_FILTER,
+    SYNTH_SETTING_TREMOLO,
+    SYNTH_SETTING_FLANGER,
+    SYNTH_SETTING_LFO,
+    SYNTH_SETTING_JOYSTICK,
+    SYNTH_SETTING_VOICE_LEADING,
+    SYNTH_SETTING_BASS_MODE,
+    SYNTH_SETTING_VOICE_COUNT,
+    SYNTH_SETTING_ADSR,
+    SYNTH_SETTING_GLIDE,
+    SYNTH_SETTING_SCALE,
+    SYNTH_SETTING_COUNT,
+} synth_setting_t;
 
 typedef enum {
     SYNTH_APP_ADSR_PRESET_LONG = 0,
@@ -23,8 +43,9 @@ typedef enum {
 extern "C" {
 #endif
 
+const char *synth_setting_name(synth_setting_t setting);
 const char *synth_app_adsr_preset_name(uint8_t preset);
-synth_amy_envelope_t synth_app_adsr_preset_envelope(uint8_t preset);
+synth_envelope_t synth_app_adsr_preset_envelope(uint8_t preset);
 uint32_t synth_app_adsr_repeat_release_cap_ms(void);
 uint32_t synth_app_attack_ms_from_wheel(uint8_t percent);
 uint32_t synth_app_release_ms_from_wheel(uint8_t percent);

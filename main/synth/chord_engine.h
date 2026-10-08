@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "hmi/control_direction.h"
+#include "domain/input.h"
 
 #ifdef __cplusplus
 extern "C" {

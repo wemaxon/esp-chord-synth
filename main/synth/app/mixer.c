@@ -22,8 +22,6 @@ void synth_app_mixer_reset(synth_app_mixer_t *mixer)
     }
     mixer->held_mask = 0;
     mixer->action_mask = 0;
-    mixer->wheel_track = SYNTH_APP_MIXER_NO_TRACK;
-    mixer->wheel_start_percent = 100;
 }
 
 uint8_t synth_app_mixer_first_held_track(const synth_app_mixer_t *mixer)
@@ -47,32 +45,9 @@ void synth_app_mixer_mark_action(synth_app_mixer_t *mixer, uint8_t track)
     }
 }
 
-bool synth_app_mixer_wheel_moved(synth_app_mixer_t *mixer,
-                                 uint8_t track,
-                                 uint8_t percent,
-                                 uint8_t threshold_percent)
-{
-    if (mixer == NULL || track >= SYNTH_LOOPER_TRACK_COUNT) {
-        return false;
-    }
-    if (mixer->wheel_track != track) {
-        mixer->wheel_track = track;
-        mixer->wheel_start_percent = percent;
-        return false;
-    }
-    if ((mixer->action_mask & (1U << track)) != 0) {
-        return true;
-    }
-
-    uint8_t start = mixer->wheel_start_percent;
-    uint8_t delta = percent > start ? (uint8_t)(percent - start) : (uint8_t)(start - percent);
-    return delta >= threshold_percent;
-}
-
 synth_app_mixer_result_t synth_app_mixer_handle_chord_event(synth_app_mixer_t *mixer,
                                                             const control_event_t *event,
-                                                            uint8_t degree,
-                                                            uint8_t wheel_percent)
+                                                            uint8_t degree)
 {
     if (mixer == NULL || event == NULL) {
         return mixer_result(false);
@@ -96,8 +71,6 @@ synth_app_mixer_result_t synth_app_mixer_handle_chord_event(synth_app_mixer_t *m
     if (event->type == CONTROL_EVENT_SWITCH_PRESSED) {
         mixer->held_mask |= bit;
         mixer->action_mask &= (uint8_t)~bit;
-        mixer->wheel_track = track;
-        mixer->wheel_start_percent = wheel_percent;
 
         synth_app_mixer_result_t result = mixer_result(true);
         result.focus_track = track;
@@ -114,9 +87,6 @@ synth_app_mixer_result_t synth_app_mixer_handle_chord_event(synth_app_mixer_t *m
     }
     mixer->held_mask &= (uint8_t)~bit;
     mixer->action_mask &= (uint8_t)~bit;
-    if (mixer->wheel_track == track) {
-        mixer->wheel_track = SYNTH_APP_MIXER_NO_TRACK;
-    }
     result.ui_dirty = true;
     return result;
 }

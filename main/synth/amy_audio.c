@@ -6,7 +6,7 @@
 
 #include "amy.h"
 #include "driver/i2s_std.h"
-#include "esp_chord_synth_board_config.h"
+#include "board/board.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "esp_task.h"
@@ -16,15 +16,15 @@
 #include "synth/amy_perf.h"
 #include "synth/looper.h"
 
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
+#if CONFIG_SYNTH_LEVEL_CALIBRATION
 #include "synth/audio_meter.h"
 #endif
 
-#if ESP_CHORD_SYNTH_I2S_SAMPLE_RATE_HZ != AMY_SAMPLE_RATE
-#error "ESP_CHORD_SYNTH_I2S_SAMPLE_RATE_HZ must match AMY_SAMPLE_RATE"
+#if BOARD_SAMPLE_RATE_HZ != AMY_SAMPLE_RATE
+#error "BOARD_SAMPLE_RATE_HZ must match AMY_SAMPLE_RATE"
 #endif
 
-#if ESP_CHORD_SYNTH_MIC_INPUT_ENABLED && AMY_NCHANS != 2
+#if AMY_NCHANS != 2
 #error "Mic sampling requires stereo I2S blocks"
 #endif
 
@@ -46,7 +46,7 @@ static void audio_task(void *arg)
 
     while (true) {
         int64_t render_start_us = esp_timer_get_time();
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
+#if CONFIG_SYNTH_LEVEL_CALIBRATION
         synth_audio_meter_begin_block();
 #endif
         if (s_config.before_render != NULL) {
@@ -56,7 +56,7 @@ static void audio_task(void *arg)
         int64_t amy_done_us = esp_timer_get_time();
         /* The flanger runs inside AMY's render on the synth bus. */
         uint32_t flanger_us = synth_amy_flanger_last_process_us();
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
+#if CONFIG_SYNTH_LEVEL_CALIBRATION
         synth_audio_meter_process(SYNTH_AUDIO_METER_TAP_DRY,
                                   block,
                                   AMY_BLOCK_SIZE,
@@ -68,7 +68,7 @@ static void audio_task(void *arg)
         int64_t looper_done_us = esp_timer_get_time();
         synth_looper_record_process_time((uint32_t)(looper_done_us - amy_done_us),
                                          SYNTH_AUDIO_BLOCK_US);
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
+#if CONFIG_SYNTH_LEVEL_CALIBRATION
         synth_audio_meter_process(SYNTH_AUDIO_METER_TAP_OUTPUT,
                                   block,
                                   AMY_BLOCK_SIZE,
@@ -90,7 +90,7 @@ static void audio_task(void *arg)
         }
         size_t bytes_written = 0;
         esp_err_t err = i2s_channel_write(
-            s_config.hw->i2s_tx,
+            s_config.i2s_tx,
             block,
             AMY_BLOCK_SIZE * AMY_NCHANS * sizeof(int16_t),
             &bytes_written,
@@ -101,7 +101,7 @@ static void audio_task(void *arg)
         size_t bytes_read = 0;
         int64_t read_start_us = esp_timer_get_time();
         esp_err_t read_err = i2s_channel_read(
-            s_config.hw->i2s_rx,
+            s_config.i2s_rx,
             s_input_block,
             sizeof(s_input_block),
             &bytes_read,
@@ -150,9 +150,8 @@ esp_err_t synth_amy_audio_start(const synth_amy_audio_config_t *config)
         return ESP_OK;
     }
     if (config == NULL ||
-        config->hw == NULL ||
-        config->hw->i2s_tx == NULL ||
-        config->hw->i2s_rx == NULL ||
+        config->i2s_tx == NULL ||
+        config->i2s_rx == NULL ||
         config->input == NULL ||
         config->render == NULL ||
         config->active_osc_count == NULL ||
@@ -161,7 +160,7 @@ esp_err_t synth_amy_audio_start(const synth_amy_audio_config_t *config)
     }
 
     s_config = *config;
-#if ESP_CHORD_SYNTH_LEVEL_CALIBRATION_ENABLED
+#if CONFIG_SYNTH_LEVEL_CALIBRATION
     esp_err_t meter_err = synth_audio_meter_init(AMY_SAMPLE_RATE,
                                                  AMY_BLOCK_SIZE,
                                                  SYNTH_AUDIO_BLOCK_US);

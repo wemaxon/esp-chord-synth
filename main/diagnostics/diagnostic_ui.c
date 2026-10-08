@@ -6,35 +6,29 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "board/board.h"
+#include "board/controls.h"
+#include "board/display.h"
+#include "board/joystick_cal.h"
 #include "esp_check.h"
 #include "esp_log.h"
-#include "esp_chord_synth_board_config.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "hmi/control_i2c.h"
-#include "hmi/controls.h"
-#include "hmi/joystick_calibration.h"
-#include "hmi/oled_display.h"
-#include "pocket_oled.h"
 
 typedef enum {
-    CAL_TARGET_JOYSTICK = 0,
-} cal_target_t;
+    CAL_IDLE = 0,
+    CAL_CAPTURE_RANGE,
+    CAL_SAVED,
+    CAL_RESET,
+    CAL_ERROR,
+} cal_state_t;
 
 typedef enum {
-    CAL_UI_IDLE = 0,
-    CAL_UI_CAPTURE_RANGE,
-    CAL_UI_SAVED,
-    CAL_UI_RESET,
-    CAL_UI_ERROR,
-} cal_ui_state_t;
-
-typedef enum {
-    DIAG_PAGE_CONTROLS = 0,
-    DIAG_PAGE_MIC,
+    PAGE_CONTROLS = 0,
+    PAGE_MIC,
 } diagnostic_page_t;
 
-#define MIC_DIAG_BLOCK_FRAMES 256U
+#define MIC_BLOCK_FRAMES 256U
 
 typedef struct {
     uint16_t ui_peak[2];
@@ -42,65 +36,29 @@ typedef struct {
     uint32_t total_frames;
     uint32_t read_errors;
     TickType_t next_log;
-} mic_diagnostic_t;
-
-static int16_t s_mic_input_block[MIC_DIAG_BLOCK_FRAMES * 2U];
+} mic_meter_t;
 
 static const char *TAG = "DIAG_UI";
 static const char *MIC_TAG = "DIAG_MIC";
 static const TickType_t UI_REFRESH_TICKS = pdMS_TO_TICKS(100);
+static const TickType_t PAGE_TIMEOUT_TICKS = pdMS_TO_TICKS(25);
+static const char *const CAL_STATE_NAMES[] = {"IDLE", "RANGE", "SAVED", "RESET", "ERROR"};
+
+static int16_t s_mic_block[MIC_BLOCK_FRAMES * 2U];
 
 static void pressed_line(uint32_t mask, char *line, size_t line_size)
 {
     char chord[8];
-    chord[0] = (mask & (1UL << CONTROL_CHORD_1)) ? '1' : '.';
-    chord[1] = (mask & (1UL << CONTROL_CHORD_2)) ? '2' : '.';
-    chord[2] = (mask & (1UL << CONTROL_CHORD_3)) ? '3' : '.';
-    chord[3] = (mask & (1UL << CONTROL_CHORD_4)) ? '4' : '.';
-    chord[4] = (mask & (1UL << CONTROL_CHORD_5)) ? '5' : '.';
-    chord[5] = (mask & (1UL << CONTROL_CHORD_6)) ? '6' : '.';
-    chord[6] = (mask & (1UL << CONTROL_CHORD_7)) ? '7' : '.';
+    for (unsigned i = 0; i < 7; ++i) {
+        chord[i] = (mask & (1UL << (CONTROL_CHORD_1 + i))) ? (char)('1' + i) : '.';
+    }
     chord[7] = '\0';
-
-    char key = (mask & (1UL << CONTROL_KEY_MENU)) ? 'K' : '.';
-    char mode = (mask & (1UL << CONTROL_MODE_MENU)) ? 'M' : '.';
-    char sound = (mask & (1UL << CONTROL_SOUND_MENU)) ? 'S' : '.';
-    char joy = (mask & (1UL << CONTROL_JOYSTICK_CLICK)) ? 'J' : '.';
-    snprintf(line, line_size, "SW %s %c%c%c%c", chord, key, mode, sound, joy);
-}
-
-static const char *cal_target_name(cal_target_t target)
-{
-    switch (target) {
-    case CAL_TARGET_JOYSTICK:
-        return "JOY";
-    default:
-        return "?";
-    }
-}
-
-static const char *cal_state_name(cal_ui_state_t state)
-{
-    switch (state) {
-    case CAL_UI_IDLE:
-        return "IDLE";
-    case CAL_UI_CAPTURE_RANGE:
-        return "RANGE";
-    case CAL_UI_SAVED:
-        return "SAVED";
-    case CAL_UI_RESET:
-        return "RESET";
-    case CAL_UI_ERROR:
-        return "ERROR";
-    default:
-        return "?";
-    }
-}
-
-static uint16_t sample_magnitude(int16_t sample)
-{
-    int32_t value = sample;
-    return (uint16_t)(value < 0 ? -value : value);
+    snprintf(line, line_size, "SW %s %c%c%c%c",
+             chord,
+             (mask & (1UL << CONTROL_KEY_MENU)) ? 'K' : '.',
+             (mask & (1UL << CONTROL_MODE_MENU)) ? 'M' : '.',
+             (mask & (1UL << CONTROL_SOUND_MENU)) ? 'S' : '.',
+             (mask & (1UL << CONTROL_JOYSTICK_CLICK)) ? 'J' : '.');
 }
 
 static uint32_t peak_percent(uint16_t peak)
@@ -108,235 +66,171 @@ static uint32_t peak_percent(uint16_t peak)
     return ((uint32_t)peak * 100U) / 32768U;
 }
 
-static void mic_diagnostic_reset(mic_diagnostic_t *diagnostic, TickType_t now)
+static void mic_meter_reset(mic_meter_t *meter, TickType_t now)
 {
-    memset(diagnostic, 0, sizeof(*diagnostic));
-    diagnostic->next_log = now + pdMS_TO_TICKS(1000);
+    memset(meter, 0, sizeof(*meter));
+    meter->next_log = now + pdMS_TO_TICKS(1000);
 }
 
-static void mic_diagnostic_read(const esp_chord_synth_hw_t *hw, mic_diagnostic_t *diagnostic)
+static void mic_meter_read(mic_meter_t *meter)
 {
     size_t bytes_read = 0;
-    esp_err_t err = i2s_channel_read(hw->i2s_rx,
-                                     s_mic_input_block,
-                                     sizeof(s_mic_input_block),
-                                     &bytes_read,
+    esp_err_t err = i2s_channel_read(board_i2s_rx(), s_mic_block, sizeof(s_mic_block), &bytes_read,
                                      pdMS_TO_TICKS(20));
-    if (err != ESP_OK || bytes_read == 0 ||
-        (bytes_read % (2U * sizeof(s_mic_input_block[0]))) != 0) {
-        ++diagnostic->read_errors;
+    if (err != ESP_OK || bytes_read == 0 || (bytes_read % (2U * sizeof(s_mic_block[0]))) != 0) {
+        ++meter->read_errors;
         return;
     }
 
-    uint32_t frames = (uint32_t)(bytes_read / (2U * sizeof(s_mic_input_block[0])));
-    diagnostic->total_frames += frames;
+    uint32_t frames = (uint32_t)(bytes_read / (2U * sizeof(s_mic_block[0])));
+    meter->total_frames += frames;
     for (uint32_t frame = 0; frame < frames; ++frame) {
         for (uint8_t channel = 0; channel < 2U; ++channel) {
-            uint16_t magnitude = sample_magnitude(s_mic_input_block[(frame * 2U) + channel]);
-            if (magnitude > diagnostic->ui_peak[channel]) {
-                diagnostic->ui_peak[channel] = magnitude;
+            int32_t sample = s_mic_block[(frame * 2U) + channel];
+            uint16_t magnitude = (uint16_t)(sample < 0 ? -sample : sample);
+            if (magnitude > meter->ui_peak[channel]) {
+                meter->ui_peak[channel] = magnitude;
             }
-            if (magnitude > diagnostic->log_peak[channel]) {
-                diagnostic->log_peak[channel] = magnitude;
+            if (magnitude > meter->log_peak[channel]) {
+                meter->log_peak[channel] = magnitude;
             }
         }
     }
 }
 
-static void mic_diagnostic_log(mic_diagnostic_t *diagnostic, TickType_t now)
+static void mic_meter_log(mic_meter_t *meter, TickType_t now)
 {
-    if ((int32_t)(now - diagnostic->next_log) < 0) {
+    if ((int32_t)(now - meter->next_log) < 0) {
         return;
     }
-
     ESP_LOGI(MIC_TAG,
-             "input left_peak=%u left=%lu%% right_peak=%u right=%lu%% frames=%" PRIu32
-             " read_errors=%" PRIu32,
-             (unsigned)diagnostic->log_peak[0],
-             (unsigned long)peak_percent(diagnostic->log_peak[0]),
-             (unsigned)diagnostic->log_peak[1],
-             (unsigned long)peak_percent(diagnostic->log_peak[1]),
-             diagnostic->total_frames,
-             diagnostic->read_errors);
-    diagnostic->log_peak[0] = 0;
-    diagnostic->log_peak[1] = 0;
-    diagnostic->next_log = now + pdMS_TO_TICKS(1000);
+             "input left_peak=%u left=%lu%% right_peak=%u right=%lu%% frames=%" PRIu32 " read_errors=%" PRIu32,
+             (unsigned)meter->log_peak[0],
+             (unsigned long)peak_percent(meter->log_peak[0]),
+             (unsigned)meter->log_peak[1],
+             (unsigned long)peak_percent(meter->log_peak[1]),
+             meter->total_frames,
+             meter->read_errors);
+    meter->log_peak[0] = 0;
+    meter->log_peak[1] = 0;
+    meter->next_log = now + pdMS_TO_TICKS(1000);
 }
 
-static void draw_mic_display(const esp_chord_synth_hw_t *hw, mic_diagnostic_t *diagnostic)
+static void draw_mic_page(pocket_oled_t *display, mic_meter_t *meter)
 {
-    pocket_oled_t *display = (pocket_oled_t *)&hw->display;
-    pocket_oled_clear(display);
     pocket_oled_draw_text_row(display, 0, "DIAG MIC INPUT");
-    oled_display_draw_rowf(display, 1, "LEFT  %05u %3lu%%",
-             (unsigned)diagnostic->ui_peak[0],
-             (unsigned long)peak_percent(diagnostic->ui_peak[0]));
-    oled_display_draw_rowf(display, 2, "RIGHT %05u %3lu%%",
-             (unsigned)diagnostic->ui_peak[1],
-             (unsigned long)peak_percent(diagnostic->ui_peak[1]));
-    oled_display_draw_rowf(display, 3,
-             "CAPTURE SELECT %s",
-             ESP_CHORD_SYNTH_MIC_INPUT_CHANNEL == ESP_CHORD_SYNTH_INPUT_CHANNEL_RIGHT ?
-                 "RIGHT" : "LEFT");
-    oled_display_draw_rowf(display, 4, "FRAMES %" PRIu32, diagnostic->total_frames);
-    oled_display_draw_rowf(display, 5, "RX ERR %" PRIu32, diagnostic->read_errors);
+    display_rowf(display, 1, "LEFT  %05u %3lu%%",
+                 (unsigned)meter->ui_peak[0], (unsigned long)peak_percent(meter->ui_peak[0]));
+    display_rowf(display, 2, "RIGHT %05u %3lu%%",
+                 (unsigned)meter->ui_peak[1], (unsigned long)peak_percent(meter->ui_peak[1]));
+    display_rowf(display, 3, "CAPTURE SELECT %s", BOARD_MIC_CHANNEL == 1 ? "RIGHT" : "LEFT");
+    display_rowf(display, 4, "FRAMES %" PRIu32, meter->total_frames);
+    display_rowf(display, 5, "RX ERR %" PRIu32, meter->read_errors);
     pocket_oled_draw_text_row(display, 6, "RAW ADC, NO DIG GAIN");
     pocket_oled_draw_text_row(display, 7, "MODE = CONTROLS");
-
-    diagnostic->ui_peak[0] = 0;
-    diagnostic->ui_peak[1] = 0;
+    meter->ui_peak[0] = 0;
+    meter->ui_peak[1] = 0;
 }
 
-static void draw_display(const esp_chord_synth_hw_t *hw,
-                         diagnostic_page_t page,
-                         cal_target_t target,
-                         cal_ui_state_t state
-                         , mic_diagnostic_t *mic
-                         )
+static void draw_controls_page(pocket_oled_t *display, cal_state_t cal_state)
 {
-    if (hw == NULL || !pocket_oled_is_initialized(&hw->display)) {
-        return;
-    }
-
-    if (page == DIAG_PAGE_MIC) {
-        draw_mic_display(hw, mic);
-        esp_err_t err = oled_display_flush_cooperatively((pocket_oled_t *)&hw->display,
-                                                         pdMS_TO_TICKS(25));
-        if (err != ESP_OK) {
-            ESP_LOGW(TAG, "OLED flush skipped: %s", esp_err_to_name(err));
-        }
-        return;
-    }
-
-    control_joystick_state_t joystick = {0};
+    control_joystick_t joystick;
     controls_joystick_read(&joystick);
-    control_wheel_state_t wheel = {0};
-    controls_wheel_read(&wheel);
 
     char line[24];
-    pocket_oled_t *display = (pocket_oled_t *)&hw->display;
-    pocket_oled_clear(display);
     pocket_oled_draw_text_row(display, 0, "DIAG INPUT");
-
     pressed_line(controls_pressed_mask(), line, sizeof(line));
     pocket_oled_draw_text_row(display, 1, line);
-
-    int norm_x = (int)(joystick.x.value * 100.0f);
-    int norm_y = (int)(joystick.y.value * 100.0f);
-    oled_display_draw_rowf(display, 2, "X %05d %+04d", joystick.x.raw, norm_x);
-    oled_display_draw_rowf(display, 3, "Y %05d %+04d", joystick.y.raw, norm_y);
-
-    oled_display_draw_rowf(display, 4, "DIR %.16s", controls_joystick_direction_name(joystick.direction));
-
-    oled_display_draw_rowf(display, 5, "CAL %s %s", cal_target_name(target), cal_state_name(state));
-    if (wheel.present) {
-        if (wheel.type == CONTROL_WHEEL_ABSOLUTE) {
-            snprintf(line, sizeof(line), "WHL %05d %3u%%",
-                     wheel.data.absolute.raw,
-                     wheel.data.absolute.percent);
-        } else {
-            snprintf(line, sizeof(line), "ENC %" PRId32, wheel.data.relative.position);
-        }
-    } else {
-        snprintf(line, sizeof(line), "WHL disabled");
-    }
-    pocket_oled_draw_text_row(display, 6, line);
+    display_rowf(display, 2, "X %05d %+04d", joystick.x.raw, (int)(joystick.x.value * 100.0f));
+    display_rowf(display, 3, "Y %05d %+04d", joystick.y.raw, (int)(joystick.y.value * 100.0f));
+    display_rowf(display, 4, "DIR %.16s", control_joystick_direction_name(joystick.direction));
+    display_rowf(display, 5, "CAL JOY %s", CAL_STATE_NAMES[cal_state]);
+    display_rowf(display, 6, "ENC %" PRId32, controls_wheel_position());
     pocket_oled_draw_text_row(display, 7, "M=mic J=cal S/K");
+}
 
-    esp_err_t err = oled_display_flush_cooperatively(display, pdMS_TO_TICKS(25));
+static void draw(diagnostic_page_t page, cal_state_t cal_state, mic_meter_t *meter)
+{
+    pocket_oled_t *display = board_display();
+    pocket_oled_clear(display);
+    if (page == PAGE_MIC) {
+        draw_mic_page(display, meter);
+    } else {
+        draw_controls_page(display, cal_state);
+    }
+    esp_err_t err = display_flush(display, PAGE_TIMEOUT_TICKS);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "OLED flush skipped: %s", esp_err_to_name(err));
     }
 }
 
-static void log_event(const control_event_t *event)
+static cal_state_t handle_calibration_switch(control_switch_t sw, cal_state_t cal_state)
 {
-    ESP_LOGI(TAG, "%s %s",
-             controls_switch_name(event->sw),
-             event->type == CONTROL_EVENT_SWITCH_PRESSED ? "pressed" : "released");
+    if (sw == CONTROL_JOYSTICK_CLICK) {
+        control_joystick_t joystick;
+        controls_joystick_read(&joystick);
+        joystick_cal_begin(joystick.x.raw, joystick.y.raw);
+        return CAL_CAPTURE_RANGE;
+    }
+    if (sw == CONTROL_SOUND_MENU || sw == CONTROL_KEY_MENU) {
+        bool save = sw == CONTROL_SOUND_MENU;
+        esp_err_t err = save ? joystick_cal_save() : joystick_cal_reset();
+        ESP_LOGI(TAG, "joystick calibration %s: %s", save ? "save" : "reset", esp_err_to_name(err));
+        if (err != ESP_OK) {
+            return CAL_ERROR;
+        }
+        return save ? CAL_SAVED : CAL_RESET;
+    }
+    return cal_state;
 }
 
-void diagnostic_ui_run(const esp_chord_synth_hw_t *hw)
+void diagnostic_ui_run(void)
 {
     ESP_LOGI(TAG, "diagnostic UI started");
 
-    diagnostic_page_t page = DIAG_PAGE_CONTROLS;
-    cal_target_t cal_target = CAL_TARGET_JOYSTICK;
-    cal_ui_state_t cal_state = CAL_UI_IDLE;
+    diagnostic_page_t page = PAGE_CONTROLS;
+    cal_state_t cal_state = CAL_IDLE;
     TickType_t next_refresh = 0;
-    mic_diagnostic_t mic = {0};
-    mic_diagnostic_reset(&mic, xTaskGetTickCount());
+    mic_meter_t meter;
+    mic_meter_reset(&meter, xTaskGetTickCount());
 
     while (true) {
         TickType_t now = xTaskGetTickCount();
 
-        control_event_t event = {0};
-        while (controls_pop_event(&event) == ESP_OK) {
-            log_event(&event);
+        control_event_t event;
+        while (controls_pop_event(&event)) {
+            ESP_LOGI(TAG, "%s %s", control_switch_name(event.sw),
+                     event.type == CONTROL_EVENT_SWITCH_PRESSED ? "pressed" : "released");
             if (event.type != CONTROL_EVENT_SWITCH_PRESSED) {
                 continue;
             }
-
             if (event.sw == CONTROL_MODE_MENU) {
-                page = page == DIAG_PAGE_CONTROLS ? DIAG_PAGE_MIC : DIAG_PAGE_CONTROLS;
-                ESP_LOGI(TAG, "diagnostic page: %s", page == DIAG_PAGE_MIC ? "microphone" : "controls");
-                if (page == DIAG_PAGE_MIC) {
-                    mic_diagnostic_reset(&mic, now);
-                    ESP_LOGI(MIC_TAG,
-                             "raw stereo input meter started selected_capture_channel=%s sample_rate=%u",
-                             ESP_CHORD_SYNTH_MIC_INPUT_CHANNEL == ESP_CHORD_SYNTH_INPUT_CHANNEL_RIGHT ?
-                                 "right" : "left",
-                             ESP_CHORD_SYNTH_I2S_SAMPLE_RATE_HZ);
-                    ESP_ERROR_CHECK_WITHOUT_ABORT(audio_codec_dump_registers(&hw->codec, MIC_TAG));
+                page = page == PAGE_CONTROLS ? PAGE_MIC : PAGE_CONTROLS;
+                ESP_LOGI(TAG, "diagnostic page: %s", page == PAGE_MIC ? "microphone" : "controls");
+                if (page == PAGE_MIC) {
+                    mic_meter_reset(&meter, now);
+                    ESP_LOGI(MIC_TAG, "raw stereo input meter started selected_capture_channel=%s sample_rate=%u",
+                             BOARD_MIC_CHANNEL == 1 ? "right" : "left", BOARD_SAMPLE_RATE_HZ);
+                    ESP_ERROR_CHECK_WITHOUT_ABORT(board_codec_dump_registers(MIC_TAG));
                 }
-                continue;
-            }
-            if (page == DIAG_PAGE_MIC) {
-                continue;
-            }
-            if (event.sw == CONTROL_JOYSTICK_CLICK) {
-                if (cal_target == CAL_TARGET_JOYSTICK) {
-                    control_joystick_state_t joystick = {0};
-                    controls_joystick_read(&joystick);
-                    joystick_calibration_capture_center(joystick.x.raw, joystick.y.raw);
-                    joystick_calibration_begin_range_capture(joystick.x.raw, joystick.y.raw);
-                    cal_state = CAL_UI_CAPTURE_RANGE;
-                }
-            } else if (event.sw == CONTROL_SOUND_MENU) {
-                esp_err_t err = joystick_calibration_save();
-                cal_state = err == ESP_OK ? CAL_UI_SAVED : CAL_UI_ERROR;
-                ESP_LOGI(TAG, "%s calibration save: %s", cal_target_name(cal_target), esp_err_to_name(err));
-            } else if (event.sw == CONTROL_KEY_MENU) {
-                esp_err_t err = joystick_calibration_reset();
-                cal_state = err == ESP_OK ? CAL_UI_RESET : CAL_UI_ERROR;
-                ESP_LOGI(TAG, "%s calibration reset: %s", cal_target_name(cal_target), esp_err_to_name(err));
+            } else if (page == PAGE_CONTROLS) {
+                cal_state = handle_calibration_switch(event.sw, cal_state);
             }
         }
 
-        if (page == DIAG_PAGE_MIC) {
-            mic_diagnostic_read(hw, &mic);
-            mic_diagnostic_log(&mic, now);
-        }
-
-        if (page == DIAG_PAGE_CONTROLS && cal_state == CAL_UI_CAPTURE_RANGE) {
-            if (cal_target == CAL_TARGET_JOYSTICK) {
-                control_joystick_state_t joystick = {0};
-                if (controls_joystick_read(&joystick) == ESP_OK) {
-                    joystick_calibration_observe_range(joystick.x.raw, joystick.y.raw);
-                }
-            }
+        if (page == PAGE_MIC) {
+            mic_meter_read(&meter);
+            mic_meter_log(&meter, now);
+        } else if (cal_state == CAL_CAPTURE_RANGE) {
+            control_joystick_t joystick;
+            controls_joystick_read(&joystick);
+            joystick_cal_observe(joystick.x.raw, joystick.y.raw);
         }
 
         if ((int32_t)(now - next_refresh) >= 0) {
-            draw_display(hw,
-                         page,
-                         cal_target,
-                         cal_state
-                         , &mic
-                         );
+            draw(page, cal_state, &meter);
             next_refresh = now + UI_REFRESH_TICKS;
         }
-
-        vTaskDelay(page == DIAG_PAGE_MIC ? pdMS_TO_TICKS(1) : pdMS_TO_TICKS(20));
+        vTaskDelay(page == PAGE_MIC ? pdMS_TO_TICKS(1) : pdMS_TO_TICKS(20));
     }
 }

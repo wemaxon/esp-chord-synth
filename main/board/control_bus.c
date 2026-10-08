@@ -1,4 +1,4 @@
-#include "hmi/control_i2c.h"
+#include "board/control_bus.h"
 
 #include <stdbool.h>
 
@@ -7,27 +7,26 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
-#define CONTROL_I2C_QUEUE_LEN 8
-#define CONTROL_I2C_TASK_STACK_SIZE 4096
-#define CONTROL_I2C_TASK_PRIORITY 6
-#define CONTROL_I2C_TASK_CORE 0
+#define QUEUE_LEN 8
+#define TASK_STACK_SIZE 4096
+#define TASK_PRIORITY 6
+#define TASK_CORE 0
 
 typedef struct {
-    control_i2c_op_t op;
+    control_bus_op_t op;
     void *ctx;
     SemaphoreHandle_t done;
     esp_err_t *result;
-} control_i2c_request_t;
+} request_t;
 
-static const char *TAG = "CONTROL_I2C";
+static const char *TAG = "CONTROL_BUS";
 
-static i2c_master_bus_handle_t s_bus;
 static QueueHandle_t s_queue_high;
 static QueueHandle_t s_queue_low;
 static QueueSetHandle_t s_queue_set;
 static TaskHandle_t s_task;
 
-static bool receive_next_request(control_i2c_request_t *request)
+static bool receive_next_request(request_t *request)
 {
     if (xQueueSelectFromSet(s_queue_set, portMAX_DELAY) == NULL) {
         return false;
@@ -39,12 +38,12 @@ static bool receive_next_request(control_i2c_request_t *request)
     return xQueueReceive(s_queue_low, request, 0) == pdTRUE;
 }
 
-static void control_i2c_task(void *arg)
+static void bus_task(void *arg)
 {
     (void)arg;
 
     while (true) {
-        control_i2c_request_t request = {0};
+        request_t request = {0};
         if (!receive_next_request(&request)) {
             continue;
         }
@@ -59,19 +58,15 @@ static void control_i2c_task(void *arg)
     }
 }
 
-esp_err_t control_i2c_service_start(i2c_master_bus_handle_t bus)
+esp_err_t control_bus_start(void)
 {
-    if (bus == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
     if (s_task != NULL) {
         return ESP_OK;
     }
 
-    s_bus = bus;
-    s_queue_high = xQueueCreate(CONTROL_I2C_QUEUE_LEN, sizeof(control_i2c_request_t));
-    s_queue_low = xQueueCreate(CONTROL_I2C_QUEUE_LEN, sizeof(control_i2c_request_t));
-    s_queue_set = xQueueCreateSet(CONTROL_I2C_QUEUE_LEN * 2);
+    s_queue_high = xQueueCreate(QUEUE_LEN, sizeof(request_t));
+    s_queue_low = xQueueCreate(QUEUE_LEN, sizeof(request_t));
+    s_queue_set = xQueueCreateSet(QUEUE_LEN * 2);
     if (s_queue_high == NULL || s_queue_low == NULL || s_queue_set == NULL) {
         if (s_queue_high != NULL) {
             vQueueDelete(s_queue_high);
@@ -91,13 +86,13 @@ esp_err_t control_i2c_service_start(i2c_master_bus_handle_t bus)
     xQueueAddToSet(s_queue_low, s_queue_set);
 
     BaseType_t task_created = xTaskCreatePinnedToCore(
-        control_i2c_task,
-        "control_i2c",
-        CONTROL_I2C_TASK_STACK_SIZE,
+        bus_task,
+        "control_bus",
+        TASK_STACK_SIZE,
         NULL,
-        CONTROL_I2C_TASK_PRIORITY,
+        TASK_PRIORITY,
         &s_task,
-        CONTROL_I2C_TASK_CORE
+        TASK_CORE
     );
     if (task_created != pdPASS) {
         vQueueDelete(s_queue_high);
@@ -106,30 +101,17 @@ esp_err_t control_i2c_service_start(i2c_master_bus_handle_t bus)
         s_queue_high = NULL;
         s_queue_low = NULL;
         s_queue_set = NULL;
-        s_bus = NULL;
         return ESP_FAIL;
     }
 
-    ESP_LOGI(TAG, "control I2C service started");
+    ESP_LOGI(TAG, "control bus service started");
     return ESP_OK;
 }
 
-i2c_master_bus_handle_t control_i2c_bus(void)
-{
-    return s_bus;
-}
-
-esp_err_t control_i2c_call(control_i2c_op_t op, void *ctx, TickType_t queue_timeout_ticks)
-{
-    return control_i2c_call_priority(CONTROL_I2C_PRIORITY_HIGH, op, ctx, queue_timeout_ticks);
-}
-
-esp_err_t control_i2c_call_priority(
-    control_i2c_priority_t priority,
-    control_i2c_op_t op,
-    void *ctx,
-    TickType_t queue_timeout_ticks
-)
+esp_err_t control_bus_call(control_bus_priority_t priority,
+                           control_bus_op_t op,
+                           void *ctx,
+                           TickType_t queue_timeout_ticks)
 {
     if (op == NULL) {
         return ESP_ERR_INVALID_ARG;
@@ -147,14 +129,14 @@ esp_err_t control_i2c_call_priority(
     }
 
     esp_err_t result = ESP_FAIL;
-    control_i2c_request_t request = {
+    request_t request = {
         .op = op,
         .ctx = ctx,
         .done = done,
         .result = &result,
     };
 
-    QueueHandle_t queue = priority == CONTROL_I2C_PRIORITY_LOW ? s_queue_low : s_queue_high;
+    QueueHandle_t queue = priority == CONTROL_BUS_LOW ? s_queue_low : s_queue_high;
     if (xQueueSend(queue, &request, queue_timeout_ticks) != pdTRUE) {
         vSemaphoreDelete(done);
         return ESP_ERR_TIMEOUT;

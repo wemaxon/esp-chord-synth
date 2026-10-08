@@ -2,7 +2,7 @@
 
 #include "esp_heap_caps.h"
 #include "hil_console.h"
-#include "hmi/controls.h"
+#include "board/controls.h"
 #include "synth/app.h"
 #include "synth/drums.h"
 #include "synth/looper.h"
@@ -31,9 +31,9 @@ static void put_app(hil_json_t *json, const synth_app_snapshot_t *app)
     hil_json_int(json, "bass_note",
                  app->focused_chord_valid && app->focused_chord.bass_enabled ? app->focused_chord.bass_note : -1);
     hil_json_string(json, "modifier", synth_chord_modifier_name(app->modifier));
-    hil_json_string(json, "joystick", controls_joystick_direction_name(app->joystick_direction));
+    hil_json_string(json, "joystick", control_joystick_direction_name(app->joystick_direction));
     hil_json_string(json, "joystick_mode", synth_joystick_mode_name(app->joystick_mode));
-    hil_json_string(json, "effect", play_ui_effect_name(app->selected_setting));
+    hil_json_string(json, "effect", synth_setting_name(app->selected_setting));
     hil_json_bool(json, "voice_leading", app->voice_leading);
     hil_json_string(json, "bass_mode", synth_bass_mode_name(app->bass_mode));
     hil_json_string(json, "sound", synth_sound_name(app->sound));

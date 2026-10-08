@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
+#include "driver/i2s_types.h"
 #include "esp_err.h"
-#include "esp_chord_synth.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,7 +20,8 @@ typedef const int16_t *(*synth_amy_audio_record_cb_t)(void);
 typedef void (*synth_amy_audio_block_cb_t)(void);
 
 typedef struct {
-    const esp_chord_synth_hw_t *hw;
+    i2s_chan_handle_t i2s_tx;
+    i2s_chan_handle_t i2s_rx;
     /* Runs right before each render: events added here (with sample
      * offsets) play inside the block about to be rendered. */
     synth_amy_audio_block_cb_t before_render;

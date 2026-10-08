@@ -10,7 +10,6 @@
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
-#include "esp_chord_synth_board_config.h"
 #include "synth/looper_dsp.h"
 #include "synth/looper_take.h"
 #include "synth/looper_track.h"

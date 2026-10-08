@@ -5,7 +5,6 @@
 #include "amy.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
-#include "esp_chord_synth_board_config.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "synth/looper.h"
@@ -41,6 +40,8 @@ typedef struct {
 } amy_osc_stats_t;
 
 static const char *TAG = "SYNTH_AMY";
+
+static const int64_t PERF_LOG_INTERVAL_MS = 2000;
 
 static amy_perf_stats_t s_perf;
 
@@ -101,7 +102,7 @@ void synth_amy_perf_record_block(uint32_t render_us,
 {
     if (s_perf.next_log_us == 0) {
         s_perf.next_log_us =
-            now_us + ((int64_t)ESP_CHORD_SYNTH_AMY_PERF_LOG_INTERVAL_MS * 1000);
+            now_us + ((int64_t)PERF_LOG_INTERVAL_MS * 1000);
     }
 
     ++s_perf.blocks;
@@ -228,7 +229,7 @@ void synth_amy_perf_record_block(uint32_t render_us,
         s_perf.cycle_us_total = 0;
         s_perf.cycle_us_max = 0;
         s_perf.next_log_us =
-            now_us + ((int64_t)ESP_CHORD_SYNTH_AMY_PERF_LOG_INTERVAL_MS * 1000);
+            now_us + ((int64_t)PERF_LOG_INTERVAL_MS * 1000);
     }
 
     (void)now_us;

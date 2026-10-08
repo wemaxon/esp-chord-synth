@@ -1,0 +1,4 @@
+# Level calibration build (docs/level-calibration.md), layered on
+# sdkconfig.defaults:
+#   idf.py -B build/level-cal -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.level-cal" build
+CONFIG_SYNTH_LEVEL_CALIBRATION=y

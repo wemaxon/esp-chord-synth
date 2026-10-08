@@ -40,7 +40,7 @@ static float clamp_float(float value, float minimum, float maximum)
     return value;
 }
 
-void amy_event_apply_envelope(amy_event *event, const synth_amy_envelope_t *envelope)
+void amy_event_apply_envelope(amy_event *event, const synth_envelope_t *envelope)
 {
     if (event == NULL || envelope == NULL) {
         return;

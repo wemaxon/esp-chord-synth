@@ -34,7 +34,7 @@ typedef struct {
     bool lfo_enabled;
     uint16_t portamento_ms;
     amy_filter_controls_t filter;
-    const synth_amy_envelope_t *envelope;
+    const synth_envelope_t *envelope;
 } amy_raw_note_event_config_t;
 
 void amy_event_build_raw_note(amy_event *event,
@@ -52,7 +52,7 @@ void amy_event_build_patch_note_off(amy_event *event, uint8_t synth_id, uint8_t 
 void amy_event_apply_filter(amy_event *event,
                             const amy_raw_profile_t *profile,
                             const amy_filter_controls_t *controls);
-void amy_event_apply_envelope(amy_event *event, const synth_amy_envelope_t *envelope);
+void amy_event_apply_envelope(amy_event *event, const synth_envelope_t *envelope);
 void amy_event_send_raw_control(const amy_event *control, uint16_t main_osc,
                                  uint16_t pair_osc, bool pair_active);
 void amy_event_send_patch_control(const amy_event *control, uint8_t oscs_per_voice,

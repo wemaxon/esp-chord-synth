@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 #include "synth/play_mode.h"
-#include "hmi/controls.h"
+#include "board/controls.h"
 
 typedef enum {
     SYNTH_APP_CONTROL_ROUTE_PLAY = 0,

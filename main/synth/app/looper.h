@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include "freertos/FreeRTOS.h"
-#include "hmi/controls.h"
+#include "board/controls.h"
 
 #ifdef __cplusplus
 extern "C" {

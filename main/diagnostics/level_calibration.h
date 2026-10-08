@@ -2,14 +2,14 @@
 #define DIAGNOSTICS_LEVEL_CALIBRATION_H
 
 #include "esp_err.h"
-#include "esp_chord_synth.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-/* Exclusive, deterministic on-device fixture sweep. */
-esp_err_t diagnostics_level_calibration_run(const esp_chord_synth_hw_t *hw);
+/* Exclusive, deterministic on-device fixture sweep (CONFIG_SYNTH_LEVEL_CALIBRATION
+ * firmware only). Starts the synth engine; the app reuses it afterwards. */
+esp_err_t diagnostics_level_calibration_run(void);
 
 #ifdef __cplusplus
 }

@@ -1,7 +1,5 @@
 #include "synth/play_mode.h"
 
-#include "esp_chord_synth_board_config.h"
-
 static const char *PLAY_MODE_NAMES[SYNTH_PLAY_MODE_COUNT] = {
     [SYNTH_PLAY_MODE_PLAY] = "PLAY ONESHOT",
     [SYNTH_PLAY_MODE_STRUM] = "STRUM",

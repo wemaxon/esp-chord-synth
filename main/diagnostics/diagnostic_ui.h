@@ -1,13 +1,15 @@
 #ifndef DIAGNOSTICS_DIAGNOSTIC_UI_H
 #define DIAGNOSTICS_DIAGNOSTIC_UI_H
 
-#include "esp_chord_synth.h"
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void diagnostic_ui_run(const esp_chord_synth_hw_t *hw);
+/* Diagnostic mode (MODE held at boot); never returns. Controls page: switch,
+ * joystick and wheel state plus joystick calibration (click: capture center,
+ * move through full travel, SOUND: save, KEY: reset). MODE toggles a raw
+ * microphone input page. */
+void diagnostic_ui_run(void);
 
 #ifdef __cplusplus
 }

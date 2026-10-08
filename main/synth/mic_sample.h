@@ -26,6 +26,9 @@ typedef struct {
     synth_pitch_result_t pitch;
 } synth_mic_sample_snapshot_t;
 
+/* Longest recording; the sample buffer is preallocated in PSRAM. */
+#define SYNTH_MIC_SAMPLE_MAX_SECONDS 3
+
 esp_err_t synth_mic_sample_init(uint32_t sample_rate_hz, uint32_t max_seconds);
 esp_err_t synth_mic_sample_begin(float digital_gain);
 void synth_mic_sample_request_stop(void);

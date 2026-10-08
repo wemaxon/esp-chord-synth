@@ -4,12 +4,12 @@
 #include <string.h>
 
 #include "hil_console.h"
-#include "hmi/controls.h"
+#include "board/controls.h"
 
 static bool parse_switch(const char *name, control_switch_t *sw)
 {
     for (int i = 0; i < CONTROL_SWITCH_COUNT; ++i) {
-        if (strcmp(name, controls_switch_short_name((control_switch_t)i)) == 0) {
+        if (strcmp(name, control_switch_name((control_switch_t)i)) == 0) {
             *sw = (control_switch_t)i;
             return true;
         }

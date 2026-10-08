@@ -1,0 +1,12 @@
+menu "Synth firmware"
+
+    config SYNTH_LEVEL_CALIBRATION
+        bool "Level calibration firmware"
+        default n
+        help
+            Diagnostic build (sdkconfig.level-cal): runs the exclusive
+            loudness fixture sweep at boot and prints JSONL reports on the
+            console, then starts normal playback. Production builds leave
+            this off; the meter and runner are then not compiled.
+
+endmenu
