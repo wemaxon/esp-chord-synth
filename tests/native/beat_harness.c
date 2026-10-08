@@ -89,19 +89,22 @@ uint8_t synth_drums_default_velocity(synth_drum_voice_t voice, bool accented)
 }
 
 static synth_beat_scheduler_t scheduler;
-static const synth_beat_config_t *published;
+static synth_beat_config_t published_value;
+static bool published;
+
+static void publish(const synth_beat_config_t *config)
+{
+    published_value = *config;
+    published = true;
+}
 
 static void reset(const synth_beat_config_t *config)
 {
     scheduler = (synth_beat_scheduler_t){0};
     hit_count = 0;
-    published = config;
+    publish(config);
 }
 
-static void publish(const synth_beat_config_t *config)
-{
-    published = config;
-}
 
 /* Every step frame inside [from, to) is returned exactly once, in order. */
 int32_t host_vector_steps_in_range(void)
@@ -122,8 +125,8 @@ static void run_blocks(uint64_t from_block_start, unsigned blocks)
     for (unsigned b = 0; b < blocks; ++b) {
         current_block = from_block_start + (uint64_t)b * BLOCK;
         synth_beat_hit_t block_hits[SYNTH_BEAT_MAX_HITS_PER_BLOCK];
-        uint32_t n = synth_beat_scheduler_render(&scheduler, published, current_block, BLOCK, RATE, block_hits);
-        published = NULL; /* the mailbox hands each configuration over once */
+        uint32_t n = synth_beat_scheduler_render(&scheduler, published ? &published_value : NULL, current_block, BLOCK, RATE, block_hits);
+        published = false; /* the mailbox hands each configuration over once */
         for (uint32_t i = 0; i < n && hit_count < sizeof(hits) / sizeof(hits[0]); ++i) {
             hits[hit_count++] = (hit_t){.offset = block_hits[i].sample_offset, .block_start = current_block};
         }

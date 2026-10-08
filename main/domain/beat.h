@@ -81,7 +81,7 @@ uint32_t synth_beat_steps_in_range(uint64_t origin_frame,
 #define SYNTH_BEAT_MAX_HITS_PER_BLOCK (SYNTH_BEAT_MAX_STEPS_PER_BLOCK * SYNTH_DRUM_VOICE_COUNT)
 
 typedef struct {
-    synth_drum_voice_t voice;
+    uint8_t voice; /* synth_drum_voice_t */
     uint8_t velocity;
     uint16_t sample_offset;
 } synth_beat_hit_t;

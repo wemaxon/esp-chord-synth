@@ -46,7 +46,6 @@ typedef struct {
 typedef struct {
     amy_sound_backend_t backend;
     uint16_t patch_number;
-    uint8_t patch_voices;
     uint8_t oscs_per_voice;
     int16_t pcm_preset;
     bool pcm_loop;
@@ -57,8 +56,6 @@ typedef struct {
 
 const amy_sound_runtime_t *amy_runtime_for_sound(synth_sound_t sound);
 const char *amy_runtime_backend_name(amy_sound_backend_t backend);
-uint8_t amy_runtime_voice_limit(const amy_sound_runtime_t *runtime, uint8_t requested_voice_limit);
-bool amy_runtime_supports_stereo_pairs(const amy_sound_runtime_t *runtime, bool stereo_enabled);
 
 typedef struct {
     bool enabled;

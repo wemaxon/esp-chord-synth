@@ -159,7 +159,7 @@ uint32_t synth_beat_scheduler_render(synth_beat_scheduler_t *scheduler,
             uint8_t bit = DRUM_BIT(voice);
             if ((pattern.mask & bit) != 0) {
                 hits[hit_count++] = (synth_beat_hit_t){
-                    .voice = (synth_drum_voice_t)voice,
+                    .voice = voice,
                     .velocity = synth_drums_default_velocity((synth_drum_voice_t)voice,
                                                              (pattern.accent_mask & bit) != 0),
                     .sample_offset = offset,

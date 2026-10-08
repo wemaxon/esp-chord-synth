@@ -19,6 +19,6 @@ void synth_beat_render_block(uint64_t block_start_frame, uint32_t frames, uint32
     uint32_t count = synth_beat_scheduler_render(&s_scheduler, fresh ? &published : NULL, block_start_frame, frames,
                                                  sample_rate, hits);
     for (uint32_t i = 0; i < count; ++i) {
-        synth_drum_kit_play(s_scheduler.config.kit, hits[i].voice, hits[i].velocity, hits[i].sample_offset);
+        synth_drum_kit_play(s_scheduler.config.kit, (synth_drum_voice_t)hits[i].voice, hits[i].velocity, hits[i].sample_offset);
     }
 }
