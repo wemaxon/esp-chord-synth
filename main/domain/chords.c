@@ -159,7 +159,7 @@ const char *synth_scale_name(synth_scale_t scale)
 {
     return (unsigned)scale < SYNTH_SCALE_COUNT ? SCALES[scale].name : "?";
 }
-bool synth_scale_is_available(synth_scale_t scale)
+static bool synth_scale_is_available(synth_scale_t scale)
 {
     return (unsigned)scale < SYNTH_SCALE_COUNT && SCALES[scale].available;
 }

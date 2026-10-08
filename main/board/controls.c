@@ -3,6 +3,7 @@
 #include "ads1115.h"
 #include "board/control_bus.h"
 #include "board/encoder.h"
+#include "board/internal.h"
 #include "board/joystick_cal.h"
 #include "board/pins.h"
 #include "driver/gpio.h"

@@ -18,8 +18,6 @@ extern "C" {
 typedef struct {
     i2c_master_dev_handle_t dev;
     uint8_t framebuffer[POCKET_OLED_FRAMEBUFFER_SIZE];
-    uint32_t timeout_ms;
-    bool initialized;
 } pocket_oled_t;
 
 esp_err_t pocket_oled_init(
@@ -29,7 +27,6 @@ esp_err_t pocket_oled_init(
     uint32_t scl_speed_hz
 );
 
-bool pocket_oled_is_initialized(const pocket_oled_t *display);
 void pocket_oled_clear(pocket_oled_t *display);
 void pocket_oled_set_pixel(pocket_oled_t *display, int x, int y, bool on);
 void pocket_oled_draw_text(pocket_oled_t *display, int x, int y, const char *text);

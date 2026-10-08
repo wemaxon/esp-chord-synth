@@ -19,7 +19,6 @@ typedef enum {
     SYNTH_LOOPER_TRACK_RECORDING,
     SYNTH_LOOPER_TRACK_LOOPING,
     SYNTH_LOOPER_TRACK_OFF,
-    SYNTH_LOOPER_TRACK_STATE_COUNT,
 } synth_looper_track_state_t;
 
 typedef struct {

@@ -8,7 +8,12 @@
 #include "board/board.h"
 #include "board/display.h"
 #include "domain/chord_pad.h"
+#include "domain/chords.h"
+#include "domain/drums.h"
+#include "domain/play.h"
 #include "domain/settings.h"
+#include "domain/sound.h"
+#include "engine/mic.h"
 #include "engine/looper.h"
 #include "esp_check.h"
 #include "esp_log.h"
@@ -29,57 +34,60 @@ static const char *LFO_LEVEL_NAMES[] = {
     "OFF", "LOW", "MED", "HIGH",
 };
 
+typedef struct {
+    play_ui_screen_t screen;
+    synth_key_t key;
+    synth_scale_t scale;
+    int8_t global_octave_shift;
+    int8_t button_octave_shift[SYNTH_CHORD_BUTTON_COUNT];
+    synth_chord_modifier_t modifier;
+    synth_joystick_mode_t joystick_mode;
+    synth_bass_mode_t bass_mode;
+    bool voice_leading_enabled;
+    bool chord_lock_enabled;
+    synth_sound_t sound;
+    synth_play_mode_t mode;
+    uint16_t bpm;
+    bool mode_bpm_submenu;
+    synth_strum_speed_t strum_speed;
+    synth_arp_pattern_t arp_pattern;
+    synth_rhythm_rate_t arp_rate;
+    synth_arp_chord_mode_t arp_chord_mode;
+    synth_rhythm_rate_t repeat_rate;
+    synth_drum_kit_t drum_kit;
+    synth_drum_loop_style_t drum_loop_style;
+    synth_drum_loop_variation_t drum_loop_variation;
+    bool drum_loop_running;
+    char drum_auto_rate[8];
+    uint8_t held_mask;
+    uint8_t focus_slot;
+    uint8_t effect_index;
+    bool effects[SYNTH_SETTING_COUNT];
+    uint8_t lfo_level;
+    uint8_t delay_level;
+    uint8_t tremolo_level;
+    uint8_t voice_level;
+    uint8_t adsr_preset;
+    uint32_t attack_ms;
+    uint32_t release_ms;
+    uint8_t glide_level;
+    uint8_t volume_percent;
+    uint8_t mic_gain_percent;
+    synth_mic_sample_snapshot_t mic_sample;
+    control_joystick_direction_t joystick_direction;
+    synth_looper_snapshot_t looper;
+    char chord_name[16];
+    char status[22];
+} play_ui_model_t;
+
 static pocket_oled_t *s_display;
 static TaskHandle_t s_task;
 static SemaphoreHandle_t s_lock;
 static play_ui_model_t s_model;
 static bool s_dirty;
 
-void play_ui_model_init(play_ui_model_t *model)
+static void play_ui_update(const play_ui_model_t *model)
 {
-    if (model == NULL) {
-        return;
-    }
-
-    memset(model, 0, sizeof(*model));
-    model->screen = PLAY_UI_SCREEN_HOME;
-    model->key = SYNTH_KEY_C;
-    model->global_octave_shift = SYNTH_GLOBAL_OCTAVE_DEFAULT;
-    model->modifier = SYNTH_CHORD_MOD_NONE;
-    model->joystick_mode = SYNTH_JOYSTICK_MODE_DEFAULT;
-    model->bass_mode = SYNTH_BASS_MODE_OFF;
-    model->voice_leading_enabled = false;
-    model->chord_lock_enabled = false;
-    model->sound = SYNTH_SOUND_SAW;
-    model->mode = SYNTH_PLAY_MODE_PLAY;
-    model->bpm = 120;
-    model->strum_speed = SYNTH_STRUM_SPEED_MEDIUM;
-    model->arp_pattern = SYNTH_ARP_PATTERN_UP;
-    model->arp_rate = SYNTH_RHYTHM_RATE_EIGHTH;
-    model->arp_chord_mode = SYNTH_ARP_CHORD_MODE_ARP_ONLY;
-    model->repeat_rate = SYNTH_RHYTHM_RATE_EIGHTH;
-    model->drum_kit = SYNTH_DRUM_KIT_TIGHT;
-    model->drum_loop_style = SYNTH_DRUM_LOOP_ROCK;
-    model->drum_loop_variation = SYNTH_DRUM_LOOP_VARIATION_ORIGINAL;
-    strlcpy(model->drum_auto_rate, "-", sizeof(model->drum_auto_rate));
-    model->effect_index = SYNTH_SETTING_JOYSTICK;
-    model->effects[SYNTH_SETTING_STEREO] = true;
-    model->adsr_preset = 4;
-    model->attack_ms = 25;
-    model->release_ms = 450;
-    model->glide_level = 0;
-    model->volume_percent = 100;
-    model->joystick_direction = CONTROL_JOYSTICK_CENTER;
-    strlcpy(model->chord_name, "---", sizeof(model->chord_name));
-    strlcpy(model->status, "READY", sizeof(model->status));
-}
-
-void play_ui_update(const play_ui_model_t *model)
-{
-    if (model == NULL || s_lock == NULL) {
-        return;
-    }
-
     if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(5)) == pdTRUE) {
         s_model = *model;
         s_dirty = true;
@@ -509,8 +517,6 @@ esp_err_t play_ui_start(void)
     }
 
     s_display = board_display();
-    play_ui_model_init(&s_model);
-    s_dirty = true;
 
     BaseType_t task_created = xTaskCreatePinnedToCore(
         play_ui_task,
@@ -547,7 +553,6 @@ void synth_app_ui_render(play_ui_screen_t screen)
     const synth_app_state_t *state = &g_app;
 
     play_ui_model_t model = {0};
-    play_ui_model_init(&model);
     model.screen = screen;
     model.key = state->key;
     model.scale = state->scale;

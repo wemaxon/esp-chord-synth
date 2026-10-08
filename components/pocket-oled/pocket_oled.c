@@ -90,7 +90,7 @@ static const uint8_t *glyph_for_char(char ch)
 static esp_err_t sh1106_write_command(pocket_oled_t *display, uint8_t command)
 {
     uint8_t tx[2] = {SH1106_CONTROL_COMMAND, command};
-    return i2c_master_transmit(display->dev, tx, sizeof(tx), display->timeout_ms);
+    return i2c_master_transmit(display->dev, tx, sizeof(tx), SH1106_TIMEOUT_MS);
 }
 
 static esp_err_t sh1106_write_commands(pocket_oled_t *display, const uint8_t *commands, size_t count)
@@ -145,7 +145,6 @@ esp_err_t pocket_oled_init(
     }
 
     memset(display, 0, sizeof(*display));
-    display->timeout_ms = SH1106_TIMEOUT_MS;
 
     i2c_device_config_t dev_cfg = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
@@ -155,17 +154,11 @@ esp_err_t pocket_oled_init(
     ESP_RETURN_ON_ERROR(i2c_master_bus_add_device(bus, &dev_cfg, &display->dev), TAG, "SH1106 I2C device init failed");
     ESP_RETURN_ON_ERROR(sh1106_init_sequence(display), TAG, "SH1106 init sequence failed");
 
-    display->initialized = true;
     pocket_oled_clear(display);
     ESP_RETURN_ON_ERROR(pocket_oled_flush(display), TAG, "initial flush failed");
 
     ESP_LOGI(TAG, "SH1106 OLED configured at 7-bit address 0x%02x", address);
     return ESP_OK;
-}
-
-bool pocket_oled_is_initialized(const pocket_oled_t *display)
-{
-    return display != NULL && display->initialized;
 }
 
 void pocket_oled_clear(pocket_oled_t *display)
@@ -250,9 +243,6 @@ void pocket_oled_draw_text_row(pocket_oled_t *display, int row, const char *text
 
 esp_err_t pocket_oled_flush_page(pocket_oled_t *display, uint8_t page)
 {
-    if (!pocket_oled_is_initialized(display)) {
-        return ESP_ERR_INVALID_STATE;
-    }
     if (page >= SH1106_PAGE_COUNT) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -262,14 +252,11 @@ esp_err_t pocket_oled_flush_page(pocket_oled_t *display, uint8_t page)
 
     ESP_RETURN_ON_ERROR(sh1106_set_page_address(display, page), TAG, "set page %u failed", page);
     memcpy(&tx[1], &display->framebuffer[(size_t)page * POCKET_OLED_WIDTH], POCKET_OLED_WIDTH);
-    return i2c_master_transmit(display->dev, tx, sizeof(tx), display->timeout_ms);
+    return i2c_master_transmit(display->dev, tx, sizeof(tx), SH1106_TIMEOUT_MS);
 }
 
 esp_err_t pocket_oled_flush(pocket_oled_t *display)
 {
-    if (!pocket_oled_is_initialized(display)) {
-        return ESP_ERR_INVALID_STATE;
-    }
 
     for (uint8_t page = 0; page < SH1106_PAGE_COUNT; ++page) {
         ESP_RETURN_ON_ERROR(pocket_oled_flush_page(display, page), TAG, "page %u flush failed", page);

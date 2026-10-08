@@ -39,7 +39,7 @@ const char *synth_sound_name(synth_sound_t sound)
     return sound < SYNTH_SOUND_COUNT ? SOUNDS[sound].name : "?";
 }
 
-synth_engine_t synth_sound_engine(synth_sound_t sound)
+static synth_engine_t synth_sound_engine(synth_sound_t sound)
 {
     return sound < SYNTH_SOUND_COUNT ? SOUNDS[sound].engine : SYNTH_ENGINE_ANALOG;
 }
@@ -94,11 +94,6 @@ synth_sound_t synth_sound_selection_current(const synth_sound_selection_t *sound
     return sound != NULL ? sound->current : SYNTH_SOUND_SAW;
 }
 
-synth_sound_t synth_sound_selection_pending(const synth_sound_selection_t *sound)
-{
-    return sound != NULL ? sound->pending : synth_sound_selection_current(sound);
-}
-
 bool synth_sound_selection_has_pending(const synth_sound_selection_t *sound)
 {
     return sound != NULL && sound->apply_pending;
@@ -110,7 +105,6 @@ void synth_sound_selection_apply(synth_sound_selection_t *sound, synth_sound_t s
         return;
     }
     sound->current = selected;
-    sound->pending = selected;
     sound->apply_pending = false;
     sound->apply_due_ms = 0;
 }
@@ -124,7 +118,6 @@ void synth_sound_selection_schedule(synth_sound_selection_t *sound,
         return;
     }
     sound->current = selected;
-    sound->pending = selected;
     sound->apply_pending = true;
     sound->apply_due_ms = now_ms + delay_ms;
 }

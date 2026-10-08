@@ -23,8 +23,8 @@ void synth_chord_pad_clear_voice_anchor(synth_chord_pad_t *state)
     state->voice_anchor_valid = false;
 }
 
-uint8_t synth_chord_pad_first_valid_slot(const synth_chord_pad_t *state,
-                                         const bool valid[SYNTH_CHORD_BUTTON_COUNT])
+static uint8_t synth_chord_pad_first_valid_slot(const synth_chord_pad_t *state,
+                                                const bool valid[SYNTH_CHORD_BUTTON_COUNT])
 {
     if (state == NULL || valid == NULL) {
         return UINT8_MAX;

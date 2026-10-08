@@ -6,10 +6,10 @@
 
 #include "esp_err.h"
 #include "domain/input.h"
-#include "app/ui.h"
 #include "domain/beat.h"
 #include "domain/chords.h"
 #include "domain/play.h"
+#include "domain/settings.h"
 #include "domain/sound.h"
 
 #ifdef __cplusplus

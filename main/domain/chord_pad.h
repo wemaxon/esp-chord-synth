@@ -45,8 +45,6 @@ typedef struct {
 void synth_chord_pad_remember_voice_anchor(synth_chord_pad_t *state,
                                            const synth_chord_t *chord);
 void synth_chord_pad_clear_voice_anchor(synth_chord_pad_t *state);
-uint8_t synth_chord_pad_first_valid_slot(const synth_chord_pad_t *state,
-                                         const bool valid[SYNTH_CHORD_BUTTON_COUNT]);
 uint8_t synth_chord_pad_active_valid_slot(const synth_chord_pad_t *state,
                                           const bool valid[SYNTH_CHORD_BUTTON_COUNT]);
 uint8_t synth_chord_pad_focused_slot(synth_chord_pad_t *state);

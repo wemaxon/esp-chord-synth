@@ -8,6 +8,72 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+#define ES8390_REG_RESET_CONTROL        0x00
+#define ES8390_REG_MISC_CONTROL         0x01
+#define ES8390_REG_MASTER_CLOCK_CONTROL 0x02
+#define ES8390_REG_CLOCK_OFF_1          0x03
+#define ES8390_REG_MAIN_CLOCK_DIV_1     0x04
+#define ES8390_REG_MASTER_CLOCK_MULT    0x05
+#define ES8390_REG_MAIN_CLOCK_MUX_1     0x06
+#define ES8390_REG_MAIN_CLOCK_MUX_2     0x07
+#define ES8390_REG_ADC_CLOCK_CONTROL    0x08
+#define ES8390_REG_DAC_CLOCK_CONTROL_1  0x09
+#define ES8390_REG_DAC_CLOCK_CONTROL_2  0x0a
+#define ES8390_REG_OSC_CLOCK_CONTROL    0x0f
+#define ES8390_REG_CSM_JUMP_CONTROL     0x10
+#define ES8390_REG_MAIN_CLOCK_DIV_2     0x11
+
+#define ES8390_REG_ADC_SP_CONTROL       0x20
+#define ES8390_REG_ADC_OSR_CONTROL      0x21
+#define ES8390_REG_ADC_DSP_COUNTER      0x22
+#define ES8390_REG_ADC_MODE_CONTROL     0x23
+#define ES8390_REG_ADC_HPF_CONTROL_1    0x24
+#define ES8390_REG_ADC_HPF_CONTROL_2    0x25
+#define ES8390_REG_ADC_OSR_VOLUME       0x26
+#define ES8390_REG_ADC1_VOLUME          0x27
+#define ES8390_REG_ADC2_VOLUME          0x28
+#define ES8390_REG_ADC_LRCK_SYNC        0x2f
+#define ES8390_REG_ADC_RESET_CONTROL    0x31
+
+#define ES8390_REG_DAC_SP_CONTROL       0x40
+#define ES8390_REG_DAC_DSM_COUNTER      0x41
+#define ES8390_REG_DAC_DSP_COUNTER      0x42
+#define ES8390_REG_DAC_MISC_CONTROL_1   0x43
+#define ES8390_REG_DAC_MIX_CONTROL      0x44
+#define ES8390_REG_DAC_MISC_CONTROL_2   0x45
+#define ES8390_REG_DAC1_VOLUME          0x46
+#define ES8390_REG_DAC2_VOLUME          0x47
+#define ES8390_REG_MIX_VOLUME           0x48
+#define ES8390_REG_DAC_VC_RAMP_CONTROL  0x49
+#define ES8390_REG_DAC_RESET_CONTROL    0x4d
+
+#define ES8390_REG_VMID_CONTROL         0x60
+#define ES8390_REG_ANALOG_ENABLE_1      0x61
+#define ES8390_REG_ANALOG_SYSTEM_1      0x62
+#define ES8390_REG_ANALOG_SYSTEM_2      0x63
+#define ES8390_REG_ADC_ANALOG_ENABLE    0x64
+#define ES8390_REG_DAC_ANALOG_CONTROL   0x69
+#define ES8390_REG_ANALOG_LOW_POWER_1   0x6b
+#define ES8390_REG_ANALOG_LOW_POWER_2   0x6c
+#define ES8390_REG_ADC_ANALOG_CONTROL_1 0x6d
+#define ES8390_REG_PGA1_ANALOG_CONTROL  0x6e
+#define ES8390_REG_ADC_ANALOG_CONTROL_2 0x6f
+#define ES8390_REG_ADC_ANALOG_CONTROL_3 0x70
+#define ES8390_REG_ADC_ANALOG_CONTROL_4 0x71
+#define ES8390_REG_PGA1_GAIN_CONTROL    0x72
+#define ES8390_REG_PGA2_GAIN_CONTROL    0x73
+
+#define ES8390_REG_CHIP_MISC_CONTROL    0xf0
+#define ES8390_REG_CSM_STATE_REPORT     0xf1
+#define ES8390_REG_PULL_DOWN_CONTROL    0xf2
+#define ES8390_REG_ISOLATION_CONTROL    0xf3
+#define ES8390_REG_CSM_STATE_CONTROL    0xf4
+#define ES8390_REG_CHIP_ID1             0xfd
+#define ES8390_REG_CHIP_ID0             0xfe
+
+#define ES8390_CHIP_ID1                 0x83
+#define ES8390_CHIP_ID0                 0x89
+
 #define ES8390_BIT(n)                              (1U << (n))
 
 #define ES8390_RESET_RST_DIG                       ES8390_BIT(6)
@@ -308,6 +374,25 @@ static const uint8_t s_dump_regs[] = {
     ES8390_REG_CHIP_ID0,
 };
 
+static esp_err_t es8390_write_reg(es8390_t *codec, uint8_t reg, uint8_t value)
+{
+    uint8_t data[2] = {reg, value};
+    esp_err_t err = i2c_master_transmit(codec->dev, data, sizeof(data), codec->timeout_ms);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "write reg 0x%02x = 0x%02x failed: %s", reg, value, esp_err_to_name(err));
+    }
+    return err;
+}
+
+static esp_err_t es8390_read_reg(es8390_t *codec, uint8_t reg, uint8_t *value)
+{
+    esp_err_t err = i2c_master_transmit_receive(codec->dev, &reg, 1, value, 1, codec->timeout_ms);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "read reg 0x%02x failed: %s", reg, esp_err_to_name(err));
+    }
+    return err;
+}
+
 static esp_err_t write_regs(es8390_t *codec, const es8390_reg_value_t *regs, size_t count)
 {
     for (size_t i = 0; i < count; ++i) {
@@ -427,33 +512,6 @@ static esp_err_t set_bias_on(es8390_t *codec)
     return write_regs(codec,
                       s_playback_start_regs,
                       sizeof(s_playback_start_regs) / sizeof(s_playback_start_regs[0]));
-}
-
-esp_err_t es8390_write_reg(es8390_t *codec, uint8_t reg, uint8_t value)
-{
-    if (codec == NULL || codec->dev == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    uint8_t data[2] = {reg, value};
-    esp_err_t err = i2c_master_transmit(codec->dev, data, sizeof(data), codec->timeout_ms);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "write reg 0x%02x = 0x%02x failed: %s", reg, value, esp_err_to_name(err));
-    }
-    return err;
-}
-
-esp_err_t es8390_read_reg(es8390_t *codec, uint8_t reg, uint8_t *value)
-{
-    if (codec == NULL || codec->dev == NULL || value == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    esp_err_t err = i2c_master_transmit_receive(codec->dev, &reg, 1, value, 1, codec->timeout_ms);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "read reg 0x%02x failed: %s", reg, esp_err_to_name(err));
-    }
-    return err;
 }
 
 esp_err_t es8390_set_volume(es8390_t *codec, uint8_t volume_percent)

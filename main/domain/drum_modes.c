@@ -76,7 +76,7 @@ synth_drum_result_t synth_drum_modes_press(synth_drum_modes_t *drums,
     if (mode == SYNTH_PLAY_MODE_DRUM_LOOPS) {
         synth_drum_loop_style_t style = synth_drum_loop_style_for_button(button);
         if (drums->loop.running && drums->loop.style == style) {
-            synth_drum_modes_stop_loop(drums);
+            synth_beat_transport_stop(&drums->loop);
             return (synth_drum_result_t){
                 .handled = true,
                 .ui_dirty = true,
@@ -251,13 +251,6 @@ void synth_drum_modes_stop_auto(synth_drum_modes_t *drums)
 {
     if (drums != NULL) {
         drums->auto_mask = 0;
-    }
-}
-
-void synth_drum_modes_stop_loop(synth_drum_modes_t *drums)
-{
-    if (drums != NULL) {
-        synth_beat_transport_stop(&drums->loop);
     }
 }
 

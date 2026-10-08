@@ -70,7 +70,6 @@ uint8_t synth_drum_modes_update(synth_drum_modes_t *drums,
                                 uint32_t now_ms,
                                 const synth_audio_clock_t *clock);
 void synth_drum_modes_stop_auto(synth_drum_modes_t *drums);
-void synth_drum_modes_stop_loop(synth_drum_modes_t *drums);
 bool synth_drum_modes_loop_active(const synth_drum_modes_t *drums);
 const char *synth_drum_modes_auto_rate_name(const synth_drum_modes_t *drums);
 

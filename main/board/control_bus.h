@@ -18,8 +18,7 @@ typedef enum {
 } control_bus_priority_t;
 
 esp_err_t control_bus_start(void);
-/* Runs op(ctx) on the bus task and returns its result; called from the bus
- * task itself it runs inline. */
+/* Runs op(ctx) on the bus task and returns its result. */
 esp_err_t control_bus_call(control_bus_priority_t priority,
                            control_bus_op_t op,
                            void *ctx,

@@ -43,37 +43,30 @@ typedef enum {
     SYNTH_ADSR_PRESET_COUNT,
 } synth_adsr_preset_t;
 
-#define SYNTH_ADSR_DEFAULT_PRESET SYNTH_ADSR_PRESET_TOUCH
 #define SYNTH_ADSR_DEFAULT_ATTACK_MS 25U
 #define SYNTH_ADSR_DEFAULT_RELEASE_MS 450U
+#define SYNTH_ADSR_DEFAULT_PRESET SYNTH_ADSR_PRESET_TOUCH
 
 const char *synth_setting_name(synth_setting_t setting);
 const char *synth_adsr_preset_name(uint8_t preset);
 synth_envelope_t synth_adsr_preset_envelope(uint8_t preset);
-uint32_t synth_adsr_repeat_release_cap_ms(void);
 uint32_t synth_attack_ms_from_wheel(uint8_t percent);
 uint32_t synth_release_ms_from_wheel(uint8_t percent);
 uint8_t synth_attack_wheel_percent(uint32_t attack_ms);
 uint8_t synth_release_wheel_percent(uint32_t release_ms);
 float synth_filter_cutoff_hz_from_wheel(uint8_t percent);
 
-uint8_t synth_lfo_level_count(void);
 float synth_lfo_depth_semitones(uint8_t level);
 
-uint8_t synth_glide_level_count(void);
 const char *synth_glide_level_name(uint8_t level);
 uint16_t synth_glide_ms(uint8_t level);
 
-uint8_t synth_delay_level_count(void);
 const char *synth_delay_level_name(uint8_t level);
 float synth_delay_ms_for_level(uint8_t level, uint16_t bpm);
 
-uint8_t synth_tremolo_level_count(void);
 const char *synth_tremolo_level_name(uint8_t level);
 float synth_tremolo_rate_hz(uint8_t level, uint16_t bpm);
-float synth_tremolo_depth(void);
 
-uint8_t synth_voice_level_count(void);
 const char *synth_voice_level_name(uint8_t level);
 uint8_t synth_voice_limit(uint8_t level);
 

@@ -105,7 +105,7 @@ void app_apply_pending_sound_now(void)
         return;
     }
 
-    app_apply_sound_immediately(synth_sound_selection_pending(&g_app.sound));
+    app_apply_sound_immediately(synth_sound_selection_current(&g_app.sound));
 }
 
 void app_update_pending_sound(void)

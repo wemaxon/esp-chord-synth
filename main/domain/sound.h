@@ -49,25 +49,21 @@ typedef enum {
 
 const char *synth_sound_name(synth_sound_t sound);
 const char *synth_sound_engine_name(synth_sound_t sound);
-synth_engine_t synth_sound_engine(synth_sound_t sound);
 synth_sound_t synth_sound_step(synth_sound_t sound, int8_t steps);
 synth_sound_t synth_sound_quick_select(uint8_t chord_button);
 
 #define SYNTH_SOUND_SELECTION_INITIALIZER(initial_sound) \
     { \
         .current = (initial_sound), \
-        .pending = (initial_sound), \
     }
 
 typedef struct {
     synth_sound_t current;
-    synth_sound_t pending;
     bool apply_pending;
     uint32_t apply_due_ms;
 } synth_sound_selection_t;
 
 synth_sound_t synth_sound_selection_current(const synth_sound_selection_t *sound);
-synth_sound_t synth_sound_selection_pending(const synth_sound_selection_t *sound);
 bool synth_sound_selection_has_pending(const synth_sound_selection_t *sound);
 void synth_sound_selection_apply(synth_sound_selection_t *sound, synth_sound_t selected);
 void synth_sound_selection_schedule(synth_sound_selection_t *sound,

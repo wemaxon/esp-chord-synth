@@ -134,7 +134,7 @@ synth_envelope_t synth_adsr_preset_envelope(uint8_t preset)
     return ADSR_PRESETS[preset].envelope;
 }
 
-uint32_t synth_adsr_repeat_release_cap_ms(void)
+static uint32_t synth_adsr_repeat_release_cap_ms(void)
 {
     return REPEAT_RELEASE_CAP_MS;
 }
@@ -165,7 +165,7 @@ float synth_filter_cutoff_hz_from_wheel(uint8_t percent)
     return 20.0f * powf(1000.0f, t);
 }
 
-uint8_t synth_lfo_level_count(void)
+static uint8_t synth_lfo_level_count(void)
 {
     return count_of_size(sizeof(LFO_DEPTH_SEMITONES) / sizeof(LFO_DEPTH_SEMITONES[0]));
 }
@@ -176,7 +176,7 @@ float synth_lfo_depth_semitones(uint8_t level)
     return LFO_DEPTH_SEMITONES[level];
 }
 
-uint8_t synth_glide_level_count(void)
+static uint8_t synth_glide_level_count(void)
 {
     return count_of_size(sizeof(GLIDE_LEVEL_MS) / sizeof(GLIDE_LEVEL_MS[0]));
 }
@@ -193,7 +193,7 @@ uint16_t synth_glide_ms(uint8_t level)
     return GLIDE_LEVEL_MS[level];
 }
 
-uint8_t synth_delay_level_count(void)
+static uint8_t synth_delay_level_count(void)
 {
     return count_of_size(sizeof(DELAY_LEVEL_DIVISORS) / sizeof(DELAY_LEVEL_DIVISORS[0]));
 }
@@ -214,7 +214,7 @@ float synth_delay_ms_for_level(uint8_t level, uint16_t bpm)
     return (60000.0f / (float)bpm) / DELAY_LEVEL_DIVISORS[level];
 }
 
-uint8_t synth_tremolo_level_count(void)
+static uint8_t synth_tremolo_level_count(void)
 {
     return count_of_size(sizeof(TREMOLO_LEVEL_DIVISORS) / sizeof(TREMOLO_LEVEL_DIVISORS[0]));
 }
@@ -235,12 +235,12 @@ float synth_tremolo_rate_hz(uint8_t level, uint16_t bpm)
     return ((float)bpm / 60.0f) * TREMOLO_LEVEL_DIVISORS[level];
 }
 
-float synth_tremolo_depth(void)
+static float synth_tremolo_depth(void)
 {
     return TREMOLO_DEPTH;
 }
 
-uint8_t synth_voice_level_count(void)
+static uint8_t synth_voice_level_count(void)
 {
     return count_of_size(sizeof(VOICE_LIMITS) / sizeof(VOICE_LIMITS[0]));
 }

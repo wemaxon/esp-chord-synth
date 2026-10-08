@@ -2,6 +2,7 @@
 
 #include "board/control_bus.h"
 #include "board/controls.h"
+#include "board/internal.h"
 #include "board/pins.h"
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"

@@ -131,7 +131,6 @@ typedef struct {
 
 const char *synth_key_name(synth_key_t key);
 const char *synth_scale_name(synth_scale_t scale);
-bool synth_scale_is_available(synth_scale_t scale);
 /* Steps through available scales only, wrapping in chord menu order. */
 synth_scale_t synth_scale_step(synth_scale_t scale, int8_t steps);
 const char *synth_bass_mode_name(synth_bass_mode_t mode);

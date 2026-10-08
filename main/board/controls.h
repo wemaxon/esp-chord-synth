@@ -5,7 +5,6 @@
 #include <stdint.h>
 
 #include "domain/input.h"
-#include "driver/i2c_master.h"
 #include "esp_err.h"
 
 #ifdef __cplusplus
@@ -26,8 +25,6 @@ typedef struct {
     control_axis_t y;
     control_joystick_direction_t direction;
 } control_joystick_t;
-
-esp_err_t controls_start(i2c_master_bus_handle_t bus);
 
 bool controls_switch_is_pressed(control_switch_t sw);
 uint32_t controls_pressed_mask(void);
