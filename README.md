@@ -159,8 +159,6 @@ python tools/level_calibration_check.py
 
 Build commands, ownership boundaries, compatibility rules, and hardware checks
 are in [Firmware maintenance](docs/maintenance.md).
-The native-test, headless-simulator and P4 automation roadmap is in the
-[Firmware testability plan](docs/testing-plan.md).
 The automatic instrument loudness workflow and its real-time constraints are
 documented in `docs/level-calibration.md`.
 
@@ -173,5 +171,4 @@ Initialize the pinned dependencies with `git submodule update --init --recursive
 on a fresh checkout, then run `python3 tools/amy_patches.py` to apply the
 repository-managed firmware patch. For an existing patched checkout, use
 `python3 tools/amy_patches.py --check` instead; preserve local submodule changes.
-The AMY Python package is optional and only needed for the experiments under
-`experiments/amy`; it is not required to build or flash the firmware.
+
