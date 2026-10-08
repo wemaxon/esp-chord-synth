@@ -16,7 +16,7 @@
 #include "synth/looper_transport.h"
 #include "synth/looper_view.h"
 #include "synth/metronome.h"
-#include "synth/transport_timing.h"
+#include "domain/timing.h"
 
 static const char *TAG = "SYNTH_LOOPER";
 

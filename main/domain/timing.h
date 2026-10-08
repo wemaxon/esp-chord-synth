@@ -1,11 +1,13 @@
-#ifndef SYNTH_TRANSPORT_TIMING_H
-#define SYNTH_TRANSPORT_TIMING_H
+#ifndef DOMAIN_TIMING_H
+#define DOMAIN_TIMING_H
 
 #include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* Exact rational tempo grid: no rounding accumulates over steps or bars. */
 
 uint64_t synth_transport_step_offset(uint32_t units_per_second,
                                      uint16_t bpm,

@@ -7,7 +7,7 @@
 #include "esp_err.h"
 #include "domain/input.h"
 #include "hmi/play_ui.h"
-#include "synth/beat_scheduler.h"
+#include "domain/beat.h"
 #include "domain/chords.h"
 #include "domain/play.h"
 #include "domain/sound.h"

@@ -46,9 +46,9 @@ void synth_app_ui_render(const synth_app_state_t *state, play_ui_screen_t screen
     model.drum_kit = state->drums.loop.kit;
     model.drum_loop_style = state->drums.loop.style;
     model.drum_loop_variation = state->drums.loop.variation;
-    model.drum_loop_running = synth_app_drums_loop_active(&state->drums);
+    model.drum_loop_running = synth_drum_modes_loop_active(&state->drums);
     strlcpy(model.drum_auto_rate,
-            synth_app_drums_auto_rate_name(&state->drums),
+            synth_drum_modes_auto_rate_name(&state->drums),
             sizeof(model.drum_auto_rate));
     model.held_mask = state->chords.held_mask;
     model.focus_slot = state->chords.focus_slot;

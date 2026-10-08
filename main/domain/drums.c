@@ -1,133 +1,17 @@
-#include "synth/drums.h"
+#include "domain/drums.h"
 
 #include <stddef.h>
 
-#include "synth/amy_engine.h"
-#include "synth/beat_scheduler.h"
-#include "synth/level_calibration.h"
-
 #define DRUM_BIT(voice) ((uint8_t)(1U << (uint8_t)(voice)))
 
-typedef struct {
-    uint8_t preset;
-    uint8_t midi_note;
-} synth_drum_sample_t;
-
-typedef struct {
-    const char *name;
-    synth_drum_sample_t sample[SYNTH_DRUM_VOICE_COUNT];
-    uint8_t velocity_percent;
-} synth_drum_kit_def_t;
-
-enum {
-    DRUM_PRESET_KICK = 1,
-    DRUM_PRESET_SNARE = 2,
-    DRUM_PRESET_SNARE_ALT = 5,
-    DRUM_PRESET_CLOSED_HAT = 6,
-    DRUM_PRESET_OPEN_HAT = 7,
-    DRUM_PRESET_TOM = 8,
-    DRUM_PRESET_CLAP = 9,
-    DRUM_PRESET_COWBELL = 10,
+static const char *const KIT_NAMES[SYNTH_DRUM_KIT_COUNT] = {
+    [SYNTH_DRUM_KIT_TIGHT] = "TIGHT",
+    [SYNTH_DRUM_KIT_X0X] = "X0X",
+    [SYNTH_DRUM_KIT_X9X] = "X9X",
+    [SYNTH_DRUM_KIT_LYNN] = "LYNN",
+    [SYNTH_DRUM_KIT_KR78] = "KR-78",
+    [SYNTH_DRUM_KIT_TRAP] = "TRAP",
 };
-
-enum {
-    DRUM_NOTE_KICK = 39,
-    DRUM_NOTE_KICK_ALT = 43,
-    DRUM_NOTE_SNARE = 45,
-    DRUM_NOTE_SNARE_ALT = 41,
-    DRUM_NOTE_CLOSED_HAT = 53,
-    DRUM_NOTE_OPEN_HAT = 56,
-    DRUM_NOTE_TOM_LOW = 61,
-    DRUM_NOTE_TOM_HIGH = 68,
-    DRUM_NOTE_CLAP = 94,
-    DRUM_NOTE_COWBELL = 69,
-};
-
-#define DRUM_SAMPLE(_preset, _note) \
-    { .preset = (_preset), .midi_note = (_note) }
-
-static const synth_drum_kit_def_t DRUM_KITS[SYNTH_DRUM_KIT_COUNT] = {
-    [SYNTH_DRUM_KIT_TIGHT] = {
-        .name = "TIGHT",
-        .sample = {
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK),
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_SNARE, DRUM_NOTE_SNARE),
-            DRUM_SAMPLE(DRUM_PRESET_CLOSED_HAT, DRUM_NOTE_CLOSED_HAT),
-            DRUM_SAMPLE(DRUM_PRESET_TOM, DRUM_NOTE_TOM_LOW),
-            DRUM_SAMPLE(DRUM_PRESET_COWBELL, DRUM_NOTE_COWBELL),
-            DRUM_SAMPLE(DRUM_PRESET_OPEN_HAT, DRUM_NOTE_OPEN_HAT),
-        },
-        .velocity_percent = 96,
-    },
-    [SYNTH_DRUM_KIT_X0X] = {
-        .name = "X0X",
-        .sample = {
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK),
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_SNARE_ALT, DRUM_NOTE_SNARE_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_CLOSED_HAT, DRUM_NOTE_CLOSED_HAT),
-            DRUM_SAMPLE(DRUM_PRESET_TOM, DRUM_NOTE_TOM_HIGH),
-            DRUM_SAMPLE(DRUM_PRESET_COWBELL, DRUM_NOTE_COWBELL),
-            DRUM_SAMPLE(DRUM_PRESET_OPEN_HAT, DRUM_NOTE_OPEN_HAT),
-        },
-        .velocity_percent = 100,
-    },
-    [SYNTH_DRUM_KIT_X9X] = {
-        .name = "X9X",
-        .sample = {
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK),
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_CLAP, DRUM_NOTE_CLAP),
-            DRUM_SAMPLE(DRUM_PRESET_CLOSED_HAT, DRUM_NOTE_CLOSED_HAT),
-            DRUM_SAMPLE(DRUM_PRESET_TOM, DRUM_NOTE_TOM_LOW),
-            DRUM_SAMPLE(DRUM_PRESET_COWBELL, DRUM_NOTE_COWBELL),
-            DRUM_SAMPLE(DRUM_PRESET_OPEN_HAT, DRUM_NOTE_OPEN_HAT),
-        },
-        .velocity_percent = 98,
-    },
-    [SYNTH_DRUM_KIT_LYNN] = {
-        .name = "LYNN",
-        .sample = {
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK),
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_SNARE_ALT, DRUM_NOTE_SNARE_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_CLOSED_HAT, DRUM_NOTE_CLOSED_HAT),
-            DRUM_SAMPLE(DRUM_PRESET_TOM, DRUM_NOTE_TOM_HIGH),
-            DRUM_SAMPLE(DRUM_PRESET_COWBELL, DRUM_NOTE_COWBELL),
-            DRUM_SAMPLE(DRUM_PRESET_OPEN_HAT, DRUM_NOTE_OPEN_HAT),
-        },
-        .velocity_percent = 92,
-    },
-    [SYNTH_DRUM_KIT_KR78] = {
-        .name = "KR-78",
-        .sample = {
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK),
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_SNARE, DRUM_NOTE_SNARE),
-            DRUM_SAMPLE(DRUM_PRESET_CLOSED_HAT, DRUM_NOTE_CLOSED_HAT),
-            DRUM_SAMPLE(DRUM_PRESET_TOM, DRUM_NOTE_TOM_LOW),
-            DRUM_SAMPLE(DRUM_PRESET_COWBELL, DRUM_NOTE_COWBELL),
-            DRUM_SAMPLE(DRUM_PRESET_OPEN_HAT, DRUM_NOTE_OPEN_HAT),
-        },
-        .velocity_percent = 88,
-    },
-    [SYNTH_DRUM_KIT_TRAP] = {
-        .name = "TRAP",
-        .sample = {
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK),
-            DRUM_SAMPLE(DRUM_PRESET_KICK, DRUM_NOTE_KICK_ALT),
-            DRUM_SAMPLE(DRUM_PRESET_CLAP, DRUM_NOTE_CLAP),
-            DRUM_SAMPLE(DRUM_PRESET_CLOSED_HAT, DRUM_NOTE_CLOSED_HAT),
-            DRUM_SAMPLE(DRUM_PRESET_TOM, DRUM_NOTE_TOM_HIGH),
-            DRUM_SAMPLE(DRUM_PRESET_COWBELL, DRUM_NOTE_COWBELL),
-            DRUM_SAMPLE(DRUM_PRESET_OPEN_HAT, DRUM_NOTE_OPEN_HAT),
-        },
-        .velocity_percent = 104,
-    },
-};
-
-#undef DRUM_SAMPLE
 
 static const char *const DRUM_VOICE_NAMES[SYNTH_DRUM_VOICE_COUNT] = {
     [SYNTH_DRUM_VOICE_KICK] = "KICK",
@@ -295,7 +179,7 @@ const char *synth_drum_voice_name(synth_drum_voice_t voice)
 
 const char *synth_drum_kit_name(synth_drum_kit_t kit)
 {
-    return kit < SYNTH_DRUM_KIT_COUNT ? DRUM_KITS[kit].name : "?";
+    return kit < SYNTH_DRUM_KIT_COUNT ? KIT_NAMES[kit] : "?";
 }
 
 const char *synth_drum_loop_style_name(synth_drum_loop_style_t style)
@@ -434,33 +318,4 @@ uint8_t synth_drums_default_velocity(synth_drum_voice_t voice, bool accented)
         return accented ? 112 : 80;
     }
     return accented ? ACCENT[voice] : NORMAL[voice];
-}
-
-esp_err_t synth_drums_hit(synth_drum_kit_t kit, synth_drum_voice_t voice, uint8_t velocity)
-{
-    return synth_drums_hit_at(kit, voice, velocity, 0);
-}
-
-esp_err_t synth_drums_hit_at(synth_drum_kit_t kit,
-                             synth_drum_voice_t voice,
-                             uint8_t velocity,
-                             uint16_t sample_offset)
-{
-    if (kit >= SYNTH_DRUM_KIT_COUNT || voice >= SYNTH_DRUM_VOICE_COUNT) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    uint16_t scaled = (uint16_t)velocity * (uint16_t)DRUM_KITS[kit].velocity_percent;
-    scaled = (uint16_t)((scaled + 50U) / 100U);
-    if (scaled > 127U) {
-        scaled = 127U;
-    }
-    const synth_drum_sample_t *sample = &DRUM_KITS[kit].sample[voice];
-    return synth_amy_drum_hit_at(
-        sample->preset,
-        sample->midi_note,
-        (uint8_t)scaled,
-        synth_level_calibration_drum_gain(kit, voice),
-        sample_offset
-    );
 }

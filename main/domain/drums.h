@@ -1,14 +1,14 @@
-#ifndef SYNTH_DRUMS_H
-#define SYNTH_DRUMS_H
+#ifndef DOMAIN_DRUMS_H
+#define DOMAIN_DRUMS_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "esp_err.h"
-
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* Drum kits, voices, loop styles and variations, and their 16-step patterns. */
 
 #define SYNTH_DRUM_BUTTON_COUNT 7
 #define SYNTH_DRUM_PATTERN_STEPS 16
@@ -78,7 +78,6 @@ synth_drum_loop_variation_t synth_drum_loop_variation_step(synth_drum_loop_varia
 synth_drum_pattern_step_t synth_drum_pattern_step(synth_drum_loop_style_t style,
                                                   synth_drum_loop_variation_t variation,
                                                   uint8_t step);
-esp_err_t synth_drums_hit(synth_drum_kit_t kit, synth_drum_voice_t voice, uint8_t velocity);
 uint8_t synth_drums_default_velocity(synth_drum_voice_t voice, bool accented);
 
 #ifdef __cplusplus

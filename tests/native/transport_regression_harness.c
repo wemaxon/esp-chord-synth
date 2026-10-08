@@ -1,7 +1,7 @@
 #include "test_check.h"
 #include <stdint.h>
 
-#include "synth/transport_timing.h"
+#include "domain/timing.h"
 #include "domain/menu.h"
 
 int32_t host_vector_transport_bar_matches_step_grid(void)

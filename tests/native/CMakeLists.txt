@@ -57,7 +57,7 @@ native_test(menu
 native_test(pitch_detector
     main/synth/pitch_detector.c)
 native_test(transport_regression
-    main/synth/transport_timing.c
+    main/domain/timing.c
     main/domain/menu.c)
 native_test(playback
     main/domain/chords.c
@@ -98,12 +98,9 @@ native_test(looper_take
     main/synth/looper_take.c)
 native_test(hil_json
     components/hil_console/hil_json.c)
-native_test(drum_transport
-    main/synth/app/drum_transport.c
-    main/synth/transport_timing.c)
-native_test(beat_scheduler
-    main/synth/beat_scheduler.c
-    main/synth/transport_timing.c)
+native_test(beat
+    main/domain/beat.c
+    main/domain/timing.c)
 
 # Link the real upstream default-event initialization, replacing only enqueue.
 # Section GC omits unrelated upstream API functions and their engine dependencies.

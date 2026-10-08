@@ -4,7 +4,7 @@
 #include "hil_console.h"
 #include "board/controls.h"
 #include "synth/app.h"
-#include "synth/drums.h"
+#include "domain/drums.h"
 #include "synth/looper.h"
 
 static char s_text[3072];

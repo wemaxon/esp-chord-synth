@@ -8,7 +8,7 @@
 #include "freertos/task.h"
 #include "board/controls.h"
 #include "domain/chord_pad.h"
-#include "synth/app/drum_modes.h"
+#include "domain/drum_modes.h"
 #include "domain/settings.h"
 #include "domain/menu.h"
 #include "synth/app/mixer.h"
@@ -54,7 +54,7 @@ typedef struct {
     uint8_t slash_bass_slot;
     synth_looper_nav_t looper;
     synth_app_mixer_t mixer;
-    synth_app_drum_modes_t drums;
+    synth_drum_modes_t drums;
     /* Beat grid last sent to the looper (it aligns new recordings to it). */
     bool beat_grid_sent;
     uint64_t beat_grid_origin;

@@ -19,7 +19,7 @@
 #include "synth/amy_audio.h"
 #include "synth/amy_event_builder.h"
 #include "synth/amy_flanger.h"
-#include "synth/beat_scheduler.h"
+#include "synth/beat_player.h"
 #include "synth/amy_perf.h"
 #include "synth/amy_runtime.h"
 #include "synth/amy_voice_map.h"
@@ -1384,7 +1384,7 @@ static void play_voice(uint8_t slot, uint8_t role, uint8_t note, const amy_sound
 /* Beat hits for the block about to be rendered, at their exact sample. */
 static void schedule_block_events(void)
 {
-    synth_beat_scheduler_render_block(synth_looper_next_block_frame(), AMY_BLOCK_SIZE, AMY_SAMPLE_RATE);
+    synth_beat_render_block(synth_looper_next_block_frame(), AMY_BLOCK_SIZE, AMY_SAMPLE_RATE);
 }
 
 static int16_t *render_audio_block(void)

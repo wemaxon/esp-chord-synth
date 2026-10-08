@@ -15,7 +15,8 @@
 #include "pocket_oled.h"
 #include "synth/amy_engine.h"
 #include "synth/audio_meter.h"
-#include "synth/drums.h"
+#include "domain/drums.h"
+#include "synth/drum_kits.h"
 #include "synth/level_calibration.h"
 #include "domain/sound.h"
 
@@ -124,7 +125,7 @@ static void start_fixture_at_block_boundary(void *context)
     if (trigger->kind == CALIBRATION_TRIGGER_MELODIC) {
         trigger->start_result = synth_amy_chord_on(0, &trigger->chord);
     } else {
-        trigger->start_result = synth_drums_hit(trigger->kit, trigger->voice, 100U);
+        trigger->start_result = synth_drum_kit_play(trigger->kit, trigger->voice, 100U, 0);
     }
 }
 
