@@ -1,12 +1,19 @@
 set(srcs
     "main.c"
+    "app/app.c"
+    "app/diag.c"
+    "app/menus.c"
+    "app/mic.c"
+    "app/play.c"
+    "app/playback.c"
+    "app/sound_fx.c"
+    "app/ui.c"
     "board/board.c"
     "board/control_bus.c"
     "board/controls.c"
     "board/display.c"
     "board/encoder.c"
     "board/joystick_cal.c"
-    "diagnostics/diagnostic_ui.c"
     "domain/beat.c"
     "domain/chord_pad.c"
     "domain/chords.c"
@@ -41,16 +48,11 @@ set(srcs
     "engine/patches.c"
     "engine/perf.c"
     "engine/programs.c"
-    "engine/voices.c"
-    "hmi/play_ui.c"
-    "synth/app.c"
-    "synth/app/mic.c"
-    "synth/app/playback.c"
-    "synth/app/ui_model.c")
+    "engine/voices.c")
 
 # Diagnostic firmware only (sdkconfig.level-cal).
 if(CONFIG_SYNTH_LEVEL_CALIBRATION)
-    list(APPEND srcs "diagnostics/level_calibration.c" "engine/meter.c")
+    list(APPEND srcs "app/level_cal.c" "engine/meter.c")
 endif()
 
 # Hardware-in-the-loop commands (components/hil_console), test builds only.

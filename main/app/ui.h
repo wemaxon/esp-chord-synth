@@ -1,23 +1,25 @@
-#ifndef HMI_PLAY_UI_H
-#define HMI_PLAY_UI_H
+#ifndef APP_UI_H
+#define APP_UI_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "esp_err.h"
-#include "pocket_oled.h"
 #include "board/controls.h"
 #include "domain/chords.h"
 #include "domain/drums.h"
+#include "domain/play.h"
+#include "domain/settings.h"
+#include "domain/sound.h"
 #include "engine/looper.h"
 #include "engine/mic.h"
-#include "domain/play.h"
-#include "domain/sound.h"
-#include "domain/settings.h"
+#include "esp_err.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* The OLED user interface: a model of what to show, built from the app
+ * state, drawn by its own task. */
 
 typedef enum {
     PLAY_UI_SCREEN_HOME = 0,
@@ -74,10 +76,12 @@ typedef struct {
     char status[22];
 } play_ui_model_t;
 
-esp_err_t play_ui_start(pocket_oled_t *display);
+/* Draws on the board's OLED from its own task. */
+esp_err_t play_ui_start(void);
 void play_ui_model_init(play_ui_model_t *model);
 void play_ui_update(const play_ui_model_t *model);
 void play_ui_show_status(const char *status);
+
 
 #ifdef __cplusplus
 }

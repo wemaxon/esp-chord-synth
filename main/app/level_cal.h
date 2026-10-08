@@ -1,5 +1,5 @@
-#ifndef DIAGNOSTICS_LEVEL_CALIBRATION_H
-#define DIAGNOSTICS_LEVEL_CALIBRATION_H
+#ifndef APP_LEVEL_CAL_H
+#define APP_LEVEL_CAL_H
 
 #include "esp_err.h"
 

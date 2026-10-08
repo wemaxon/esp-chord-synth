@@ -1,5 +1,5 @@
 #include "test_check.h"
-#include "synth/app/mic.h"
+#include "app/mic.h"
 
 static synth_mic_sample_snapshot_t current;
 static esp_err_t analyze_result, install_result;

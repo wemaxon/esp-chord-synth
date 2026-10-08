@@ -1,7 +1,7 @@
-#ifndef SYNTH_APP_PLAYBACK_H
-#define SYNTH_APP_PLAYBACK_H
+#ifndef APP_PLAYBACK_H
+#define APP_PLAYBACK_H
 
-#include "synth/app/state.h"
+#include "app/internal.h"
 
 /* Application-task scheduling; no additional state or task ownership. */
 void synth_app_playback_stop_strum(synth_app_state_t *app);

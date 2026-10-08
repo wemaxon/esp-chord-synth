@@ -6,9 +6,9 @@
 #include "domain/play.h"
 #include "domain/tempo.h"
 
-#include "synth/app/state.h"
+#include "app/internal.h"
 #include "engine/engine.h"
-#include "synth/app/playback.h"
+#include "app/playback.h"
 
 static TickType_t clock_tick;
 static unsigned on_count, off_count, voice_count;

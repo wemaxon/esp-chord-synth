@@ -1,12 +1,12 @@
-#ifndef SYNTH_APP_H
-#define SYNTH_APP_H
+#ifndef APP_APP_H
+#define APP_APP_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "esp_err.h"
 #include "domain/input.h"
-#include "hmi/play_ui.h"
+#include "app/ui.h"
 #include "domain/beat.h"
 #include "domain/chords.h"
 #include "domain/play.h"

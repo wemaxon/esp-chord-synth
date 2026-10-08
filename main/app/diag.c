@@ -1,4 +1,4 @@
-#include "diagnostics/diagnostic_ui.h"
+#include "app/diag.h"
 
 #include <inttypes.h>
 #include <stdbool.h>

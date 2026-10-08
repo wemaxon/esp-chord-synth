@@ -1,19 +1,21 @@
-#include "hmi/play_ui.h"
+#include "app/ui.h"
 
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "esp_check.h"
-#include "esp_log.h"
+#include "app/internal.h"
 #include "board/board.h"
 #include "board/display.h"
+#include "domain/chord_pad.h"
+#include "domain/settings.h"
+#include "engine/looper.h"
+#include "esp_check.h"
+#include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "pocket_oled.h"
-#include "domain/chord_pad.h"
-#include "domain/settings.h"
 
 static const char *TAG = "PLAY_UI";
 
@@ -98,7 +100,6 @@ void play_ui_show_status(const char *status)
         xSemaphoreGive(s_lock);
     }
 }
-
 
 static void draw_header(pocket_oled_t *display, const char *title)
 {
@@ -519,7 +520,7 @@ static void play_ui_task(void *arg)
     }
 }
 
-esp_err_t play_ui_start(pocket_oled_t *display)
+esp_err_t play_ui_start(void)
 {
     if (s_task != NULL) {
         return ESP_OK;
@@ -530,7 +531,7 @@ esp_err_t play_ui_start(pocket_oled_t *display)
         return ESP_ERR_NO_MEM;
     }
 
-    s_display = display;
+    s_display = board_display();
     play_ui_model_init(&s_model);
     s_dirty = true;
 
@@ -552,4 +553,70 @@ esp_err_t play_ui_start(pocket_oled_t *display)
 
     ESP_LOGI(TAG, "play UI started");
     return ESP_OK;
+}
+
+static bool any_chord_locked(const synth_chord_pad_t *chords)
+{
+    for (uint8_t slot = 0; slot < SYNTH_CHORD_BUTTON_COUNT; ++slot) {
+        if (chords->locked_modifier[slot] != SYNTH_CHORD_MOD_NONE) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void synth_app_ui_render(play_ui_screen_t screen)
+{
+    const synth_app_state_t *state = &g_app;
+
+    play_ui_model_t model = {0};
+    play_ui_model_init(&model);
+    model.screen = screen;
+    model.key = state->key;
+    model.scale = state->scale;
+    model.global_octave_shift = state->global_octave_shift;
+    memcpy(model.button_octave_shift,
+           state->button_octave_shift,
+           sizeof(model.button_octave_shift));
+    model.modifier = state->modifier;
+    model.joystick_mode = state->joystick_mode;
+    model.bass_mode = state->bass_mode;
+    model.voice_leading_enabled = state->voice_leading_enabled;
+    model.chord_lock_enabled = any_chord_locked(&state->chords);
+    model.sound = synth_sound_selection_current(&state->sound);
+    model.mode = state->mode;
+    model.bpm = synth_tempo_bpm(&state->tempo);
+    model.mode_bpm_submenu = state->mode_bpm_submenu;
+    model.strum_speed = state->play.strum_speed;
+    model.arp_pattern = state->play.arp_pattern;
+    model.arp_rate = state->play.arp_rate;
+    model.arp_chord_mode = state->play.arp_chord_mode;
+    model.repeat_rate = state->play.repeat_rate;
+    model.drum_kit = state->drums.loop.kit;
+    model.drum_loop_style = state->drums.loop.style;
+    model.drum_loop_variation = state->drums.loop.variation;
+    model.drum_loop_running = synth_drum_modes_loop_active(&state->drums);
+    strlcpy(model.drum_auto_rate,
+            synth_drum_modes_auto_rate_name(&state->drums),
+            sizeof(model.drum_auto_rate));
+    model.held_mask = state->chords.held_mask;
+    model.focus_slot = state->chords.focus_slot;
+    model.effect_index = state->fx.effect_index;
+    memcpy(model.effects, state->fx.enabled, sizeof(model.effects));
+    model.lfo_level = state->fx.lfo_level;
+    model.delay_level = state->fx.delay_level;
+    model.tremolo_level = state->fx.tremolo_level;
+    model.voice_level = state->fx.voice_level;
+    model.adsr_preset = state->fx.adsr_preset;
+    model.attack_ms = state->fx.attack_ms;
+    model.release_ms = state->fx.release_ms;
+    model.glide_level = state->fx.glide_level;
+    model.volume_percent = state->wheel.volume_percent;
+    model.mic_gain_percent = state->mic_gain_percent;
+    model.mic_sample = state->mic_sample;
+    model.joystick_direction = state->joystick_direction;
+    synth_looper_get_snapshot(&model.looper);
+    strlcpy(model.chord_name, state->chord_name, sizeof(model.chord_name));
+    strlcpy(model.status, state->status, sizeof(model.status));
+    play_ui_update(&model);
 }

@@ -72,9 +72,9 @@ native_test(playback
     main/domain/chord_pad.c
     main/domain/play.c
     main/domain/tempo.c
-    main/synth/app/playback.c)
+    main/app/playback.c)
 native_test(mic_finalize
-    main/synth/app/mic.c)
+    main/app/mic.c)
 native_test(amy_prng)
 native_test(audio_meter
     main/engine/meter.c

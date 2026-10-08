@@ -1,4 +1,4 @@
-#include "synth/app/playback.h"
+#include "app/playback.h"
 
 #include <string.h>
 #include <stdio.h>

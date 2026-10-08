@@ -3,14 +3,14 @@
 
 #include "board/board.h"
 #include "board/controls.h"
-#include "diagnostics/diagnostic_ui.h"
+#include "app/diag.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
 #include "sdkconfig.h"
-#include "synth/app.h"
+#include "app/app.h"
 #if CONFIG_SYNTH_LEVEL_CALIBRATION
-#include "diagnostics/level_calibration.h"
+#include "app/level_cal.h"
 #endif
 #if CONFIG_HIL_CONSOLE
 #include "hil/hil_app.h"

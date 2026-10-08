@@ -1,5 +1,5 @@
-#ifndef SYNTH_APP_MIC_H
-#define SYNTH_APP_MIC_H
+#ifndef APP_MIC_H
+#define APP_MIC_H
 
 #include "engine/mic.h"
 

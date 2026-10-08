@@ -1,25 +1,31 @@
-#ifndef SYNTH_APP_STATE_H
-#define SYNTH_APP_STATE_H
+#ifndef APP_INTERNAL_H
+#define APP_INTERNAL_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "board/controls.h"
 #include "domain/chord_pad.h"
+#include "domain/chords.h"
 #include "domain/drum_modes.h"
-#include "domain/settings.h"
 #include "domain/menu.h"
 #include "domain/mixer.h"
-#include "domain/settings.h"
 #include "domain/play.h"
+#include "domain/settings.h"
 #include "domain/sound.h"
 #include "domain/tempo.h"
 #include "domain/wheel.h"
-#include "domain/chords.h"
-#include "domain/play.h"
+#include "engine/engine.h"
 #include "engine/mic.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "app/ui.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Shared by the application modules only (app/). */
 
 /*
  * Private aggregate owned by the application task.  Keeping this definition
@@ -70,5 +76,57 @@ typedef struct {
     TaskHandle_t task;
 } synth_app_state_t;
 
+extern synth_app_state_t g_app;
+
+
+/* ui.c */
+void synth_app_ui_render(play_ui_screen_t screen);
+
+/* app.c */
+uint32_t app_now_ms(void);
+uint16_t app_current_bpm(void);
+void app_set_status(const char *status);
+void app_update_ui(void);
+synth_audio_clock_t app_audio_clock(void);
+void app_publish_beat_grid(void);
+
+/* play.c */
+esp_err_t app_apply_mic_gain(uint8_t percent);
+void app_warn_unimplemented_mode(synth_play_mode_t mode);
+void app_play_degree(uint8_t degree);
+void app_refresh_held_chords(void);
+void app_apply_mixer_result(const synth_mixer_result_t *result);
+void app_play_drum_hits(uint8_t hits);
+void app_apply_drum_result(const synth_drum_result_t *result);
+void app_release_degree(uint8_t degree);
+void app_apply_sound_button_combo(uint8_t degree);
+void app_apply_mode_button_combo(uint8_t degree);
+void app_handle_chord_event(const control_event_t *event);
+void app_update_mic_sample(void);
+
+/* sound_fx.c */
+void app_apply_current_envelope(void);
+void app_apply_current_envelope_if_modified(void);
+void app_apply_current_glide(void);
+void app_update_lfo(void);
+void app_update_tremolo(void);
+void app_apply_sound_immediately(synth_sound_t sound);
+void app_apply_pending_sound_now(void);
+void app_update_pending_sound(void);
+void app_step_sound(int8_t steps);
+void app_step_effect(int8_t steps);
+void app_apply_delay_level(void);
+void app_toggle_current_effect(void);
+
+/* menus.c */
+void app_update_wheel(void);
+void app_step_mode(int8_t steps);
+void app_update_looper_periodic_ui(void);
+void app_update_joystick(void);
+void app_handle_menu_event(const control_event_t *event);
+
+#ifdef __cplusplus
+}
 #endif
 
+#endif

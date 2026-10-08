@@ -3,7 +3,7 @@
 #include "esp_heap_caps.h"
 #include "hil_console.h"
 #include "board/controls.h"
-#include "synth/app.h"
+#include "app/app.h"
 #include "domain/drums.h"
 #include "engine/looper.h"
 

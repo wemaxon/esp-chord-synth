@@ -1,4 +1,4 @@
-#include "synth/app/mic.h"
+#include "app/mic.h"
 
 #include "engine/engine.h"
 

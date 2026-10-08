@@ -1,5 +1,5 @@
-#ifndef DIAGNOSTICS_DIAGNOSTIC_UI_H
-#define DIAGNOSTICS_DIAGNOSTIC_UI_H
+#ifndef APP_DIAG_H
+#define APP_DIAG_H
 
 #ifdef __cplusplus
 extern "C" {
