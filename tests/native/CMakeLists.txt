@@ -63,7 +63,7 @@ native_test(menu
     main/domain/menu.c
     main/domain/sound.c)
 native_test(pitch_detector
-    main/synth/pitch_detector.c)
+    main/domain/pitch.c)
 native_test(transport_regression
     main/domain/timing.c
     main/domain/menu.c)
@@ -98,7 +98,7 @@ native_test(joystick_cal
 native_test(pcf8575
     components/pcf8575/pcf8575.c)
 native_test(mic_sample_dsp
-    main/synth/mic_sample_dsp.c)
+    main/domain/mic_dsp.c)
 native_test(looper_queue
     main/domain/looper_queue.c)
 native_test(looper_take

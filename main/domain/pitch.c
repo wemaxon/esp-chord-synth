@@ -1,4 +1,4 @@
-#include "synth/pitch_detector.h"
+#include "domain/pitch.h"
 
 #include <math.h>
 #include <stddef.h>

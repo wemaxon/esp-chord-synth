@@ -25,7 +25,7 @@
 #include "synth/amy_voice_map.h"
 #include "synth/looper.h"
 #include "synth/mic_sample.h"
-#include "synth/level_calibration.h"
+#include "domain/level_gain.h"
 
 
 #define SYNTH_DELAY_MAX_SAMPLES 32768U
@@ -377,7 +377,7 @@ static float raw_amp_for_voice(uint8_t voice, const amy_sound_runtime_t *runtime
         return 0.0f;
     }
     return RAW_NOTE_AMP * runtime->raw.amp * amy_voice_map_role_amp(voice) * amp_scale *
-           synth_level_calibration_sound_gain(s_sound);
+           synth_level_gain_sound(s_sound);
 }
 
 static void amy_note_on_raw_osc(uint8_t voice,
@@ -809,7 +809,7 @@ static void configure_patch_synth_with_gain(const amy_sound_runtime_t *runtime, 
 
 static void configure_patch_synth(const amy_sound_runtime_t *runtime)
 {
-    configure_patch_synth_with_gain(runtime, synth_level_calibration_sound_gain(s_sound));
+    configure_patch_synth_with_gain(runtime, synth_level_gain_sound(s_sound));
 }
 
 static void replay_active_patch_voices(const amy_sound_runtime_t *runtime)

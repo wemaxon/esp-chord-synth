@@ -13,13 +13,16 @@ set(srcs
     "domain/drum_modes.c"
     "domain/drums.c"
     "domain/input.c"
+    "domain/level_gain.c"
     "domain/looper.c"
     "domain/looper_queue.c"
     "domain/looper_take.c"
     "domain/looper_track.c"
     "domain/menu.c"
     "domain/metronome.c"
+    "domain/mic_dsp.c"
     "domain/mixer.c"
+    "domain/pitch.c"
     "domain/play.c"
     "domain/settings.c"
     "domain/sound.c"
@@ -40,11 +43,8 @@ set(srcs
     "synth/app/ui_model.c"
     "synth/beat_player.c"
     "synth/drum_kits.c"
-    "synth/level_calibration.c"
     "synth/looper.c"
-    "synth/mic_sample.c"
-    "synth/mic_sample_dsp.c"
-    "synth/pitch_detector.c")
+    "synth/mic_sample.c")
 
 # Diagnostic firmware only (sdkconfig.level-cal).
 if(CONFIG_SYNTH_LEVEL_CALIBRATION)

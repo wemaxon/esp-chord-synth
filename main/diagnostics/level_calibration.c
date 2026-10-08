@@ -17,7 +17,7 @@
 #include "synth/audio_meter.h"
 #include "domain/drums.h"
 #include "synth/drum_kits.h"
-#include "synth/level_calibration.h"
+#include "domain/level_gain.h"
 #include "domain/sound.h"
 
 static const char *TAG = "LEVEL_CAL";
@@ -270,7 +270,7 @@ static esp_err_t measure_melodic(calibration_run_t *run,
                       note_count == 1U ? notes[0] : -1,
                       -1,
                       -1,
-                      synth_level_calibration_sound_gain(sound),
+                      synth_level_gain_sound(sound),
                       &result);
     ++run->completed;
     return ESP_OK;
@@ -316,7 +316,7 @@ static esp_err_t measure_drum(calibration_run_t *run,
                       -1,
                       kit,
                       voice,
-                      synth_level_calibration_drum_gain(kit, voice),
+                      synth_level_gain_drum(kit, voice),
                       &result);
     ++run->completed;
     return ESP_OK;
@@ -396,7 +396,7 @@ esp_err_t diagnostics_level_calibration_run(void)
     ESP_LOGI(TAG,
              "starting exclusive calibration fixtures=%lu revision=%s",
              (unsigned long)run.total,
-             synth_level_calibration_revision());
+             synth_level_gain_revision());
     printf("{\"schema\":\"esp-chord-synth.level.v1\",\"type\":\"run_begin\","
            "\"sample_rate_hz\":%u,\"channels\":%u,\"repeats\":%u,"
            "\"master_volume\":1.0,"
@@ -404,7 +404,7 @@ esp_err_t diagnostics_level_calibration_run(void)
            AMY_SAMPLE_RATE,
            AMY_NCHANS,
            REPEAT_COUNT,
-           synth_level_calibration_revision());
+           synth_level_gain_revision());
     fflush(stdout);
 
     esp_err_t result = synth_amy_init(board_i2s_tx(), board_i2s_rx());

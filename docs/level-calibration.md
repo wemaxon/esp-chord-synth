@@ -86,7 +86,7 @@ Do not generate gains unless the report ends with a successful `run_end` whose
 
 ```powershell
 python tools/generate_level_calibration.py level-report.jsonl `
-  --output main/synth/level_calibration.generated.h `
+  --output main/domain/level_gain.generated.h `
   --summary level-calibration-summary.json
 ```
 

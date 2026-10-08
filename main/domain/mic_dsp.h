@@ -1,5 +1,5 @@
-#ifndef SYNTH_MIC_SAMPLE_DSP_H
-#define SYNTH_MIC_SAMPLE_DSP_H
+#ifndef DOMAIN_MIC_DSP_H
+#define DOMAIN_MIC_DSP_H
 
 #include <stdint.h>
 

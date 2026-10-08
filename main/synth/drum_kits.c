@@ -1,7 +1,7 @@
 #include "synth/drum_kits.h"
 
 #include "synth/amy_engine.h"
-#include "synth/level_calibration.h"
+#include "domain/level_gain.h"
 
 typedef struct {
     uint8_t preset;
@@ -135,6 +135,6 @@ esp_err_t synth_drum_kit_play(synth_drum_kit_t kit,
     return synth_amy_drum_hit_at(sample->preset,
                                  sample->midi_note,
                                  (uint8_t)scaled,
-                                 synth_level_calibration_drum_gain(kit, voice),
+                                 synth_level_gain_drum(kit, voice),
                                  sample_offset);
 }

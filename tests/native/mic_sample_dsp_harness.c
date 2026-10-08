@@ -1,7 +1,7 @@
 #include "test_check.h"
 #include <stdint.h>
 
-#include "synth/mic_sample_dsp.h"
+#include "domain/mic_dsp.h"
 
 int32_t host_vector_mic_right_slot(void)
 {

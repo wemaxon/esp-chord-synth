@@ -1,4 +1,4 @@
-#include "synth/mic_sample_dsp.h"
+#include "domain/mic_dsp.h"
 
 #include <math.h>
 #include <stddef.h>

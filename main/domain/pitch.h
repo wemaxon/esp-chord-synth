@@ -1,5 +1,5 @@
-#ifndef SYNTH_PITCH_DETECTOR_H
-#define SYNTH_PITCH_DETECTOR_H
+#ifndef DOMAIN_PITCH_H
+#define DOMAIN_PITCH_H
 
 #include <stdbool.h>
 #include <stdint.h>

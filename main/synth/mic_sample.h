@@ -5,8 +5,8 @@
 #include <stdint.h>
 
 #include "esp_err.h"
-#include "synth/mic_sample_dsp.h"
-#include "synth/pitch_detector.h"
+#include "domain/mic_dsp.h"
+#include "domain/pitch.h"
 
 typedef enum {
     SYNTH_MIC_SAMPLE_EMPTY = 0,

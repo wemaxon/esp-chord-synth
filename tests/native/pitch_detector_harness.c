@@ -1,7 +1,7 @@
 #include "test_check.h"
 #include <stdint.h>
 
-#include "synth/pitch_detector.h"
+#include "domain/pitch.h"
 
 int32_t host_vector_pitch_square_500hz(void)
 {
