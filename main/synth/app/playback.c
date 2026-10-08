@@ -4,18 +4,24 @@
 #include <stdio.h>
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_random.h"
 #include "synth/amy_engine.h"
 #include "domain/chord_pad.h"
-#include "synth/app/rhythm.h"
+#include "domain/play.h"
 
 static const char *TAG = "SYNTH_APP";
 
+static uint32_t now_ms(void)
+{
+    return pdTICKS_TO_MS(xTaskGetTickCount());
+}
+
 void synth_app_playback_stop_strum(synth_app_state_t *app)
 {
-    if (app->play.strum_slot != SYNTH_APP_PLAY_NO_SLOT) {
+    if (app->play.strum_slot != SYNTH_PLAY_NO_SLOT) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.strum_slot));
     }
-    synth_app_play_stop_strum(&app->play);
+    synth_play_stop_strum(&app->play);
 }
 
 void synth_app_playback_start_strum(synth_app_state_t *app, uint8_t slot, const synth_chord_t *chord)
@@ -25,7 +31,7 @@ void synth_app_playback_start_strum(synth_app_state_t *app, uint8_t slot, const 
     }
 
     ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-    synth_app_play_start_strum(&app->play, slot, chord, xTaskGetTickCount());
+    synth_play_start_strum(&app->play, slot, chord, now_ms());
     snprintf(app->status, sizeof(app->status), "%s", "STRUM");
 }
 
@@ -39,8 +45,8 @@ void synth_app_playback_update_strum(synth_app_state_t *app)
         return;
     }
 
-    TickType_t now = xTaskGetTickCount();
-    if ((int32_t)(now - app->play.strum_next_tick) < 0) {
+    uint32_t now = now_ms();
+    if ((int32_t)(now - app->play.strum_next_ms) < 0) {
         return;
     }
 
@@ -58,7 +64,7 @@ void synth_app_playback_update_strum(synth_app_state_t *app)
     }
 
     ++app->play.strum_voice_index;
-    app->play.strum_next_tick = now + pdMS_TO_TICKS(synth_strum_speed_delay_ms(app->play.strum_speed));
+    app->play.strum_next_ms = now + synth_strum_speed_delay_ms(app->play.strum_speed);
 }
 
 static uint8_t active_arp_slot(const synth_app_state_t *app)
@@ -68,10 +74,10 @@ static uint8_t active_arp_slot(const synth_app_state_t *app)
 
 void synth_app_playback_stop_arp(synth_app_state_t *app)
 {
-    if (app->play.arp_last_slot != SYNTH_APP_PLAY_NO_SLOT) {
+    if (app->play.arp_last_slot != SYNTH_PLAY_NO_SLOT) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.arp_last_slot));
     }
-    synth_app_play_stop_arp(&app->play);
+    synth_play_stop_arp(&app->play);
 }
 
 void synth_app_playback_update_arp(synth_app_state_t *app)
@@ -81,13 +87,13 @@ void synth_app_playback_update_arp(synth_app_state_t *app)
     }
 
     uint8_t slot = active_arp_slot(app);
-    if (slot == SYNTH_APP_PLAY_NO_SLOT) {
+    if (slot == SYNTH_PLAY_NO_SLOT) {
         synth_app_playback_stop_arp(app);
         return;
     }
 
-    TickType_t now = xTaskGetTickCount();
-    if ((int32_t)(now - app->play.arp_next_tick) < 0) {
+    uint32_t now = now_ms();
+    if ((int32_t)(now - app->play.arp_next_ms) < 0) {
         return;
     }
 
@@ -96,21 +102,21 @@ void synth_app_playback_update_arp(synth_app_state_t *app)
         return;
     }
 
-    if (app->play.arp_last_slot != SYNTH_APP_PLAY_NO_SLOT && app->play.arp_last_slot != slot) {
+    if (app->play.arp_last_slot != SYNTH_PLAY_NO_SLOT && app->play.arp_last_slot != slot) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.arp_last_slot));
     }
 
     synth_chord_t step = {0};
-    synth_app_build_arp_step_chord(app->play.arp_pattern, app->play.arp_step_index, source, &step);
+    synth_arp_step_chord(app->play.arp_pattern, app->play.arp_step_index, esp_random(), source, &step);
 
     synth_chord_t output = step;
     if (app->play.arp_chord_mode == SYNTH_ARP_CHORD_MODE_CHORD_ARP) {
         output = *source;
-        synth_app_append_step_notes(&output, &step);
+        synth_chord_append_notes(&output, &step);
     } else if (app->play.arp_chord_mode == SYNTH_ARP_CHORD_MODE_RHYTHM_ARP) {
         output = (app->play.arp_step_index & 1U) == 0 ? *source : step;
         if ((app->play.arp_step_index & 1U) == 0) {
-            synth_app_append_step_notes(&output, &step);
+            synth_chord_append_notes(&output, &step);
         }
     }
 
@@ -134,19 +140,17 @@ void synth_app_playback_update_arp(synth_app_state_t *app)
              note_name);
 
     app->play.arp_last_slot = slot;
-    app->play.arp_next_tick =
-        now + pdMS_TO_TICKS(synth_app_rhythm_interval_ms(app->play.arp_rate,
-                                                         synth_tempo_bpm(&app->tempo),
-                                                         app->play.arp_step_index));
+    app->play.arp_next_ms =
+        now + synth_rhythm_interval_ms(app->play.arp_rate, synth_tempo_bpm(&app->tempo), app->play.arp_step_index);
     ++app->play.arp_step_index;
 }
 
 void synth_app_playback_stop_repeat(synth_app_state_t *app)
 {
-    if (app->play.repeat_active && app->play.repeat_slot != SYNTH_APP_PLAY_NO_SLOT) {
+    if (app->play.repeat_active && app->play.repeat_slot != SYNTH_PLAY_NO_SLOT) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.repeat_slot));
     }
-    synth_app_play_stop_repeat(&app->play);
+    synth_play_stop_repeat(&app->play);
 }
 
 void synth_app_playback_update_repeat(synth_app_state_t *app)
@@ -156,26 +160,26 @@ void synth_app_playback_update_repeat(synth_app_state_t *app)
     }
 
     uint8_t slot = synth_chord_pad_active_valid_slot(&app->chords, app->chords.held_chord_valid);
-    if (slot == SYNTH_APP_PLAY_NO_SLOT) {
+    if (slot == SYNTH_PLAY_NO_SLOT) {
         synth_app_playback_stop_repeat(app);
         return;
     }
 
-    TickType_t now = xTaskGetTickCount();
-    if ((int32_t)(now - app->play.repeat_next_tick) < 0) {
+    uint32_t now = now_ms();
+    if ((int32_t)(now - app->play.repeat_next_ms) < 0) {
         return;
     }
 
-    uint32_t interval_ms = synth_app_rhythm_interval_ms(app->play.repeat_rate, synth_tempo_bpm(&app->tempo), 0);
-    TickType_t gate_ticks = pdMS_TO_TICKS(interval_ms / 2U);
-    if (gate_ticks < pdMS_TO_TICKS(20)) {
-        gate_ticks = pdMS_TO_TICKS(20);
+    uint32_t interval_ms = synth_rhythm_interval_ms(app->play.repeat_rate, synth_tempo_bpm(&app->tempo), 0);
+    uint32_t gate_ms = interval_ms / 2U;
+    if (gate_ms < 20U) {
+        gate_ms = 20U;
     }
 
     if (app->play.repeat_gate_open) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.repeat_slot));
         app->play.repeat_gate_open = false;
-        app->play.repeat_next_tick = now + gate_ticks;
+        app->play.repeat_next_ms = now + gate_ms;
         return;
     }
 
@@ -188,5 +192,5 @@ void synth_app_playback_update_repeat(synth_app_state_t *app)
     synth_chord_pad_remember_voice_anchor(&app->chords, &app->chords.held_chords[slot]);
     app->play.repeat_active = true;
     app->play.repeat_gate_open = true;
-    app->play.repeat_next_tick = now + gate_ticks;
+    app->play.repeat_next_ms = now + gate_ms;
 }

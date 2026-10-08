@@ -3,13 +3,11 @@
 #include <string.h>
 #include "freertos/task.h"
 #include "domain/chord_pad.h"
-#include "synth/app/play_state.h"
-#include "synth/app/rhythm.h"
+#include "domain/play.h"
 #include "domain/tempo.h"
 
 #include "synth/app/state.h"
 #include "synth/amy_engine.h"
-#include "synth/play_mode.h"
 #include "synth/app/playback.h"
 
 static TickType_t clock_tick;
@@ -35,7 +33,7 @@ static synth_app_state_t initial(synth_play_mode_t mode)
     engine_result = ESP_OK;
     clock_tick = 100;
     synth_app_state_t app = {
-        .mode = mode, .play = SYNTH_APP_PLAY_STATE_INITIALIZER,
+        .mode = mode, .play = SYNTH_PLAY_STATE_INITIALIZER,
         .tempo = SYNTH_TEMPO_INITIALIZER,
         .chords = {.held_mask = 1, .held_chord_valid = {true},
                    .held_chords = {{.note_count = 3, .notes = {60, 64, 67}}}},
@@ -66,15 +64,15 @@ int32_t host_vector_playback_repeat_wrap(void)
 {
     synth_app_state_t app = initial(SYNTH_PLAY_MODE_REPEAT);
     clock_tick = UINT32_MAX - 49;
-    app.play.repeat_next_tick = clock_tick;
+    app.play.repeat_next_ms = clock_tick;
     synth_app_playback_update_repeat(&app);
-    if (on_count != 1 || app.play.repeat_next_tick != 75) return 0;
+    if (on_count != 1 || app.play.repeat_next_ms != 75) return 0;
     clock_tick = 74;
     synth_app_playback_update_repeat(&app);
     if (off_count) return 0;
     clock_tick = 75;
     synth_app_playback_update_repeat(&app);
-    return off_count == 1 && !app.play.repeat_gate_open && app.play.repeat_next_tick == 200;
+    return off_count == 1 && !app.play.repeat_gate_open && app.play.repeat_next_ms == 200;
 }
 int32_t host_vector_playback_arp_delayed_poll(void)
 {
@@ -84,13 +82,13 @@ int32_t host_vector_playback_arp_delayed_poll(void)
     app.play.arp_chords[0].notes[0] = 60;
     app.play.arp_chords[0].notes[1] = 64;
     app.play.arp_chords[0].notes[2] = 67;
-    app.play.arp_next_tick = 100;
+    app.play.arp_next_ms = 100;
     synth_app_playback_update_arp(&app);
     if (on_count != 1 || last_chord.notes[0] != 60 || app.play.arp_step_index != 1) return 0;
     clock_tick = 1000;
     synth_app_playback_update_arp(&app);
     return on_count == 2 && last_chord.notes[0] == 60 &&
-           app.play.arp_step_index == 2 && app.play.arp_next_tick == 1250;
+           app.play.arp_step_index == 2 && app.play.arp_next_ms == 1250;
 }
 
 int main(void)

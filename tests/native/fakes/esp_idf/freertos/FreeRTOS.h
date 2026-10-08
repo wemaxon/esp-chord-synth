@@ -6,6 +6,7 @@
 typedef uint32_t TickType_t;
 
 #define pdMS_TO_TICKS(ms) ((TickType_t)(ms))
+#define pdTICKS_TO_MS(ticks) ((uint32_t)(ticks))
 #define configTICK_RATE_HZ 1000U
 #define portTICK_PERIOD_MS 1U
 

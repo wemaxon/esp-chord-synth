@@ -10,15 +10,15 @@
 #include "domain/chord_pad.h"
 #include "synth/app/drum_modes.h"
 #include "domain/settings.h"
-#include "synth/app/looper.h"
+#include "domain/menu.h"
 #include "synth/app/mixer.h"
 #include "domain/settings.h"
-#include "synth/app/play_state.h"
+#include "domain/play.h"
 #include "domain/sound.h"
 #include "domain/tempo.h"
 #include "domain/wheel.h"
 #include "domain/chords.h"
-#include "synth/play_mode.h"
+#include "domain/play.h"
 #include "synth/mic_sample.h"
 
 /*
@@ -46,13 +46,13 @@ typedef struct {
     uint8_t mic_gain_percent;
     float mic_digital_gain;
     bool mic_record_button_down;
-    TickType_t mic_last_ui_tick;
+    uint32_t mic_last_ui_ms;
     synth_mic_sample_snapshot_t mic_sample;
     control_joystick_direction_t last_menu_direction;
     control_joystick_direction_t last_play_direction;
     control_joystick_direction_t joystick_direction;
     uint8_t slash_bass_slot;
-    synth_app_looper_t looper;
+    synth_looper_nav_t looper;
     synth_app_mixer_t mixer;
     synth_app_drum_modes_t drums;
     /* Beat grid last sent to the looper (it aligns new recordings to it). */
@@ -62,7 +62,7 @@ typedef struct {
     /* Beat last published to the audio-side scheduler. */
     synth_beat_config_t beat_published;
     bool mode_bpm_submenu;
-    synth_app_play_state_t play;
+    synth_play_state_t play;
     bool drone_active;
     uint8_t drone_slot;
     char chord_name[16];

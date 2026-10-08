@@ -4,11 +4,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "freertos/FreeRTOS.h"
 #include "board/controls.h"
 #include "synth/app/drum_transport.h"
 #include "synth/drums.h"
-#include "synth/play_mode.h"
+#include "domain/play.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,7 +39,7 @@ typedef struct {
     uint8_t auto_mask;
     synth_rhythm_rate_t auto_rate[SYNTH_DRUM_VOICE_COUNT];
     uint32_t auto_step_index[SYNTH_DRUM_VOICE_COUNT];
-    TickType_t auto_next_tick[SYNTH_DRUM_VOICE_COUNT];
+    uint32_t auto_next_ms[SYNTH_DRUM_VOICE_COUNT];
 } synth_app_drum_modes_t;
 
 bool synth_app_drums_mode_uses_buttons(synth_play_mode_t mode);
@@ -51,7 +50,7 @@ synth_app_drum_result_t synth_app_drums_button_press(synth_app_drum_modes_t *dru
                                                      uint8_t button,
                                                      control_joystick_direction_t direction,
                                                      uint16_t bpm,
-                                                     TickType_t now,
+                                                     uint32_t now_ms,
                                                      const synth_app_audio_clock_t *clock);
 synth_app_drum_result_t synth_app_drums_button_release(synth_app_drum_modes_t *drums,
                                                        synth_play_mode_t mode,
@@ -60,10 +59,10 @@ synth_app_drum_result_t synth_app_drums_joystick(synth_app_drum_modes_t *drums,
                                                  synth_play_mode_t mode,
                                                  uint8_t held_mask,
                                                  control_joystick_direction_t direction,
-                                                 TickType_t now);
+                                                 uint32_t now_ms);
 bool synth_app_drums_update(synth_app_drum_modes_t *drums,
                             uint16_t bpm,
-                            TickType_t now,
+                            uint32_t now_ms,
                             const synth_app_audio_clock_t *clock);
 void synth_app_drums_stop_auto(synth_app_drum_modes_t *drums);
 void synth_app_drums_stop_loop(synth_app_drum_modes_t *drums);

@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 #include "esp_log.h"
-#include "synth/app/rhythm.h"
+#include "domain/play.h"
 
 #define DRUM_BIT(voice) ((uint8_t)(1U << (uint8_t)(voice)))
 
@@ -84,7 +84,7 @@ synth_app_drum_result_t synth_app_drums_button_press(synth_app_drum_modes_t *dru
                                                      uint8_t button,
                                                      control_joystick_direction_t direction,
                                                      uint16_t bpm,
-                                                     TickType_t now,
+                                                     uint32_t now_ms,
                                                      const synth_app_audio_clock_t *clock)
 {
     if (drums == NULL || clock == NULL || !synth_app_drums_mode_uses_buttons(mode)) {
@@ -129,12 +129,12 @@ synth_app_drum_result_t synth_app_drums_button_press(synth_app_drum_modes_t *dru
         drums->auto_mask |= DRUM_BIT(voice);
         drums->auto_rate[voice] = rate;
         drums->auto_step_index[voice] = 0;
-        drums->auto_next_tick[voice] = synth_app_rhythm_advance_deadline(
-            now,
+        drums->auto_next_ms[voice] = synth_rhythm_advance_deadline(
+            now_ms,
             rate,
             bpm,
             &drums->auto_step_index[voice],
-            now);
+            now_ms);
     }
 
     return (synth_app_drum_result_t){
@@ -167,7 +167,7 @@ synth_app_drum_result_t synth_app_drums_joystick(synth_app_drum_modes_t *drums,
                                                  synth_play_mode_t mode,
                                                  uint8_t held_mask,
                                                  control_joystick_direction_t direction,
-                                                 TickType_t now)
+                                                 uint32_t now_ms)
 {
     if (drums == NULL || !synth_app_drums_mode_uses_buttons(mode)) {
         return (synth_app_drum_result_t){0};
@@ -234,7 +234,7 @@ synth_app_drum_result_t synth_app_drums_joystick(synth_app_drum_modes_t *drums,
             drums->auto_mask |= bit;
             drums->auto_rate[voice] = rate;
             drums->auto_step_index[voice] = 0;
-            drums->auto_next_tick[voice] = now;
+            drums->auto_next_ms[voice] = now_ms;
         }
     }
 
@@ -249,7 +249,7 @@ synth_app_drum_result_t synth_app_drums_joystick(synth_app_drum_modes_t *drums,
 
 bool synth_app_drums_update(synth_app_drum_modes_t *drums,
                             uint16_t bpm,
-                            TickType_t now,
+                            uint32_t now_ms,
                             const synth_app_audio_clock_t *clock)
 {
     if (drums == NULL || clock == NULL) {
@@ -261,16 +261,16 @@ bool synth_app_drums_update(synth_app_drum_modes_t *drums,
     for (uint8_t voice = 0; voice < SYNTH_DRUM_VOICE_COUNT; ++voice) {
         uint8_t bit = DRUM_BIT(voice);
         if ((drums->auto_mask & bit) == 0 ||
-            (int32_t)(now - drums->auto_next_tick[voice]) < 0) {
+            (int32_t)(now_ms - drums->auto_next_ms[voice]) < 0) {
             continue;
         }
         trigger_voice(drums, (synth_drum_voice_t)voice, true);
-        drums->auto_next_tick[voice] = synth_app_rhythm_advance_deadline(
-            drums->auto_next_tick[voice],
+        drums->auto_next_ms[voice] = synth_rhythm_advance_deadline(
+            drums->auto_next_ms[voice],
             drums->auto_rate[voice],
             bpm,
             &drums->auto_step_index[voice],
-            now);
+            now_ms);
         changed = true;
     }
     return changed;

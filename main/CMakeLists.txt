@@ -10,6 +10,8 @@ set(srcs
     "domain/chord_pad.c"
     "domain/chords.c"
     "domain/input.c"
+    "domain/menu.c"
+    "domain/play.c"
     "domain/settings.c"
     "domain/sound.c"
     "domain/tempo.c"
@@ -23,15 +25,11 @@ set(srcs
     "synth/amy_runtime.c"
     "synth/amy_voice_map.c"
     "synth/app.c"
-    "synth/app/control_route.c"
     "synth/app/drum_modes.c"
     "synth/app/drum_transport.c"
-    "synth/app/looper.c"
     "synth/app/mic.c"
     "synth/app/mixer.c"
-    "synth/app/play_state.c"
     "synth/app/playback.c"
-    "synth/app/rhythm.c"
     "synth/app/ui_model.c"
     "synth/beat_scheduler.c"
     "synth/drums.c"
@@ -46,7 +44,6 @@ set(srcs
     "synth/mic_sample.c"
     "synth/mic_sample_dsp.c"
     "synth/pitch_detector.c"
-    "synth/play_mode.c"
     "synth/transport_timing.c")
 
 # Diagnostic firmware only (sdkconfig.level-cal).

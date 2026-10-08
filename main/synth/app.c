@@ -19,17 +19,17 @@
 #include "synth/amy_engine.h"
 #include "domain/chord_pad.h"
 #include "domain/chord_pad.h"
-#include "synth/app/control_route.h"
+#include "domain/menu.h"
 #include "synth/app/drum_modes.h"
 #include "domain/settings.h"
 #include "domain/chord_pad.h"
-#include "synth/app/looper.h"
+#include "domain/menu.h"
 #include "synth/app/mixer.h"
 #include "synth/app/mic.h"
 #include "domain/settings.h"
-#include "synth/app/play_state.h"
+#include "domain/play.h"
 #include "synth/app/playback.h"
-#include "synth/app/rhythm.h"
+#include "domain/play.h"
 #include "domain/settings.h"
 #include "domain/sound.h"
 #include "synth/app/state.h"
@@ -39,10 +39,15 @@
 #include "domain/chords.h"
 #include "synth/looper.h"
 #include "synth/mic_sample.h"
-#include "synth/play_mode.h"
+#include "domain/play.h"
 #include "domain/sound.h"
 
 static const char *TAG = "SYNTH_APP";
+
+static uint32_t now_ms(void)
+{
+    return pdTICKS_TO_MS(xTaskGetTickCount());
+}
 
 /* Bytes. AMY events are 876 bytes each and sound changes nest several frames
  * that hold one; 4096 overflowed on Juno<->DX7 changes. */
@@ -52,11 +57,11 @@ static const BaseType_t APP_TASK_CORE = 0;
 static const TickType_t APP_UPDATE_TICKS = pdMS_TO_TICKS(20);
 /* A chord must be held this long before Gray/Red/Yellow act on that button
  * (octave down/up, inversion/lock); sooner is read as a function+chord combo. */
-static const TickType_t CHORD_SHORTCUT_MIN_HOLD_TICKS = pdMS_TO_TICKS(150);
+static const uint32_t CHORD_SHORTCUT_MIN_HOLD_MS = 150;
 static const int8_t CHORD_INVERSION_MIN = 0;
 static const int8_t CHORD_INVERSION_MAX = SYNTH_CHORD_INVERSION_COUNT - 1;
-static const TickType_t SOUND_BROWSE_APPLY_TICKS = pdMS_TO_TICKS(180);
-static const TickType_t MIC_SAMPLE_UI_TICKS = pdMS_TO_TICKS(100);
+static const uint32_t SOUND_BROWSE_APPLY_MS = 180;
+static const uint32_t MIC_SAMPLE_UI_MS = 100;
 static const uint8_t MIC_GAIN_UNITY_PERCENT = 23;
 
 static synth_app_state_t s_app = {
@@ -72,7 +77,7 @@ static synth_app_state_t s_app = {
     .mode = SYNTH_PLAY_MODE_PLAY,
     .tempo = SYNTH_TEMPO_INITIALIZER,
     .fx = SYNTH_EFFECTS_INITIALIZER,
-    .play = SYNTH_APP_PLAY_STATE_INITIALIZER,
+    .play = SYNTH_PLAY_STATE_INITIALIZER,
     .wheel = SYNTH_WHEEL_INITIALIZER,
     .mic_gain_percent = 23,
     .mic_digital_gain = 1.0f,
@@ -81,7 +86,7 @@ static synth_app_state_t s_app = {
     .joystick_direction = CONTROL_JOYSTICK_CENTER,
     .slash_bass_slot = UINT8_MAX,
     .drone_slot = UINT8_MAX,
-    .looper = SYNTH_APP_LOOPER_INITIALIZER,
+    .looper = SYNTH_LOOPER_NAV_INITIALIZER,
     .mixer = SYNTH_APP_MIXER_INITIALIZER,
     .drums = SYNTH_APP_DRUM_MODES_INITIALIZER,
     .lfo = SYNTH_MODULATION_INITIALIZER,
@@ -192,7 +197,7 @@ static play_ui_screen_t active_screen(void)
     if (controls_switch_is_pressed(CONTROL_MODE_MENU)) {
         return PLAY_UI_SCREEN_MODE;
     }
-    if (synth_app_looper_visible(&s_app.looper)) {
+    if (synth_looper_nav_visible(&s_app.looper)) {
         return PLAY_UI_SCREEN_LOOPER;
     }
     if (s_app.mode == SYNTH_PLAY_MODE_MIXER) {
@@ -324,7 +329,7 @@ static bool build_chord(uint8_t degree, synth_chord_t *chord)
 static void update_lfo(void)
 {
     float pitch_semitones = 0.0f;
-    if (!synth_lfo_pitch(&s_app.lfo, s_app.fx.lfo_level, xTaskGetTickCount(), &pitch_semitones)) {
+    if (!synth_lfo_pitch(&s_app.lfo, s_app.fx.lfo_level, now_ms(), &pitch_semitones)) {
         return;
     }
     ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_lfo_pitch(pitch_semitones));
@@ -336,7 +341,7 @@ static void update_tremolo(void)
     if (!synth_tremolo_amount(&s_app.tremolo,
                               s_app.fx.tremolo_level,
                               current_bpm(),
-                              xTaskGetTickCount(),
+                              now_ms(),
                               &amount)) {
         return;
     }
@@ -408,7 +413,7 @@ static void play_degree(uint8_t degree)
     }
 
     if (s_app.mode == SYNTH_PLAY_MODE_ARPEGGIO) {
-        synth_app_play_queue_arp_source(&s_app.play, slot, &chord, xTaskGetTickCount());
+        synth_play_queue_arp_source(&s_app.play, slot, &chord, now_ms());
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
         set_status("ARP");
         update_ui();
@@ -457,7 +462,7 @@ static void play_degree(uint8_t degree)
     }
 
     if (s_app.mode == SYNTH_PLAY_MODE_REPEAT) {
-        synth_app_play_queue_repeat_source(&s_app.play, slot, xTaskGetTickCount());
+        synth_play_queue_repeat_source(&s_app.play, slot, now_ms());
         strlcpy(s_app.chord_name, chord.name, sizeof(s_app.chord_name));
         set_status("REPEAT");
         update_ui();
@@ -484,8 +489,8 @@ static bool sound_change_should_apply_immediately(void)
     return s_app.chords.held_mask != 0 ||
            s_app.play.strum_active ||
            s_app.drone_active ||
-           synth_app_play_arp_clock_active(&s_app.play) ||
-           synth_app_play_repeat_clock_active(&s_app.play);
+           synth_play_arp_clock_active(&s_app.play) ||
+           synth_play_repeat_clock_active(&s_app.play);
 }
 
 static void apply_sound_to_engine(synth_sound_t sound)
@@ -509,8 +514,8 @@ static void schedule_sound_apply(synth_sound_t sound)
 {
     synth_sound_selection_schedule(&s_app.sound,
                                    sound,
-                                   xTaskGetTickCount(),
-                                   SOUND_BROWSE_APPLY_TICKS);
+                                   now_ms(),
+                                   SOUND_BROWSE_APPLY_MS);
 }
 
 static void apply_pending_sound_now(void)
@@ -528,7 +533,7 @@ static void update_pending_sound(void)
         return;
     }
 
-    if (!synth_sound_selection_due(&s_app.sound, xTaskGetTickCount())) {
+    if (!synth_sound_selection_due(&s_app.sound, now_ms())) {
         return;
     }
 
@@ -585,33 +590,33 @@ static bool handle_mixer_chord_event(const control_event_t *event, uint8_t degre
     return result.handled;
 }
 
-static void apply_looper_result(const synth_app_looper_result_t *result)
+static void apply_looper_result(const synth_looper_nav_result_t *result)
 {
-    if (result == NULL || (!result->ui_dirty && result->action == SYNTH_APP_LOOPER_ACTION_NONE)) {
+    if (result == NULL || (!result->ui_dirty && result->action == SYNTH_LOOPER_NAV_NONE)) {
         return;
     }
 
     esp_err_t err = ESP_OK;
     switch (result->action) {
-    case SYNTH_APP_LOOPER_ACTION_CLICK:
+    case SYNTH_LOOPER_NAV_CLICK:
         err = synth_looper_click(current_bpm());
         break;
-    case SYNTH_APP_LOOPER_ACTION_CLEAR_ALL:
+    case SYNTH_LOOPER_NAV_CLEAR_ALL:
         err = synth_looper_clear_all();
         break;
-    case SYNTH_APP_LOOPER_ACTION_SELECT_TRACK:
+    case SYNTH_LOOPER_NAV_SELECT_TRACK:
         err = synth_looper_select_track(result->action_steps);
         break;
-    case SYNTH_APP_LOOPER_ACTION_ADJUST_BARS:
+    case SYNTH_LOOPER_NAV_ADJUST_BARS:
         err = synth_looper_adjust_bars(result->action_steps);
         break;
-    case SYNTH_APP_LOOPER_ACTION_TOGGLE_PAUSE:
+    case SYNTH_LOOPER_NAV_TOGGLE_PAUSE:
         err = synth_looper_toggle_pause();
         break;
-    case SYNTH_APP_LOOPER_ACTION_TOGGLE_RECORD_METRONOME:
+    case SYNTH_LOOPER_NAV_TOGGLE_RECORD_METRONOME:
         err = synth_looper_toggle_record_metronome(current_bpm());
         break;
-    case SYNTH_APP_LOOPER_ACTION_NONE:
+    case SYNTH_LOOPER_NAV_NONE:
     default:
         break;
     }
@@ -649,7 +654,7 @@ static void release_degree(uint8_t degree)
     bool was_held = (s_app.chords.held_mask & (1U << slot)) != 0;
     s_app.chords.held_mask &= (uint8_t)~(1U << slot);
     s_app.chords.held_chord_valid[slot] = false;
-    synth_app_play_clear_arp_source(&s_app.play, slot);
+    synth_play_clear_arp_source(&s_app.play, slot);
 
     if (synth_app_drums_mode_uses_buttons(s_app.mode)) {
         if (!was_held) {
@@ -698,7 +703,7 @@ static void release_degree(uint8_t degree)
         set_status("READY");
     } else if (s_app.mode == SYNTH_PLAY_MODE_PLAY) {
         uint8_t next_slot = synth_chord_pad_active_valid_slot(&s_app.chords, s_app.chords.held_chord_valid);
-        if (next_slot != SYNTH_APP_PLAY_NO_SLOT) {
+        if (next_slot != SYNTH_PLAY_NO_SLOT) {
             play_degree((uint8_t)(next_slot + 1));
         }
     }
@@ -776,7 +781,7 @@ static void handle_chord_event(const control_event_t *event)
     }
 
     if (event->type == CONTROL_EVENT_SWITCH_PRESSED) {
-        synth_chord_pad_note_press(&s_app.chords, slot, xTaskGetTickCount());
+        synth_chord_pad_note_press(&s_app.chords, slot, now_ms());
         if (controls_switch_is_pressed(CONTROL_SOUND_MENU)) {
             apply_sound_button_combo(degree);
             return;
@@ -823,7 +828,7 @@ static void handle_chord_event(const control_event_t *event)
                                              degree,
                                              s_app.joystick_direction,
                                              current_bpm(),
-                                             xTaskGetTickCount(),
+                                             now_ms(),
                                              &clock);
             apply_drum_result(&result);
             publish_beat_grid();
@@ -1047,7 +1052,7 @@ static void toggle_focused_chord_lock(void)
 static void step_lfo_level(void)
 {
     synth_effects_step_lfo_level(&s_app.fx);
-    synth_modulation_reset(&s_app.lfo, xTaskGetTickCount());
+    synth_modulation_reset(&s_app.lfo, now_ms());
 
     esp_err_t err = synth_amy_set_lfo_enabled(s_app.fx.enabled[SYNTH_SETTING_LFO]);
     if (err == ESP_OK) {
@@ -1096,7 +1101,7 @@ static void step_delay_level(void)
 static void step_tremolo_level(void)
 {
     synth_effects_step_tremolo_level(&s_app.fx);
-    synth_modulation_reset(&s_app.tremolo, xTaskGetTickCount());
+    synth_modulation_reset(&s_app.tremolo, now_ms());
 
     esp_err_t err = synth_amy_set_tremolo_enabled(s_app.fx.enabled[SYNTH_SETTING_TREMOLO]);
     if (err == ESP_OK) {
@@ -1273,7 +1278,7 @@ static void cycle_mode_param(void)
         break;
     case SYNTH_PLAY_MODE_REPEAT:
         s_app.play.repeat_rate = (synth_rhythm_rate_t)((s_app.play.repeat_rate + 1U) % SYNTH_RHYTHM_RATE_COUNT);
-        s_app.play.repeat_next_tick = xTaskGetTickCount();
+        s_app.play.repeat_next_ms = now_ms();
         ESP_LOGI(TAG, "repeat rate=%s", synth_rhythm_rate_name(s_app.play.repeat_rate));
         set_status(synth_rhythm_rate_name(s_app.play.repeat_rate));
         break;
@@ -1444,7 +1449,7 @@ static void step_mode(int8_t steps)
     if (previous == SYNTH_PLAY_MODE_DRONE && s_app.drone_active) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(s_app.drone_slot));
         s_app.drone_active = false;
-        s_app.drone_slot = SYNTH_APP_PLAY_NO_SLOT;
+        s_app.drone_slot = SYNTH_PLAY_NO_SLOT;
     }
     if ((previous == SYNTH_PLAY_MODE_DRUM_MODE || previous == SYNTH_PLAY_MODE_AUTO_DRUM) && previous != next) {
         synth_app_drums_stop_auto(&s_app.drums);
@@ -1455,7 +1460,7 @@ static void step_mode(int8_t steps)
     if (previous == SYNTH_PLAY_MODE_MIXER) {
         synth_app_mixer_reset(&s_app.mixer);
     }
-    synth_app_play_clear_arp_sources(&s_app.play, xTaskGetTickCount());
+    synth_play_clear_arp_sources(&s_app.play, now_ms());
 
     s_app.mode = next;
     s_app.mode_bpm_submenu = false;
@@ -1463,8 +1468,8 @@ static void step_mode(int8_t steps)
     if (s_app.mode == SYNTH_PLAY_MODE_MIXER) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
         synth_chord_pad_clear_held(&s_app.chords);
-        synth_app_play_clear_arp_sources(&s_app.play, xTaskGetTickCount());
-        synth_app_looper_hide(&s_app.looper);
+        synth_play_clear_arp_sources(&s_app.play, now_ms());
+        synth_looper_nav_hide(&s_app.looper);
         set_status("MIXER");
     } else if (s_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
                synth_play_mode_is_implemented(s_app.mode)) {
@@ -1474,7 +1479,7 @@ static void step_mode(int8_t steps)
         set_status("HOLD BUTTON 1");
     } else if (s_app.mode == SYNTH_PLAY_MODE_ARPEGGIO) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-        synth_app_play_clear_arp_sources(&s_app.play, xTaskGetTickCount());
+        synth_play_clear_arp_sources(&s_app.play, now_ms());
         refresh_held_chords();
     } else if (synth_app_drums_mode_uses_buttons(s_app.mode)) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
@@ -1498,21 +1503,21 @@ static void step_mode(int8_t steps)
 
 static void handle_looper_click(void)
 {
-    synth_app_looper_result_t result =
-        synth_app_looper_click(&s_app.looper, xTaskGetTickCount());
+    synth_looper_nav_result_t result =
+        synth_looper_nav_click(&s_app.looper, now_ms());
     apply_looper_result(&result);
 }
 
 static void handle_looper_clear_all(void)
 {
-    synth_app_looper_result_t result = synth_app_looper_clear_all();
+    synth_looper_nav_result_t result = synth_looper_nav_clear_all();
     apply_looper_result(&result);
 }
 
 static void update_looper_joystick(control_joystick_direction_t direction)
 {
-    synth_app_looper_result_t result =
-        synth_app_looper_handle_joystick(&s_app.looper,
+    synth_looper_nav_result_t result =
+        synth_looper_nav_handle_joystick(&s_app.looper,
                                          direction,
                                          synth_looper_current_track_is_waiting());
     apply_looper_result(&result);
@@ -1520,10 +1525,10 @@ static void update_looper_joystick(control_joystick_direction_t direction)
 
 static void update_looper_periodic_ui(void)
 {
-    TickType_t now = xTaskGetTickCount();
-    bool screen_visible = synth_app_looper_visible(&s_app.looper) ||
+    uint32_t now = now_ms();
+    bool screen_visible = synth_looper_nav_visible(&s_app.looper) ||
                           s_app.mode == SYNTH_PLAY_MODE_MIXER;
-    if (synth_app_looper_periodic_due(&s_app.looper, screen_visible, now)) {
+    if (synth_looper_nav_periodic_due(&s_app.looper, screen_visible, now)) {
         update_ui();
     }
 }
@@ -1532,7 +1537,7 @@ static void update_mic_sample(void)
 {
     synth_mic_sample_snapshot_t snapshot = {0};
     synth_mic_sample_snapshot(&snapshot);
-    TickType_t now = xTaskGetTickCount();
+    uint32_t now = now_ms();
 
     if (snapshot.state == SYNTH_MIC_SAMPLE_CAPTURED) {
         set_status("MIC ANALYZING");
@@ -1573,33 +1578,33 @@ static void update_mic_sample(void)
     }
 
     if (snapshot.state == SYNTH_MIC_SAMPLE_RECORDING &&
-        (int32_t)(now - s_app.mic_last_ui_tick) >= 0) {
+        (int32_t)(now - s_app.mic_last_ui_ms) >= 0) {
         s_app.mic_sample = snapshot;
-        s_app.mic_last_ui_tick = now + MIC_SAMPLE_UI_TICKS;
+        s_app.mic_last_ui_ms = now + MIC_SAMPLE_UI_MS;
         update_ui();
     }
 }
 
-static void update_menu(synth_app_control_route_t route, control_joystick_direction_t direction)
+static void update_menu(synth_route_t route, control_joystick_direction_t direction)
 {
-    synth_app_menu_result_t result = synth_app_menu_update(
+    synth_menu_result_t result = synth_menu_update(
         route, direction, &s_app.last_menu_direction,
         s_app.chords.held_mask != 0, &s_app.mode_bpm_submenu);
     switch (result.action) {
-    case SYNTH_APP_MENU_KEY: step_key(result.steps); break;
-    case SYNTH_APP_MENU_GLOBAL_OCTAVE: step_global_octave(result.steps); break;
-    case SYNTH_APP_MENU_BUTTON_OCTAVE: step_focused_button_octave(result.steps); break;
-    case SYNTH_APP_MENU_SOUND: step_sound(result.steps); break;
-    case SYNTH_APP_MENU_EFFECT: step_effect(result.steps); break;
-    case SYNTH_APP_MENU_MODE: step_mode(result.steps); break;
-    case SYNTH_APP_MENU_BPM: step_bpm(result.steps); break;
-    case SYNTH_APP_MENU_CYCLE_PARAM: cycle_mode_param(); break;
-    case SYNTH_APP_MENU_ENTER_BPM:
-    case SYNTH_APP_MENU_LEAVE_BPM:
-        set_status(result.action == SYNTH_APP_MENU_ENTER_BPM ? "BPM" : "MODE MENU");
+    case SYNTH_MENU_KEY: step_key(result.steps); break;
+    case SYNTH_MENU_GLOBAL_OCTAVE: step_global_octave(result.steps); break;
+    case SYNTH_MENU_BUTTON_OCTAVE: step_focused_button_octave(result.steps); break;
+    case SYNTH_MENU_SOUND: step_sound(result.steps); break;
+    case SYNTH_MENU_EFFECT: step_effect(result.steps); break;
+    case SYNTH_MENU_MODE: step_mode(result.steps); break;
+    case SYNTH_MENU_BPM: step_bpm(result.steps); break;
+    case SYNTH_MENU_CYCLE_PARAM: cycle_mode_param(); break;
+    case SYNTH_MENU_ENTER_BPM:
+    case SYNTH_MENU_LEAVE_BPM:
+        set_status(result.action == SYNTH_MENU_ENTER_BPM ? "BPM" : "MODE MENU");
         update_ui();
         break;
-    case SYNTH_APP_MENU_NONE:
+    case SYNTH_MENU_NONE:
     default:
         break;
     }
@@ -1612,40 +1617,40 @@ static void update_joystick(void)
     s_app.joystick_direction = joystick.direction;
 
     uint32_t pressed = controls_pressed_mask();
-    synth_app_control_route_t route = synth_app_control_route(
+    synth_route_t route = synth_route(
         (pressed & (1UL << CONTROL_KEY_MENU)) != 0,
         (pressed & (1UL << CONTROL_SOUND_MENU)) != 0,
         (pressed & (1UL << CONTROL_MODE_MENU)) != 0,
         /* While recording the stick plays (modifiers, key), never navigates. */
-        synth_app_looper_visible(&s_app.looper) && !synth_looper_take_in_progress(),
+        synth_looper_nav_visible(&s_app.looper) && !synth_looper_take_in_progress(),
         s_app.mode,
         s_app.chords.held_mask != 0);
 
-    if (route == SYNTH_APP_CONTROL_ROUTE_KEY_MENU) {
+    if (route == SYNTH_ROUTE_KEY_MENU) {
         update_menu(route, joystick.direction);
         update_ui();
         return;
     }
-    if (route == SYNTH_APP_CONTROL_ROUTE_SOUND_MENU) {
+    if (route == SYNTH_ROUTE_SOUND_MENU) {
         update_menu(route, joystick.direction);
         update_ui();
         return;
     }
-    if (route == SYNTH_APP_CONTROL_ROUTE_MODE_MENU) {
+    if (route == SYNTH_ROUTE_MODE_MENU) {
         update_menu(route, joystick.direction);
         update_ui();
         return;
     }
     s_app.last_menu_direction = CONTROL_JOYSTICK_CENTER;
 
-    if (route == SYNTH_APP_CONTROL_ROUTE_LOOPER) {
+    if (route == SYNTH_ROUTE_LOOPER) {
         update_looper_joystick(joystick.direction);
         s_app.last_play_direction = CONTROL_JOYSTICK_CENTER;
         return;
     }
-    synth_app_looper_reset_direction(&s_app.looper);
+    synth_looper_nav_reset_direction(&s_app.looper);
 
-    if (route == SYNTH_APP_CONTROL_ROUTE_MIXER) {
+    if (route == SYNTH_ROUTE_MIXER) {
         s_app.last_play_direction = joystick.direction;
         if (s_app.modifier != SYNTH_CHORD_MOD_NONE) {
             s_app.modifier = SYNTH_CHORD_MOD_NONE;
@@ -1654,14 +1659,14 @@ static void update_joystick(void)
         return;
     }
 
-    if (route == SYNTH_APP_CONTROL_ROUTE_DRUMS) {
+    if (route == SYNTH_ROUTE_DRUMS) {
         if (joystick.direction != s_app.last_play_direction) {
             synth_app_drum_result_t result =
                 synth_app_drums_joystick(&s_app.drums,
                                          s_app.mode,
                                          s_app.chords.held_mask,
                                          joystick.direction,
-                                         xTaskGetTickCount());
+                                         now_ms());
             apply_drum_result(&result);
         }
         s_app.last_play_direction = joystick.direction;
@@ -1711,7 +1716,7 @@ static void update_joystick(void)
 static void handle_mode_button_tap(void)
 {
     synth_tempo_tap_result_t tap =
-        synth_tempo_tap(&s_app.tempo, xTaskGetTickCount());
+        synth_tempo_tap(&s_app.tempo, now_ms());
     if (!tap.changed) {
         return;
     }
@@ -1736,7 +1741,7 @@ static void handle_menu_event(const control_event_t *event)
 {
     if (event->type != CONTROL_EVENT_SWITCH_PRESSED) {
         if (event->sw == CONTROL_KEY_MENU) {
-            synth_app_looper_finish_menu_hold(&s_app.looper);
+            synth_looper_nav_finish_menu_hold(&s_app.looper);
         }
         update_ui();
         return;
@@ -1749,8 +1754,8 @@ static void handle_menu_event(const control_event_t *event)
             set_status("MODE MENU");
             update_ui();
         } else if (controls_switch_is_pressed(CONTROL_KEY_MENU)) {
-            if (synth_app_looper_visible(&s_app.looper)) {
-                synth_app_looper_mark_menu_clear_used(&s_app.looper);
+            if (synth_looper_nav_visible(&s_app.looper)) {
+                synth_looper_nav_mark_menu_clear_used(&s_app.looper);
                 handle_looper_clear_all();
             } else {
                 set_status("KEY MENU");
@@ -1768,8 +1773,8 @@ static void handle_menu_event(const control_event_t *event)
             uint8_t slot = s_app.chords.focus_slot;
             if (!synth_chord_pad_held_since(&s_app.chords,
                                             slot,
-                                            xTaskGetTickCount(),
-                                            CHORD_SHORTCUT_MIN_HOLD_TICKS)) {
+                                            now_ms(),
+                                            CHORD_SHORTCUT_MIN_HOLD_MS)) {
                 /* Pressed together with the chord: the player meant the
                  * function+chord combo (Red: mode/arp, Yellow: sound), not a
                  * per-button octave/inversion/lock. Gray has no combo. */
@@ -1797,10 +1802,10 @@ static void handle_menu_event(const control_event_t *event)
             return;
         }
 
-        if (event->sw == CONTROL_KEY_MENU && synth_app_looper_visible(&s_app.looper)) {
-            synth_app_looper_begin_menu_hold(&s_app.looper);
+        if (event->sw == CONTROL_KEY_MENU && synth_looper_nav_visible(&s_app.looper)) {
+            synth_looper_nav_begin_menu_hold(&s_app.looper);
         } else {
-            synth_app_looper_hide(&s_app.looper);
+            synth_looper_nav_hide(&s_app.looper);
         }
         if (event->sw == CONTROL_MODE_MENU) {
             handle_mode_button_tap();
@@ -1829,7 +1834,7 @@ static void app_task(void *arg)
         synth_app_playback_update_repeat(&s_app);
         update_mic_sample();
         synth_app_audio_clock_t clock = audio_clock();
-        synth_app_drums_update(&s_app.drums, current_bpm(), xTaskGetTickCount(), &clock);
+        synth_app_drums_update(&s_app.drums, current_bpm(), now_ms(), &clock);
         publish_beat_grid();
         update_lfo();
         update_tremolo();

@@ -11,7 +11,7 @@
 #include "synth/drums.h"
 #include "synth/looper.h"
 #include "synth/mic_sample.h"
-#include "synth/play_mode.h"
+#include "domain/play.h"
 #include "domain/sound.h"
 #include "domain/settings.h"
 

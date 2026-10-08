@@ -9,7 +9,7 @@
 #include "hmi/play_ui.h"
 #include "synth/beat_scheduler.h"
 #include "domain/chords.h"
-#include "synth/play_mode.h"
+#include "domain/play.h"
 #include "domain/sound.h"
 
 #ifdef __cplusplus
