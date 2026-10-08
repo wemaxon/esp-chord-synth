@@ -22,9 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "p4-test"
 CONFIG = [
     "-B", str(BUILD),
-    "-D", f"SDKCONFIG={BUILD / 'sdkconfig'}",
-    "-D", "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.esp32p4;sdkconfig.test",
-    "-D", "IDF_TARGET=esp32p4",
+    "-D", "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.test",
 ]
 
 

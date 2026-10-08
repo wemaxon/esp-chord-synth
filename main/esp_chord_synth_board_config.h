@@ -4,13 +4,7 @@
 #include "sdkconfig.h"
 #include "config/esp_chord_synth_hw_types.h"
 
-#if defined(CONFIG_ESP_CHORD_SYNTH_BOARD_AI_THINKER_A1S)
-#include "boards/ai_thinker_a1s.h"
-#elif defined(CONFIG_ESP_CHORD_SYNTH_BOARD_WT0132P4_A1)
 #include "boards/wt0132p4_a1.h"
-#else
-#error "Unsupported ESP_CHORD_SYNTH_BOARD selection"
-#endif
 
 #include "config/esp_chord_synth_app_config.h"
 

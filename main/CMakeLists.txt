@@ -1,13 +1,7 @@
-set(wheel_sources)
 # Hardware-in-the-loop commands (components/hil_console) for test builds only.
 set(hil_sources)
 if(CONFIG_HIL_CONSOLE)
     list(APPEND hil_sources "hil/hil_app.c" "hil/hil_capture.c" "hil/hil_input.c" "hil/hil_state.c")
-endif()
-if(CONFIG_ESP_CHORD_SYNTH_BOARD_WT0132P4_A1)
-    list(APPEND wheel_sources "hmi/rotary_encoder.c")
-elseif(CONFIG_ESP_CHORD_SYNTH_BOARD_AI_THINKER_A1S)
-    list(APPEND wheel_sources "hmi/wheel_calibration.c")
 endif()
 
 idf_component_register(
@@ -30,7 +24,7 @@ idf_component_register(
         "hmi/oled_display.c"
         "hmi/play_ui.c"
         "hmi/switch_expander.c"
-        ${wheel_sources}
+        "hmi/rotary_encoder.c"
         ${hil_sources}
         "synth/amy_audio.c"
         "synth/audio_meter.c"

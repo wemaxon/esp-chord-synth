@@ -36,7 +36,6 @@ jobs:
         if: matrix.preset == 'native-debug'
         run: |
           python3 tools/chord_engine_spec_check.py
-          python3 tools/firmware_refactor_check.py
           python3 tools/level_calibration_check.py
       - name: Upload test results
         if: always()
