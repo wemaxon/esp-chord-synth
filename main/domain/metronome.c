@@ -1,4 +1,4 @@
-#include "synth/metronome.h"
+#include "domain/metronome.h"
 
 #include <stddef.h>
 

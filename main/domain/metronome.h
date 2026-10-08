@@ -1,7 +1,10 @@
-#pragma once
+#ifndef DOMAIN_METRONOME_H
+#define DOMAIN_METRONOME_H
 
 #include <stdbool.h>
 #include <stdint.h>
+
+/* A click on every beat (accent on the first of four), on the frame clock. */
 
 typedef struct {
     uint32_t sample_rate_hz;
@@ -28,3 +31,5 @@ void synth_metronome_set_bpm_preserve_phase(synth_metronome_t *metronome,
                                             uint64_t current_frame);
 bool synth_metronome_is_enabled(const synth_metronome_t *metronome);
 int32_t synth_metronome_sample(const synth_metronome_t *metronome, uint64_t global_frame);
+
+#endif

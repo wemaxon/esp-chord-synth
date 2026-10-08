@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "synth/looper_take.h"
+#include "domain/looper_take.h"
 
 #define CAPACITY 4000U
 

@@ -1,5 +1,5 @@
-#ifndef SYNTH_LOOPER_TAKE_H
-#define SYNTH_LOOPER_TAKE_H
+#ifndef DOMAIN_LOOPER_TAKE_H
+#define DOMAIN_LOOPER_TAKE_H
 
 #include <stdbool.h>
 #include <stdint.h>

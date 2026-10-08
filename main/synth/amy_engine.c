@@ -1435,7 +1435,7 @@ esp_err_t synth_amy_init(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx)
     amy_start(config);
     reserve_drum_oscillators();
     synth_amy_perf_reset();
-    ESP_RETURN_ON_ERROR(synth_looper_init(AMY_SAMPLE_RATE, AMY_NCHANS),
+    ESP_RETURN_ON_ERROR(synth_looper_init(AMY_SAMPLE_RATE),
                         TAG,
                         "looper init failed");
     ESP_RETURN_ON_ERROR(synth_mic_sample_init(AMY_SAMPLE_RATE, SYNTH_MIC_SAMPLE_MAX_SECONDS),

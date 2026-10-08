@@ -11,7 +11,7 @@
 #include "domain/drum_modes.h"
 #include "domain/settings.h"
 #include "domain/menu.h"
-#include "synth/app/mixer.h"
+#include "domain/mixer.h"
 #include "domain/settings.h"
 #include "domain/play.h"
 #include "domain/sound.h"
@@ -53,7 +53,7 @@ typedef struct {
     control_joystick_direction_t joystick_direction;
     uint8_t slash_bass_slot;
     synth_looper_nav_t looper;
-    synth_app_mixer_t mixer;
+    synth_mixer_t mixer;
     synth_drum_modes_t drums;
     /* Beat grid last sent to the looper (it aligns new recordings to it). */
     bool beat_grid_sent;

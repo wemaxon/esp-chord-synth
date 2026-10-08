@@ -26,7 +26,7 @@
 #include "domain/settings.h"
 #include "domain/chord_pad.h"
 #include "domain/menu.h"
-#include "synth/app/mixer.h"
+#include "domain/mixer.h"
 #include "synth/app/mic.h"
 #include "domain/settings.h"
 #include "domain/play.h"
@@ -89,7 +89,7 @@ static synth_app_state_t s_app = {
     .slash_bass_slot = UINT8_MAX,
     .drone_slot = UINT8_MAX,
     .looper = SYNTH_LOOPER_NAV_INITIALIZER,
-    .mixer = SYNTH_APP_MIXER_INITIALIZER,
+    .mixer = SYNTH_MIXER_INITIALIZER,
     .drums = SYNTH_DRUM_MODES_INITIALIZER,
     .lfo = SYNTH_MODULATION_INITIALIZER,
     .tremolo = SYNTH_MODULATION_INITIALIZER,
@@ -544,7 +544,7 @@ static void update_pending_sound(void)
     update_ui();
 }
 
-static void apply_mixer_result(const synth_app_mixer_result_t *result)
+static void apply_mixer_result(const synth_mixer_result_t *result)
 {
     if (result == NULL || !result->handled) {
         return;
@@ -555,19 +555,19 @@ static void apply_mixer_result(const synth_app_mixer_result_t *result)
     }
 
     switch (result->action) {
-    case SYNTH_APP_MIXER_ACTION_TOGGLE_METRONOME:
+    case SYNTH_MIXER_ACTION_TOGGLE_METRONOME:
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_looper_toggle_metronome(current_bpm()));
         break;
-    case SYNTH_APP_MIXER_ACTION_TOGGLE_MUTE:
+    case SYNTH_MIXER_ACTION_TOGGLE_MUTE:
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_looper_toggle_track_mute(result->action_track));
         break;
-    case SYNTH_APP_MIXER_ACTION_TOGGLE_SOLO:
+    case SYNTH_MIXER_ACTION_TOGGLE_SOLO:
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_looper_toggle_track_solo(result->action_track));
         break;
-    case SYNTH_APP_MIXER_ACTION_TOGGLE_PAUSE:
+    case SYNTH_MIXER_ACTION_TOGGLE_PAUSE:
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_looper_toggle_pause());
         break;
-    case SYNTH_APP_MIXER_ACTION_NONE:
+    case SYNTH_MIXER_ACTION_NONE:
     default:
         break;
     }
@@ -586,8 +586,8 @@ static bool handle_mixer_chord_event(const control_event_t *event, uint8_t degre
         return false;
     }
 
-    synth_app_mixer_result_t result =
-        synth_app_mixer_handle_chord_event(&s_app.mixer, event, degree);
+    synth_mixer_result_t result =
+        synth_mixer_button(&s_app.mixer, degree, event->type == CONTROL_EVENT_SWITCH_PRESSED);
     apply_mixer_result(&result);
     return result.handled;
 }
@@ -1338,7 +1338,7 @@ static synth_wheel_target_t current_wheel_target(uint32_t pressed)
         return SYNTH_WHEEL_TARGET_FILTER;
     }
     if (s_app.mode == SYNTH_PLAY_MODE_MIXER &&
-        synth_app_mixer_first_held_track(&s_app.mixer) < SYNTH_LOOPER_TRACK_COUNT) {
+        synth_mixer_first_held_track(&s_app.mixer) < SYNTH_LOOPER_TRACK_COUNT) {
         return SYNTH_WHEEL_TARGET_LOOPER_TRACK;
     }
     if (s_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
@@ -1371,7 +1371,7 @@ static bool current_wheel_target_percent(synth_wheel_target_t target,
         *percent = s_app.mic_gain_percent;
         return true;
     case SYNTH_WHEEL_TARGET_LOOPER_TRACK: {
-        uint8_t track = synth_app_mixer_first_held_track(&s_app.mixer);
+        uint8_t track = synth_mixer_first_held_track(&s_app.mixer);
         if (track >= SYNTH_LOOPER_TRACK_COUNT) {
             return false;
         }
@@ -1428,8 +1428,8 @@ static void apply_wheel(int32_t delta, uint32_t pressed)
         }
         set_status("MIC GAIN");
     } else if (target == SYNTH_WHEEL_TARGET_LOOPER_TRACK) {
-        uint8_t track = synth_app_mixer_first_held_track(&s_app.mixer);
-        synth_app_mixer_mark_action(&s_app.mixer, track);
+        uint8_t track = synth_mixer_first_held_track(&s_app.mixer);
+        synth_mixer_mark_action(&s_app.mixer, track);
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_looper_set_track_volume(track, percent));
         set_status("LOOP VOL");
     } else {
@@ -1477,7 +1477,7 @@ static void step_mode(int8_t steps)
         synth_chord_pad_clear_held(&s_app.chords);
     }
     if (previous == SYNTH_PLAY_MODE_MIXER) {
-        synth_app_mixer_reset(&s_app.mixer);
+        synth_mixer_reset(&s_app.mixer);
     }
     synth_play_clear_arp_sources(&s_app.play, now_ms());
 
@@ -1751,8 +1751,8 @@ static void handle_mode_button_tap(void)
 
 static void handle_mixer_joystick_click(void)
 {
-    synth_app_mixer_result_t result =
-        synth_app_mixer_handle_joystick_click(&s_app.mixer);
+    synth_mixer_result_t result =
+        synth_mixer_handle_joystick_click(&s_app.mixer);
     apply_mixer_result(&result);
 }
 

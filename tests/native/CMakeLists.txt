@@ -42,15 +42,23 @@ function(native_test name)
     set_tests_properties(${name} PROPERTIES TIMEOUT 30)
 endfunction()
 
-native_test(looper_dsp
-    main/synth/looper_dsp.c)
 native_test(wheel
     main/domain/wheel.c
     main/domain/settings.c)
 native_test(input
     main/domain/input.c)
 native_test(looper_view
-    main/synth/looper_view.c)
+    main/domain/looper.c
+    main/domain/looper_track.c
+    main/domain/looper_take.c
+    main/domain/metronome.c
+    main/domain/timing.c)
+native_test(looper
+    main/domain/looper.c
+    main/domain/looper_track.c
+    main/domain/looper_take.c
+    main/domain/metronome.c
+    main/domain/timing.c)
 native_test(menu
     main/domain/menu.c
     main/domain/sound.c)
@@ -72,8 +80,7 @@ native_test(audio_meter
     main/synth/audio_meter.c
     tests/native/fakes/meter_clock.c)
 native_test(looper_track
-    main/synth/looper_dsp.c
-    main/synth/looper_track.c)
+    main/domain/looper_track.c)
 native_test(rhythm
     main/domain/play.c)
 native_test(amy_event_builder
@@ -92,10 +99,10 @@ native_test(pcf8575
     components/pcf8575/pcf8575.c)
 native_test(mic_sample_dsp
     main/synth/mic_sample_dsp.c)
-native_test(looper_transport
-    main/synth/looper_transport.c)
+native_test(looper_queue
+    main/domain/looper_queue.c)
 native_test(looper_take
-    main/synth/looper_take.c)
+    main/domain/looper_take.c)
 native_test(hil_json
     components/hil_console/hil_json.c)
 native_test(beat
