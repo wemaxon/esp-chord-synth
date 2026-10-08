@@ -19,9 +19,6 @@ static const uint32_t TASK_STACK_SIZE = 4096;
 static const UBaseType_t TASK_PRIORITY = 4;
 static const TickType_t SERVICE_PERIOD_TICKS = pdMS_TO_TICKS(20);
 static const uint32_t DEBOUNCE_MS = 25;
-/* The expander interrupt line is the primary trigger; a slow poll keeps
- * the switch state right if an edge is ever missed. */
-static const uint32_t EXPANDER_SLOW_POLL_MS = 250;
 static const uint32_t IO_ERROR_LOG_INTERVAL_MS = 1000;
 
 /* Expander pin of each switch; switches pull their pin low when pressed. */
@@ -47,7 +44,6 @@ static uint16_t s_port_state = 0xFFFF;
 static input_debounce_t s_switches[CONTROL_SWITCH_COUNT];
 static bool s_debounce_pending;
 static uint32_t s_debounce_due_ms;
-static uint32_t s_next_poll_ms;
 static uint32_t s_next_io_error_log_ms;
 /* Shared with readers, guarded by s_state_mux. */
 static input_event_queue_t s_event_queue;
@@ -188,19 +184,16 @@ static esp_err_t scan_bus(void *ctx)
 static void update(void)
 {
     uint32_t now = now_ms();
-    /* The interrupt output is open drain and stays low until the port is read. */
+    /* The interrupt output is open drain and stays low until the port is
+     * read, so checking its level never misses a change. */
     bool interrupt = take_scan_request() || gpio_get_level(BOARD_EXPANDER_INT_GPIO) == 0;
     bool debounce_due = s_debounce_pending && time_reached(now, s_debounce_due_ms);
-    bool poll_due = time_reached(now, s_next_poll_ms);
-    if (poll_due) {
-        s_next_poll_ms = now + EXPANDER_SLOW_POLL_MS;
-    }
 
     scan_t scan = {
-        .read_expander = interrupt || debounce_due || poll_due,
+        .read_expander = interrupt || debounce_due,
         .now = now,
     };
-    control_bus_priority_t priority = (interrupt || debounce_due) ? CONTROL_BUS_HIGH : CONTROL_BUS_LOW;
+    control_bus_priority_t priority = scan.read_expander ? CONTROL_BUS_HIGH : CONTROL_BUS_LOW;
     esp_err_t err = control_bus_call(priority, scan_bus, &scan, pdMS_TO_TICKS(10));
     if (err == ESP_ERR_TIMEOUT) {
         log_io_error("control bus queue", err);

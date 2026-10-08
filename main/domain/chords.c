@@ -229,7 +229,7 @@ static void invert(int16_t *notes, uint8_t count, uint8_t inversion)
     }
 }
 
-static void sort_notes(int16_t *notes, uint8_t count)
+void synth_pitches_sort(int16_t *notes, uint8_t count)
 {
     for (uint8_t i = 1; i < count; ++i) {
         int16_t value = notes[i];
@@ -259,7 +259,7 @@ static void voice_lead(int16_t *notes, uint8_t count, const synth_chord_request_
 {
     int16_t previous[SYNTH_MAX_CHORD_NOTES];
     for (uint8_t i = 0; i < request->previous_note_count; ++i) previous[i] = request->previous_notes[i];
-    sort_notes(previous, request->previous_note_count);
+    synth_pitches_sort(previous, request->previous_note_count);
     int best_score = INT_MAX;
     int16_t best[6];
     memcpy(best, notes, count * sizeof(*notes));
@@ -271,7 +271,7 @@ static void voice_lead(int16_t *notes, uint8_t count, const synth_chord_request_
         invert(candidate, count, inversion);
         if (!notes_in_range(candidate, count)) continue;
         memcpy(sorted, candidate, count * sizeof(*notes));
-        sort_notes(sorted, count);
+        synth_pitches_sort(sorted, count);
         int sum = 0, previous_sum = 0, score = 0;
         for (uint8_t i = 0; i < count; ++i) sum += sorted[i];
         for (uint8_t i = 0; i < request->previous_note_count; ++i) previous_sum += previous[i];

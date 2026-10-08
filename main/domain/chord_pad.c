@@ -156,11 +156,6 @@ static void append_unique_layer_note(synth_chord_t *layer, uint8_t note)
     layer->notes[layer->note_count++] = note;
 }
 
-static uint8_t slot_from_degree(uint8_t degree)
-{
-    return degree > 0 ? (uint8_t)(degree - 1) : 0;
-}
-
 static bool transient_modifier_applies(const synth_chord_build_context_t *context, uint8_t slot)
 {
     return context->modifier != SYNTH_CHORD_MOD_NONE &&
@@ -231,7 +226,7 @@ bool synth_chord_build_for_degree(const synth_chord_build_context_t *context,
         return false;
     }
 
-    uint8_t slot = slot_from_degree(degree);
+    uint8_t slot = synth_chord_slot_from_degree(degree);
     if (slot >= SYNTH_CHORD_BUTTON_COUNT) {
         return false;
     }

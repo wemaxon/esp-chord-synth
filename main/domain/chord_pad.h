@@ -15,6 +15,12 @@ extern "C" {
  * held chords and voice-leading anchor, key and octave stepping, and chord
  * construction from a button press. */
 
+/* Buttons are numbered 1..7 (scale degrees), slots 0..6. */
+static inline uint8_t synth_chord_slot_from_degree(uint8_t degree)
+{
+    return degree > 0 ? (uint8_t)(degree - 1) : 0;
+}
+
 #define SYNTH_CHORD_PAD_INITIALIZER \
     { \
         .focus_slot = 0, \

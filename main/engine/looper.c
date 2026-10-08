@@ -20,15 +20,6 @@ static _Atomic uint32_t s_max_command_latency_blocks;
 static _Atomic uint32_t s_max_process_us;
 static _Atomic uint32_t s_process_over_budget;
 
-static void update_max(_Atomic uint32_t *maximum, uint32_t value)
-{
-    uint32_t current = atomic_load_explicit(maximum, memory_order_relaxed);
-    while (current < value &&
-           !atomic_compare_exchange_weak_explicit(maximum, &current, value, memory_order_relaxed,
-                                                  memory_order_relaxed)) {
-    }
-}
-
 static void publish_view(void)
 {
     synth_looper_view_t view;
@@ -70,7 +61,7 @@ void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uin
     uint32_t audio_block = atomic_load_explicit(&s_audio_block, memory_order_relaxed);
     synth_looper_queued_command_t entry;
     while (synth_looper_command_queue_pop(&s_commands, &entry)) {
-        update_max(&s_max_command_latency_blocks, audio_block - entry.submitted_block);
+        synth_looper_stat_max(&s_max_command_latency_blocks, audio_block - entry.submitted_block);
         synth_looper_core_apply(&s_core, &entry.command);
     }
     synth_looper_core_process(&s_core, block, record_block, frames, channels);
@@ -85,7 +76,7 @@ uint64_t synth_looper_next_block_frame(void)
 
 void synth_looper_record_process_time(uint32_t process_us, uint32_t audio_block_budget_us)
 {
-    update_max(&s_max_process_us, process_us);
+    synth_looper_stat_max(&s_max_process_us, process_us);
     if (process_us > audio_block_budget_us) {
         atomic_fetch_add_explicit(&s_process_over_budget, 1, memory_order_relaxed);
     }

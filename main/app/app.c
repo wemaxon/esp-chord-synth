@@ -50,11 +50,6 @@ synth_app_state_t g_app = {
     .status = "READY",
 };
 
-uint32_t app_now_ms(void)
-{
-    return pdTICKS_TO_MS(xTaskGetTickCount());
-}
-
 /* Bytes. AMY events are 876 bytes each and sound changes nest several frames
  * that hold one; 4096 overflowed on Juno<->DX7 changes. */
 static const uint32_t APP_TASK_STACK_SIZE = 8192;

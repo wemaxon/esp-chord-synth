@@ -148,6 +148,8 @@ int8_t synth_chord_key_shift(synth_joystick_mode_t mode,
  * Note order retains root/third/fifth/extension identity after inversions.
  * An empty voice-leading history uses the requested manual inversion. */
 int synth_build_chord(const synth_chord_request_t *request, synth_chord_t *chord);
+/* Ascending insertion sort of a few pitches. */
+void synth_pitches_sort(int16_t *notes, uint8_t count);
 
 #ifdef __cplusplus
 }

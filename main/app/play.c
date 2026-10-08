@@ -41,11 +41,6 @@ esp_err_t app_apply_mic_gain(uint8_t percent)
     return ESP_OK;
 }
 
-static uint8_t slot_from_degree(uint8_t degree)
-{
-    return degree > 0 ? (uint8_t)(degree - 1) : 0;
-}
-
 static bool build_chord(uint8_t degree, synth_chord_t *chord)
 {
     synth_chord_build_context_t context = {
@@ -122,7 +117,7 @@ void app_play_degree(uint8_t degree)
         return;
     }
 
-    uint8_t slot = slot_from_degree(degree);
+    uint8_t slot = synth_chord_slot_from_degree(degree);
     g_app.chords.held_chords[slot] = chord;
     g_app.chords.held_chord_valid[slot] = true;
 
@@ -288,7 +283,7 @@ void app_apply_drum_result(const synth_drum_result_t *result)
 
 void app_release_degree(uint8_t degree)
 {
-    uint8_t slot = slot_from_degree(degree);
+    uint8_t slot = synth_chord_slot_from_degree(degree);
     bool was_held = (g_app.chords.held_mask & (1U << slot)) != 0;
     g_app.chords.held_mask &= (uint8_t)~(1U << slot);
     g_app.chords.held_chord_valid[slot] = false;

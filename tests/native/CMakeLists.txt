@@ -82,6 +82,7 @@ native_test(audio_meter
 native_test(looper_track
     main/domain/looper_track.c)
 native_test(rhythm
+    main/domain/chords.c
     main/domain/play.c)
 native_test(amy_event_builder
     main/engine/events.c

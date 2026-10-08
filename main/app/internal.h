@@ -78,12 +78,16 @@ typedef struct {
 
 extern synth_app_state_t g_app;
 
+static inline uint32_t app_now_ms(void)
+{
+    return pdTICKS_TO_MS(xTaskGetTickCount());
+}
+
 
 /* ui.c */
 void synth_app_ui_render(play_ui_screen_t screen);
 
 /* app.c */
-uint32_t app_now_ms(void);
 uint16_t app_current_bpm(void);
 void app_set_status(const char *status);
 void app_update_ui(void);

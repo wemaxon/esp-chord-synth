@@ -11,11 +11,6 @@
 
 static const char *TAG = "SYNTH_APP";
 
-static uint32_t now_ms(void)
-{
-    return pdTICKS_TO_MS(xTaskGetTickCount());
-}
-
 void synth_app_playback_stop_strum(synth_app_state_t *app)
 {
     if (app->play.strum_slot != SYNTH_PLAY_NO_SLOT) {
@@ -31,7 +26,7 @@ void synth_app_playback_start_strum(synth_app_state_t *app, uint8_t slot, const 
     }
 
     ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-    synth_play_start_strum(&app->play, slot, chord, now_ms());
+    synth_play_start_strum(&app->play, slot, chord, app_now_ms());
     snprintf(app->status, sizeof(app->status), "%s", "STRUM");
 }
 
@@ -45,7 +40,7 @@ void synth_app_playback_update_strum(synth_app_state_t *app)
         return;
     }
 
-    uint32_t now = now_ms();
+    uint32_t now = app_now_ms();
     if ((int32_t)(now - app->play.strum_next_ms) < 0) {
         return;
     }
@@ -92,7 +87,7 @@ void synth_app_playback_update_arp(synth_app_state_t *app)
         return;
     }
 
-    uint32_t now = now_ms();
+    uint32_t now = app_now_ms();
     if ((int32_t)(now - app->play.arp_next_ms) < 0) {
         return;
     }
@@ -165,7 +160,7 @@ void synth_app_playback_update_repeat(synth_app_state_t *app)
         return;
     }
 
-    uint32_t now = now_ms();
+    uint32_t now = app_now_ms();
     if ((int32_t)(now - app->play.repeat_next_ms) < 0) {
         return;
     }

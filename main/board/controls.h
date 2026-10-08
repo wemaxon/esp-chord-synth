@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-/* Input acquisition: the eleven switches (PCF8575, interrupt plus slow poll,
+/* Input acquisition: the eleven switches (PCF8575 on its interrupt line,
  * debounced into events), the joystick (ADS1115, calibrated, classified)
  * and the wheel (PCNT encoder). Scanned every 20 ms on its own task. */
 

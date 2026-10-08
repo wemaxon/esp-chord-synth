@@ -334,19 +334,6 @@ uint32_t synth_rhythm_advance_deadline(uint32_t deadline_ms,
     return deadline_ms;
 }
 
-static void sort_notes(uint8_t *notes, uint8_t note_count)
-{
-    for (uint8_t i = 1; i < note_count; ++i) {
-        uint8_t note = notes[i];
-        uint8_t j = i;
-        while (j > 0 && notes[j - 1] > note) {
-            notes[j] = notes[j - 1];
-            --j;
-        }
-        notes[j] = note;
-    }
-}
-
 static uint8_t arp_pattern_note_index(synth_arp_pattern_t pattern,
                                       uint8_t note_count,
                                       uint32_t step_index,
@@ -379,7 +366,7 @@ static uint8_t arp_pattern_note_index(synth_arp_pattern_t pattern,
     }
 }
 
-static void build_fingerpick_step(const uint8_t *notes,
+static void build_fingerpick_step(const int16_t *notes,
                                   uint8_t note_count,
                                   uint32_t step_index,
                                   synth_chord_t *step)
@@ -393,10 +380,10 @@ static void build_fingerpick_step(const uint8_t *notes,
     uint8_t low = (step_index & 1U) != 0 && note_count > 1 ? 1 : 0;
     uint8_t top = (step_index & 2U) != 0 ? alt : high;
 
-    step->notes[0] = notes[low];
+    step->notes[0] = (uint8_t)notes[low];
     step->note_count = 1;
     if (top != low && step->note_count < ARP_MAX_STEP_NOTES) {
-        step->notes[step->note_count++] = notes[top];
+        step->notes[step->note_count++] = (uint8_t)notes[top];
     }
 }
 
@@ -430,13 +417,15 @@ void synth_arp_step_chord(synth_arp_pattern_t pattern,
         return;
     }
 
-    uint8_t notes[SYNTH_MAX_CHORD_NOTES] = {0};
+    int16_t notes[SYNTH_MAX_CHORD_NOTES] = {0};
     uint8_t note_count = source->note_count;
     if (note_count > SYNTH_MAX_CHORD_NOTES) {
         note_count = SYNTH_MAX_CHORD_NOTES;
     }
-    memcpy(notes, source->notes, note_count);
-    sort_notes(notes, note_count);
+    for (uint8_t i = 0; i < note_count; ++i) {
+        notes[i] = source->notes[i];
+    }
+    synth_pitches_sort(notes, note_count);
 
     *step = *source;
     strlcpy(step->name, "ARP", sizeof(step->name));
@@ -447,6 +436,6 @@ void synth_arp_step_chord(synth_arp_pattern_t pattern,
         return;
     }
 
-    step->notes[0] = notes[arp_pattern_note_index(pattern, note_count, step_index, random)];
+    step->notes[0] = (uint8_t)notes[arp_pattern_note_index(pattern, note_count, step_index, random)];
     step->note_count = 1;
 }

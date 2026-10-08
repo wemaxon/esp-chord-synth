@@ -3,7 +3,7 @@
 _Static_assert((SYNTH_LOOPER_COMMAND_CAPACITY & (SYNTH_LOOPER_COMMAND_CAPACITY - 1U)) == 0,
                "looper command capacity must be a power of two");
 
-static void update_max(_Atomic uint32_t *maximum, uint32_t value)
+void synth_looper_stat_max(_Atomic uint32_t *maximum, uint32_t value)
 {
     uint32_t current = atomic_load_explicit(maximum, memory_order_relaxed);
     while (current < value &&
@@ -32,7 +32,7 @@ bool synth_looper_command_queue_push(synth_looper_command_queue_t *queue, const 
 
     queue->commands[head & (SYNTH_LOOPER_COMMAND_CAPACITY - 1U)] = *entry;
     atomic_store_explicit(&queue->head, head + 1U, memory_order_release);
-    update_max(&queue->high_water, depth + 1U);
+    synth_looper_stat_max(&queue->high_water, depth + 1U);
     return true;
 }
 

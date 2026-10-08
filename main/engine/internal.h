@@ -9,6 +9,7 @@
 
 #include "amy.h"
 #include "domain/envelope.h"
+#include "engine/clamp.h"
 #include "domain/sound.h"
 #include "engine/events.h"
 #include "engine/programs.h"
@@ -64,28 +65,6 @@ typedef struct {
 } engine_state_t;
 
 extern engine_state_t g_engine;
-
-static inline float clamp_float(float value, float min_value, float max_value)
-{
-    if (value < min_value) {
-        return min_value;
-    }
-    if (value > max_value) {
-        return max_value;
-    }
-    return value;
-}
-
-static inline uint32_t clamp_u32(uint32_t value, uint32_t min_value, uint32_t max_value)
-{
-    if (value < min_value) {
-        return min_value;
-    }
-    if (value > max_value) {
-        return max_value;
-    }
-    return value;
-}
 
 /* engine.c */
 /* Starts sample_offset frames into the next rendered block (audio task). */

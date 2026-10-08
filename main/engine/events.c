@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+#include "engine/clamp.h"
+
 void amy_event_send_raw_control(const amy_event *control, uint16_t main_osc,
                                  uint16_t pair_osc, bool pair_active)
 {
@@ -27,17 +29,6 @@ void amy_event_send_patch_control(const amy_event *control, uint8_t oscs_per_voi
             amy_add_event(&event);
         }
     }
-}
-
-static float clamp_float(float value, float minimum, float maximum)
-{
-    if (value < minimum) {
-        return minimum;
-    }
-    if (value > maximum) {
-        return maximum;
-    }
-    return value;
 }
 
 void amy_event_apply_envelope(amy_event *event, const synth_envelope_t *envelope)

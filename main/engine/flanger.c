@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "amy.h"
+#include "engine/clamp.h"
 #include "esp_timer.h"
 
 #define FLANGER_BUFFER_LEN 512U
@@ -22,17 +23,6 @@ static float s_buffer[AMY_NCHANS][FLANGER_BUFFER_LEN];
 static uint16_t s_write_index;
 static float s_phase;
 static volatile uint32_t s_last_process_us;
-
-static float clamp_float(float value, float min_value, float max_value)
-{
-    if (value < min_value) {
-        return min_value;
-    }
-    if (value > max_value) {
-        return max_value;
-    }
-    return value;
-}
 
 static float delay_sample(uint8_t channel, float delay_samples)
 {

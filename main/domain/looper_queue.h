@@ -31,6 +31,9 @@ typedef struct {
     _Atomic uint32_t rejected;
 } synth_looper_command_queue_t;
 
+/* Raises a statistic to value (relaxed, lock-free). */
+void synth_looper_stat_max(_Atomic uint32_t *maximum, uint32_t value);
+
 void synth_looper_command_queue_init(synth_looper_command_queue_t *queue);
 /* False when full: the command is rejected, accepted ones keep their order. */
 bool synth_looper_command_queue_push(synth_looper_command_queue_t *queue, const synth_looper_queued_command_t *entry);
