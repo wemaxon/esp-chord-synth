@@ -11,10 +11,12 @@ report captured from the target WT0132P4 device.
 
 ## Architecture and real-time contract
 
-The diagnostic meter has two render taps:
+The meter is the audio tap (`synth_amy_audio_set_tap`), installed by the
+runner for the sweep. It measures one of two stages:
 
-- `dry`: directly after `amy_update()`, before flanger and looper processing;
-- `output`: after all DSP and immediately before the blocking I2S write.
+- `dry`: directly after `amy_update()` (the flanger runs inside it), before
+  loop playback;
+- `output`: after all DSP, exactly what goes to the blocking I2S write.
 
 The audio task exclusively owns K-weighting filter state, peak/RMS accumulators,
 the 400 ms momentary window, and exposure accumulation. The app task sends one
@@ -23,14 +25,14 @@ callback takes no mutex, allocates no memory, and emits no log output. Each
 record includes the maximum meter execution time and deadline-miss count.
 K-weighting coefficients are derived once at meter initialization from AMY's
 actual stream sample rate; coefficient calculation never runs on the audio path.
-The request also owns optional fixture start/stop hooks. The audio task invokes
-them immediately before rendering a block, so metering and note onset share one
+The request also owns optional fixture start/stop hooks. The meter invokes
+them at the tap's block-begin stage, immediately before a block is rendered, so metering and note onset share one
 deterministic boundary and melodic note-off occurs after an exact whole-block
 hold interval.
 
-Normal builds leave Kconfig `CONFIG_SYNTH_LEVEL_CALIBRATION` off: the render
-tap calls are compiled out and the meter (`engine/meter.c`) and runner
-(`app/level_cal.c`) are not built.
+Normal builds leave Kconfig `CONFIG_SYNTH_LEVEL_CALIBRATION` off: the meter
+(`engine/meter.c`) and runner (`app/level_cal.c`) are not built, and the audio
+task calls no tap unless one is installed.
 
 ## Fixture specification
 
