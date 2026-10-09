@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "engine/internal.h"
 #include "esp_heap_caps.h"
 
 #define MIC_FADE_MS 5U

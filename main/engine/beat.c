@@ -1,6 +1,7 @@
 #include "engine/beat.h"
 
 #include "engine/drum_kits.h"
+#include "engine/internal.h"
 
 static synth_beat_mailbox_t s_mailbox;
 /* Audio-task state. */

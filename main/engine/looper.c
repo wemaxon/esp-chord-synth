@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "domain/looper_queue.h"
+#include "engine/internal.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"

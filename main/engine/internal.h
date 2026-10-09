@@ -13,6 +13,7 @@
 #include "domain/sound.h"
 #include "engine/events.h"
 #include "engine/programs.h"
+#include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
@@ -116,5 +117,22 @@ void engine_release_patch_synth(void);
 float engine_external_coef(uint16_t channel);
 void engine_send_chorus(bool enabled);
 void engine_reset_synth_bus_fx(void);
+
+/* Engine lifecycle and audio-task entry points of the mic, looper and beat
+ * services (their app-facing API is in their own headers). */
+esp_err_t synth_mic_sample_init(uint32_t sample_rate_hz, uint32_t max_seconds);
+void synth_mic_sample_process_input(const int16_t *interleaved,
+                                    uint32_t frames,
+                                    uint8_t channels,
+                                    uint8_t input_channel);
+esp_err_t synth_looper_init(uint32_t sample_rate_hz);
+/* Audio task: applies queued commands, then mixes and records one block. */
+void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uint32_t frames, uint8_t channels);
+/* Audio task: the frame index of the next block to be processed. */
+uint64_t synth_looper_next_block_frame(void);
+void synth_looper_record_process_time(uint32_t process_us, uint32_t audio_block_budget_us);
+/* Audio task, right before rendering the block starting at block_start_frame:
+ * sends that block's drum hits with their sample offsets. */
+void synth_beat_render_block(uint64_t block_start_frame, uint32_t frames, uint32_t sample_rate);
 
 #endif

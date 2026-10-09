@@ -29,15 +29,10 @@ typedef struct {
 /* Longest recording; the sample buffer is preallocated in PSRAM. */
 #define SYNTH_MIC_SAMPLE_MAX_SECONDS 3
 
-esp_err_t synth_mic_sample_init(uint32_t sample_rate_hz, uint32_t max_seconds);
 esp_err_t synth_mic_sample_begin(float digital_gain);
 void synth_mic_sample_request_stop(void);
 void synth_mic_sample_cancel(void);
 bool synth_mic_sample_is_recording(void);
-void synth_mic_sample_process_input(const int16_t *interleaved,
-                                    uint32_t frames,
-                                    uint8_t channels,
-                                    uint8_t input_channel);
 esp_err_t synth_mic_sample_analyze(void);
 void synth_mic_sample_mark_installed(bool installed);
 void synth_mic_sample_snapshot(synth_mic_sample_snapshot_t *snapshot);

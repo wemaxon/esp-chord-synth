@@ -31,12 +31,6 @@ typedef struct {
     uint32_t process_over_budget;
 } synth_looper_diagnostics_t;
 
-esp_err_t synth_looper_init(uint32_t sample_rate_hz);
-/* Audio task: applies queued commands, then mixes and records one block. */
-void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uint32_t frames, uint8_t channels);
-/* Audio task: the frame index of the next block to be processed. */
-uint64_t synth_looper_next_block_frame(void);
-void synth_looper_record_process_time(uint32_t process_us, uint32_t audio_block_budget_us);
 
 esp_err_t synth_looper_click(uint16_t bpm);
 /* A running beat's grid: anchor_frame is the audio frame of its step 0.
