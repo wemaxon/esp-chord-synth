@@ -112,23 +112,25 @@ static const modifier_definition_t MODIFIERS[SYNTH_CHORD_MOD_COUNT] = {
 #undef MOD
 
 typedef struct {
-    const char *name;
-    bool available;
+    const char *name; /* NULL: a value that is not offered */
     uint8_t steps[7];
 } scale_definition_t;
 
 /* Button chords stack diatonic thirds on each scale degree. */
-static const scale_definition_t SCALES[SYNTH_SCALE_COUNT] = {
-    [SYNTH_SCALE_MAJOR] = {"MAJOR", true, {0, 2, 4, 5, 7, 9, 11}},
-    [SYNTH_SCALE_NATURAL_MINOR] = {"MINOR", true, {0, 2, 3, 5, 7, 8, 10}},
-    [SYNTH_SCALE_HARMONIC_MINOR] = {"HARM MIN", true, {0, 2, 3, 5, 7, 8, 11}},
-    [SYNTH_SCALE_MELODIC_MINOR] = {"MELOD MIN", true, {0, 2, 3, 5, 7, 9, 11}},
-    [SYNTH_SCALE_MAJOR_PENTATONIC] = {"MAJ PEN", false, {0}},
-    [SYNTH_SCALE_MINOR_PENTATONIC] = {"MIN PEN", false, {0}},
-    [SYNTH_SCALE_BLUES] = {"BLUES", false, {0}},
-    [SYNTH_SCALE_DORIAN] = {"DORIAN", true, {0, 2, 3, 5, 7, 9, 10}},
-    [SYNTH_SCALE_MIXOLYDIAN] = {"MIXOLYD", true, {0, 2, 4, 5, 7, 9, 10}},
-    [SYNTH_SCALE_LYDIAN] = {"LYDIAN", true, {0, 2, 4, 6, 7, 9, 11}},
+static const scale_definition_t SCALES[SYNTH_SCALE_LYDIAN + 1] = {
+    [SYNTH_SCALE_MAJOR] = {"MAJOR", {0, 2, 4, 5, 7, 9, 11}},
+    [SYNTH_SCALE_NATURAL_MINOR] = {"MINOR", {0, 2, 3, 5, 7, 8, 10}},
+    [SYNTH_SCALE_HARMONIC_MINOR] = {"HARM MIN", {0, 2, 3, 5, 7, 8, 11}},
+    [SYNTH_SCALE_MELODIC_MINOR] = {"MELOD MIN", {0, 2, 3, 5, 7, 9, 11}},
+    [SYNTH_SCALE_DORIAN] = {"DORIAN", {0, 2, 3, 5, 7, 9, 10}},
+    [SYNTH_SCALE_MIXOLYDIAN] = {"MIXOLYD", {0, 2, 4, 5, 7, 9, 10}},
+    [SYNTH_SCALE_LYDIAN] = {"LYDIAN", {0, 2, 4, 6, 7, 9, 11}},
+};
+
+/* The Sound/FX menu steps through the offered scales in this order. */
+static const synth_scale_t SCALE_ORDER[] = {
+    SYNTH_SCALE_MAJOR, SYNTH_SCALE_NATURAL_MINOR, SYNTH_SCALE_HARMONIC_MINOR, SYNTH_SCALE_MELODIC_MINOR,
+    SYNTH_SCALE_DORIAN, SYNTH_SCALE_MIXOLYDIAN, SYNTH_SCALE_LYDIAN,
 };
 static const char *const KEY_NAMES[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static const char *const BASS_NAMES[] = {"OFF", "ROOT", "SLASH"};
@@ -159,11 +161,11 @@ const char *synth_key_name(synth_key_t key)
 }
 const char *synth_scale_name(synth_scale_t scale)
 {
-    return (unsigned)scale < SYNTH_SCALE_COUNT ? SCALES[scale].name : "?";
+    return SCALES[scale].name;
 }
-static bool synth_scale_is_available(synth_scale_t scale)
+static bool scale_offered(synth_scale_t scale)
 {
-    return (unsigned)scale < SYNTH_SCALE_COUNT && SCALES[scale].available;
+    return (unsigned)scale <= SYNTH_SCALE_LYDIAN && SCALES[scale].name != NULL;
 }
 const char *synth_bass_mode_name(synth_bass_mode_t mode)
 {
@@ -182,14 +184,12 @@ static int abs_int(int value) { return value < 0 ? -value : value; }
 
 synth_scale_t synth_scale_step(synth_scale_t scale, int8_t steps)
 {
-    int value = synth_scale_is_available(scale) ? (int)scale : (int)SYNTH_SCALE_MAJOR;
-    int direction = steps < 0 ? -1 : 1;
-    for (int remaining = abs_int(steps); remaining > 0; --remaining) {
-        do {
-            value = wrap_index(value, direction, SYNTH_SCALE_COUNT);
-        } while (!SCALES[value].available);
+    int count = (int)(sizeof(SCALE_ORDER) / sizeof(SCALE_ORDER[0]));
+    int index = 0;
+    while (SCALE_ORDER[index] != scale) {
+        ++index;
     }
-    return (synth_scale_t)value;
+    return SCALE_ORDER[wrap_index(index, steps, count)];
 }
 synth_bass_mode_t synth_bass_mode_step(synth_bass_mode_t mode, int8_t steps)
 {
@@ -325,7 +325,7 @@ static void append_name(char name[16], const char *part)
 int synth_build_chord(const synth_chord_request_t *request, synth_chord_t *chord)
 {
     if ((unsigned)request->key >= SYNTH_KEY_COUNT ||
-        !synth_scale_is_available(request->scale) ||
+        !scale_offered(request->scale) ||
         request->degree == 0 || request->degree > SYNTH_CHORD_BUTTON_COUNT ||
         (unsigned)request->modifier >= SYNTH_CHORD_MOD_COUNT ||
         (unsigned)request->bass_mode >= SYNTH_BASS_MODE_COUNT ||

@@ -24,10 +24,6 @@ typedef enum {
     SYNTH_PLAY_MODE_DRUM_MODE,
     SYNTH_PLAY_MODE_DRUM_LOOPS,
     SYNTH_PLAY_MODE_AUTO_DRUM,
-    SYNTH_PLAY_MODE_SEQUENCER,
-    SYNTH_PLAY_MODE_RHYTHM_GAME,
-    SYNTH_PLAY_MODE_EAR_TRAINER,
-    SYNTH_PLAY_MODE_TUNER,
     SYNTH_PLAY_MODE_MIXER,
     SYNTH_PLAY_MODE_COUNT,
 } synth_play_mode_t;
@@ -71,7 +67,6 @@ typedef enum {
 
 const char *synth_play_mode_name(synth_play_mode_t mode);
 const char *synth_play_mode_short_name(synth_play_mode_t mode);
-bool synth_play_mode_is_implemented(synth_play_mode_t mode);
 synth_play_mode_t synth_play_mode_step(synth_play_mode_t mode, int8_t steps);
 synth_play_mode_t synth_play_mode_quick_select(uint8_t chord_button);
 

@@ -194,7 +194,7 @@ once per direction edge, including held chords. Borrow shifts the chord root,
 not the selected key. A Chord Lock stores its key and stays pinned to it; key
 steps that carry the global octave (B/C) are cancelled per lock so the locked
 pitch does not jump, while deliberate global octave changes still move it.
-Existing enum values are retained, with new modes/modifiers appended.
+Joystick modes and chord modifiers keep their enum values; new ones are appended.
 `synth_scale_t` keeps values 4-6 free for major/minor pentatonic and blues.
 
 Deliberate policies:
@@ -206,14 +206,15 @@ Deliberate policies:
 - Default Left turns major and minor chords diminished and the diminished
   chord minor. Up (flip) on the diminished chord gives minor, and sus/aug
   directions on it use the same formulas as other chords.
-- Seven of the ten scales are implemented: Major, Natural/Harmonic/Melodic
-  Minor, Dorian, Mixolydian, Lydian. Each button stacks the scale's own third
+- Seven scales are offered: Major,
+  Natural/Harmonic/Melodic Minor, Dorian, Mixolydian, Lydian. Each button stacks the scale's own third
   and fifth on its degree. Augmented degrees (harmonic/melodic minor III+) take
   the major column for joystick modifiers. Major
-  Pentatonic, Minor Pentatonic and Blues stay reserved in the enum but are
-  skipped by the selector and rejected by the engine: their seven-button chords
-  are not published. No guessed
+  Pentatonic, Minor Pentatonic and Blues (values 4-6, left as a gap in
+  `synth_scale_t`) are not offered: their seven-button chords are not
+  published. No guessed table;
   define a chord table to add them.
+- Eleven play modes exist. No others are offered (no placeholders in the mode menu).
 - Per-button and global octave shifts are both -2..+2. Where combined shifts
   exceed MIDI, the root folds down whole octaves before voicing.
 - Inversions are per button only; there is no setting for all seven.

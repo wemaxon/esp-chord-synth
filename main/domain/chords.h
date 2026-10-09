@@ -31,20 +31,17 @@ typedef enum {
     SYNTH_KEY_COUNT,
 } synth_key_t;
 
-/* Menu order. Pentatonic and blues button
- * chords are not published; those scales are reserved and unavailable. */
+/* Values 4-6 are reserved for the
+ * major/minor pentatonic and blues scales, which have no chord table
+ * so far, so they are not offered. */
 typedef enum {
     SYNTH_SCALE_MAJOR = 0,
-    SYNTH_SCALE_NATURAL_MINOR,
-    SYNTH_SCALE_HARMONIC_MINOR,
-    SYNTH_SCALE_MELODIC_MINOR,
-    SYNTH_SCALE_MAJOR_PENTATONIC,
-    SYNTH_SCALE_MINOR_PENTATONIC,
-    SYNTH_SCALE_BLUES,
-    SYNTH_SCALE_DORIAN,
-    SYNTH_SCALE_MIXOLYDIAN,
-    SYNTH_SCALE_LYDIAN,
-    SYNTH_SCALE_COUNT,
+    SYNTH_SCALE_NATURAL_MINOR = 1,
+    SYNTH_SCALE_HARMONIC_MINOR = 2,
+    SYNTH_SCALE_MELODIC_MINOR = 3,
+    SYNTH_SCALE_DORIAN = 7,
+    SYNTH_SCALE_MIXOLYDIAN = 8,
+    SYNTH_SCALE_LYDIAN = 9,
 } synth_scale_t;
 
 typedef enum {

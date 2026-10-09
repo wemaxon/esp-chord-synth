@@ -18,19 +18,5 @@ delete it when it is done. Newest at the top of each section.
 
 ## Small cleanups
 
-- Three int16 saturate functions with different rounding (`looper_take.c`
-  float with rounding, `mic_dsp.c` int64, the synth-bus conversion in
-  `engine/engine.c` truncating). Unifying changes output bits slightly.
-- Frame/millisecond conversions are written inline in several places (ui.c
-  does it in 32 bits, looper.c in 64); the dB/gain conversions likewise.
-- The OLED text width (21 columns) is a magic number in buffers and `%.21s`
-  formats; `display_rowf` could truncate to it.
-- `synth_amy_set_volume(percent / 100.0f)` is written twice in app.
-- `control_bus_call` creates and deletes a semaphore per call (about 60/s);
-  a task notification would avoid the heap traffic.
-- `synth_metronome_sample` does 64-bit division per sample while a click
-  runs; the beat phase could be stepped per sample instead.
 - The virtual-input API in `board/controls.h` is test-only but always
   compiled (the linker drops it in normal builds).
-- Placeholder scales (`MAJ PEN`, `MIN PEN`, `BLUES`) and play modes are kept
-  unavailable to mirror the chord UI; removing them is a product decision.

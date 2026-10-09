@@ -18,10 +18,6 @@ static const char *PLAY_MODE_NAMES[SYNTH_PLAY_MODE_COUNT] = {
     [SYNTH_PLAY_MODE_DRUM_MODE] = "DRUM MODE",
     [SYNTH_PLAY_MODE_DRUM_LOOPS] = "DRUM LOOP",
     [SYNTH_PLAY_MODE_AUTO_DRUM] = "AUTO DRUM",
-    [SYNTH_PLAY_MODE_SEQUENCER] = "SEQ",
-    [SYNTH_PLAY_MODE_RHYTHM_GAME] = "RHYTHM GAME",
-    [SYNTH_PLAY_MODE_EAR_TRAINER] = "EAR TRAIN",
-    [SYNTH_PLAY_MODE_TUNER] = "TUNER",
     [SYNTH_PLAY_MODE_MIXER] = "MIXER",
 };
 
@@ -36,10 +32,6 @@ static const char *PLAY_MODE_SHORT_NAMES[SYNTH_PLAY_MODE_COUNT] = {
     [SYNTH_PLAY_MODE_DRUM_MODE] = "DRUM",
     [SYNTH_PLAY_MODE_DRUM_LOOPS] = "BEAT",
     [SYNTH_PLAY_MODE_AUTO_DRUM] = "AUTO",
-    [SYNTH_PLAY_MODE_SEQUENCER] = "SEQ",
-    [SYNTH_PLAY_MODE_RHYTHM_GAME] = "GAME",
-    [SYNTH_PLAY_MODE_EAR_TRAINER] = "EAR",
-    [SYNTH_PLAY_MODE_TUNER] = "TUNER",
     [SYNTH_PLAY_MODE_MIXER] = "MIX",
 };
 
@@ -90,26 +82,6 @@ const char *synth_play_mode_name(synth_play_mode_t mode)
 const char *synth_play_mode_short_name(synth_play_mode_t mode)
 {
     return mode < SYNTH_PLAY_MODE_COUNT ? PLAY_MODE_SHORT_NAMES[mode] : "?";
-}
-
-bool synth_play_mode_is_implemented(synth_play_mode_t mode)
-{
-    switch (mode) {
-    case SYNTH_PLAY_MODE_PLAY:
-    case SYNTH_PLAY_MODE_STRUM:
-    case SYNTH_PLAY_MODE_LEAD:
-    case SYNTH_PLAY_MODE_DRONE:
-    case SYNTH_PLAY_MODE_ARPEGGIO:
-    case SYNTH_PLAY_MODE_REPEAT:
-    case SYNTH_PLAY_MODE_MIC_SAMPLE:
-    case SYNTH_PLAY_MODE_DRUM_MODE:
-    case SYNTH_PLAY_MODE_DRUM_LOOPS:
-    case SYNTH_PLAY_MODE_AUTO_DRUM:
-    case SYNTH_PLAY_MODE_MIXER:
-        return true;
-    default:
-        return false;
-    }
 }
 
 synth_play_mode_t synth_play_mode_step(synth_play_mode_t mode, int8_t steps)

@@ -84,11 +84,11 @@ int host_vector_chord_scales(void)
     /* Augmented degrees follow the major column for joystick modifiers. */
     request.modifier = SYNTH_CHORD_MOD_DIM_OR_MINOR;
     if (synth_build_chord(&request, &chord) || !matches(&chord, "D#dim", (uint8_t[]){63,66,69}, 3)) return 0;
-    /* Pentatonic/blues have no chord table. */
-    request.scale = SYNTH_SCALE_MAJOR_PENTATONIC;
+    /* Values 4-6 (pentatonic/blues: no chord table) are not offered. */
+    request.scale = (synth_scale_t)4;
     chord.note_count = 99;
     if (synth_build_chord(&request, &chord) != -1 || chord.note_count != 99) return 0;
-    request.scale = SYNTH_SCALE_COUNT;
+    request.scale = (synth_scale_t)10;
     if (synth_build_chord(&request, &chord) != -1) return 0;
     return synth_scale_step(SYNTH_SCALE_MELODIC_MINOR, 1) == SYNTH_SCALE_DORIAN &&
            synth_scale_step(SYNTH_SCALE_DORIAN, -1) == SYNTH_SCALE_MELODIC_MINOR &&

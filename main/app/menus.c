@@ -223,11 +223,7 @@ static void cycle_mode_param(void)
         app_set_status(synth_drum_loop_variation_short_name(g_app.drums.loop.variation));
         break;
     default:
-        if (!synth_play_mode_is_implemented(g_app.mode)) {
-            app_warn_unimplemented_mode(g_app.mode);
-        } else {
-            app_set_status("NO PARAM");
-        }
+        app_set_status("NO PARAM");
         break;
     }
     app_update_ui();
@@ -248,8 +244,7 @@ static synth_wheel_target_t current_wheel_target(uint32_t pressed)
         synth_mixer_first_held_track(&g_app.mixer) < SYNTH_LOOPER_TRACK_COUNT) {
         return SYNTH_WHEEL_TARGET_LOOPER_TRACK;
     }
-    if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
-        synth_play_mode_is_implemented(g_app.mode)) {
+    if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE) {
         return synth_mic_sample_is_recording()
                    ? SYNTH_WHEEL_TARGET_NONE
                    : SYNTH_WHEEL_TARGET_MIC_GAIN;
@@ -364,8 +359,7 @@ void app_step_mode(int8_t steps)
         return;
     }
 
-    if (previous == SYNTH_PLAY_MODE_MIC_SAMPLE &&
-        synth_play_mode_is_implemented(previous)) {
+    if (previous == SYNTH_PLAY_MODE_MIC_SAMPLE) {
         synth_mic_sample_cancel();
     }
 
@@ -397,8 +391,7 @@ void app_step_mode(int8_t steps)
         synth_play_clear_arp_sources(&g_app.play, app_now_ms());
         synth_looper_nav_hide(&g_app.looper);
         app_set_status("MIXER");
-    } else if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
-               synth_play_mode_is_implemented(g_app.mode)) {
+    } else if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
         synth_chord_pad_clear_held(&g_app.chords);
         strlcpy(g_app.chord_name, "MIC SAMPLE", sizeof(g_app.chord_name));
@@ -412,15 +405,12 @@ void app_step_mode(int8_t steps)
         synth_chord_pad_clear_held(&g_app.chords);
         strlcpy(g_app.chord_name, synth_play_mode_short_name(g_app.mode), sizeof(g_app.chord_name));
         app_set_status(synth_drum_kit_name(g_app.drums.loop.kit));
-    } else if (synth_play_mode_is_implemented(g_app.mode) && g_app.chords.held_mask != 0) {
+    } else if (g_app.chords.held_mask != 0) {
         app_refresh_held_chords();
-    } else if (!synth_play_mode_is_implemented(g_app.mode)) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-        app_warn_unimplemented_mode(g_app.mode);
     }
 
     ESP_LOGI(TAG, "mode=%s", synth_play_mode_name(g_app.mode));
-    if (synth_play_mode_is_implemented(g_app.mode) && !synth_drum_modes_use_buttons(g_app.mode)) {
+    if (!synth_drum_modes_use_buttons(g_app.mode)) {
         app_set_status("MODE CHANGED");
     }
     app_update_ui();

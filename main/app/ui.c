@@ -155,8 +155,7 @@ static void draw_octave_marker(pocket_oled_t *display, const play_ui_model_t *mo
 
 static void draw_home(pocket_oled_t *display, const play_ui_model_t *model)
 {
-    if (model->mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
-        synth_play_mode_is_implemented(model->mode)) {
+    if (model->mode == SYNTH_PLAY_MODE_MIC_SAMPLE) {
         draw_header(display, "MIC SAMPLE");
         float gain = synth_mic_gain_from_percent(model->mic_gain_percent);
         display_rowf(display, 2, "GAIN %.1fx", (double)gain);
@@ -257,8 +256,7 @@ static void draw_mode_param(pocket_oled_t *display, int row, const play_ui_model
     case SYNTH_PLAY_MODE_DRONE:
         pocket_oled_draw_text_row(display, row, "TOGGLE CHORD");
         break;
-    default:
-        pocket_oled_draw_text_row(display, row, "WARN: NOT IMPLEMENTED");
+    case SYNTH_PLAY_MODE_COUNT:
         break;
     }
 }

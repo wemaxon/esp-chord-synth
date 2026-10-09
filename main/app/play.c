@@ -55,12 +55,6 @@ static bool build_chord(uint8_t degree, synth_chord_t *chord)
     return synth_chord_build_for_degree(&context, degree, chord);
 }
 
-void app_warn_unimplemented_mode(synth_play_mode_t mode)
-{
-    ESP_LOGW(TAG, "play mode %s is visible in UI but not implemented yet", synth_play_mode_name(mode));
-    app_set_status("WARN MODE TODO");
-}
-
 static bool build_play_layer(synth_chord_t *layer)
 {
     uint8_t slash_bass_slot = synth_chord_bass_slot(UINT8_MAX,
@@ -111,13 +105,6 @@ void app_play_degree(uint8_t degree)
     uint8_t slot = synth_chord_slot_from_degree(degree);
     g_app.chords.held_chords[slot] = chord;
     g_app.chords.held_chord_valid[slot] = true;
-
-    if (!synth_play_mode_is_implemented(g_app.mode)) {
-        app_warn_unimplemented_mode(g_app.mode);
-        strlcpy(g_app.chord_name, chord.name, sizeof(g_app.chord_name));
-        app_update_ui();
-        return;
-    }
 
     if (g_app.mode == SYNTH_PLAY_MODE_ARPEGGIO) {
         synth_play_queue_arp_source(&g_app.play, slot, &chord, app_now_ms());
@@ -378,9 +365,7 @@ void app_apply_mode_button_combo(uint8_t degree)
     } else {
         synth_play_mode_t next = synth_play_mode_quick_select(degree);
         app_step_mode((int8_t)((int)next - (int)g_app.mode));
-        if (synth_play_mode_is_implemented(g_app.mode)) {
-            app_set_status(synth_play_mode_short_name(g_app.mode));
-        }
+        app_set_status(synth_play_mode_short_name(g_app.mode));
     }
     app_update_ui();
 }
@@ -419,8 +404,7 @@ void app_handle_chord_event(const control_event_t *event)
             return;
         }
 
-        if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
-            synth_play_mode_is_implemented(g_app.mode)) {
+        if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE) {
             if (degree != 1) {
                 app_set_status("USE BUTTON 1");
                 app_update_ui();
@@ -477,8 +461,7 @@ void app_handle_chord_event(const control_event_t *event)
         g_app.chords.focus_slot = slot;
         app_play_degree(degree);
     } else {
-        if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE &&
-            synth_play_mode_is_implemented(g_app.mode)) {
+        if (g_app.mode == SYNTH_PLAY_MODE_MIC_SAMPLE) {
             return;
         }
         if (handle_mixer_chord_event(event, degree)) {

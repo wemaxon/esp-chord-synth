@@ -95,7 +95,6 @@ void app_publish_beat_grid(void);
 
 /* play.c */
 esp_err_t app_apply_mic_gain(uint8_t percent);
-void app_warn_unimplemented_mode(synth_play_mode_t mode);
 void app_play_degree(uint8_t degree);
 void app_refresh_held_chords(void);
 void app_apply_mixer_result(const synth_mixer_result_t *result);
