@@ -8,6 +8,7 @@
 #include "engine/engine.h"
 #include "domain/chord_pad.h"
 #include "domain/play.h"
+#include "domain/timing.h"
 
 static const char *TAG = "SYNTH_APP";
 
@@ -41,7 +42,7 @@ void synth_app_playback_update_strum(synth_app_state_t *app)
     }
 
     uint32_t now = app_now_ms();
-    if ((int32_t)(now - app->play.strum_next_ms) < 0) {
+    if (!synth_time_reached(now, app->play.strum_next_ms)) {
         return;
     }
 
@@ -88,7 +89,7 @@ void synth_app_playback_update_arp(synth_app_state_t *app)
     }
 
     uint32_t now = app_now_ms();
-    if ((int32_t)(now - app->play.arp_next_ms) < 0) {
+    if (!synth_time_reached(now, app->play.arp_next_ms)) {
         return;
     }
 
@@ -161,7 +162,7 @@ void synth_app_playback_update_repeat(synth_app_state_t *app)
     }
 
     uint32_t now = app_now_ms();
-    if ((int32_t)(now - app->play.repeat_next_ms) < 0) {
+    if (!synth_time_reached(now, app->play.repeat_next_ms)) {
         return;
     }
 

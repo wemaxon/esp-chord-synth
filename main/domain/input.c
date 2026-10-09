@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#include "domain/numeric.h"
+
 static const char *const SWITCH_NAMES[CONTROL_SWITCH_COUNT] = {
     "1", "2", "3", "4", "5", "6", "7", "J", "K", "M", "S",
 };
@@ -122,22 +124,11 @@ bool input_event_queue_pop(input_event_queue_t *queue, control_event_t *event)
     return true;
 }
 
-static float clamp_signed_unit(float value)
-{
-    if (value < -1.0f) {
-        return -1.0f;
-    }
-    if (value > 1.0f) {
-        return 1.0f;
-    }
-    return value;
-}
-
 float input_axis_normalize(int16_t raw, int16_t min_raw, int16_t center_raw, int16_t max_raw, bool invert)
 {
     int32_t centered = (int32_t)raw - center_raw;
     int32_t span = centered > 0 ? (int32_t)max_raw - center_raw : (int32_t)center_raw - min_raw;
-    float value = span > 0 ? clamp_signed_unit((float)centered / (float)span) : 0.0f;
+    float value = span > 0 ? clamp_float((float)centered / (float)span, -1.0f, 1.0f) : 0.0f;
     return invert ? -value : value;
 }
 

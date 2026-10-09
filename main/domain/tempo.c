@@ -1,17 +1,13 @@
 #include "domain/tempo.h"
 #include <stddef.h>
 
+#include "domain/numeric.h"
+
 static const uint32_t TAP_RESET_MS = 2000;
 
 static uint16_t clamp_bpm(int bpm)
 {
-    if (bpm < SYNTH_TEMPO_MIN_BPM) {
-        return SYNTH_TEMPO_MIN_BPM;
-    }
-    if (bpm > SYNTH_TEMPO_MAX_BPM) {
-        return SYNTH_TEMPO_MAX_BPM;
-    }
-    return (uint16_t)bpm;
+    return (uint16_t)clamp_int(bpm, SYNTH_TEMPO_MIN_BPM, SYNTH_TEMPO_MAX_BPM);
 }
 
 uint16_t synth_tempo_bpm(const synth_tempo_t *tempo)

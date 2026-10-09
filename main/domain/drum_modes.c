@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+#include "domain/timing.h"
+
 #define DRUM_BIT(voice) ((uint8_t)(1U << (uint8_t)(voice)))
 
 static bool direction_rate(control_joystick_direction_t direction, synth_rhythm_rate_t *rate)
@@ -227,7 +229,7 @@ uint8_t synth_drum_modes_update(synth_drum_modes_t *drums,
     for (uint8_t voice = 0; voice < SYNTH_DRUM_VOICE_COUNT; ++voice) {
         uint8_t bit = DRUM_BIT(voice);
         if ((drums->auto_mask & bit) == 0 ||
-            (int32_t)(now_ms - drums->auto_next_ms[voice]) < 0) {
+            !synth_time_reached(now_ms, drums->auto_next_ms[voice])) {
             continue;
         }
         hits |= bit;

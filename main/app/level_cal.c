@@ -20,6 +20,7 @@
 #include "engine/drum_kits.h"
 #include "domain/level_gain.h"
 #include "domain/sound.h"
+#include "domain/timing.h"
 
 static const char *TAG = "LEVEL_CAL";
 
@@ -116,7 +117,7 @@ static esp_err_t wait_for_session(uint32_t session_id,
             return ESP_OK;
         }
         vTaskDelay(pdMS_TO_TICKS(1));
-    } while ((int32_t)(deadline - xTaskGetTickCount()) > 0);
+    } while (!synth_time_reached(xTaskGetTickCount(), deadline));
     return ESP_ERR_TIMEOUT;
 }
 

@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+#include "domain/numeric.h"
+
 #define DRUM_BIT(voice) ((uint8_t)(1U << (uint8_t)(voice)))
 
 static const char *const KIT_NAMES[SYNTH_DRUM_KIT_COUNT] = {
@@ -210,11 +212,7 @@ synth_drum_kit_t synth_drum_kit_for_button(uint8_t button)
 
 synth_drum_kit_t synth_drum_kit_step(synth_drum_kit_t kit, int8_t steps)
 {
-    int value = (int)kit + steps;
-    while (value < 0) {
-        value += SYNTH_DRUM_KIT_COUNT;
-    }
-    return (synth_drum_kit_t)(value % SYNTH_DRUM_KIT_COUNT);
+    return (synth_drum_kit_t)wrap_index((int)kit, steps, SYNTH_DRUM_KIT_COUNT);
 }
 
 synth_drum_voice_t synth_drum_voice_for_button(uint8_t button)
@@ -236,11 +234,7 @@ synth_drum_loop_style_t synth_drum_loop_style_for_button(uint8_t button)
 synth_drum_loop_variation_t synth_drum_loop_variation_step(synth_drum_loop_variation_t variation,
                                                            int8_t steps)
 {
-    int value = (int)variation + steps;
-    while (value < 0) {
-        value += SYNTH_DRUM_LOOP_VARIATION_COUNT;
-    }
-    return (synth_drum_loop_variation_t)(value % SYNTH_DRUM_LOOP_VARIATION_COUNT);
+    return (synth_drum_loop_variation_t)wrap_index((int)variation, steps, SYNTH_DRUM_LOOP_VARIATION_COUNT);
 }
 
 synth_drum_pattern_step_t synth_drum_pattern_step(synth_drum_loop_style_t style,

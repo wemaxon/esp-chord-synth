@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "domain/numeric.h"
+
 /* See maintenance.md for
  * source conflicts and the explicitly chosen local voicing policies. */
 typedef struct {
@@ -178,29 +180,24 @@ const char *synth_chord_modifier_name(synth_chord_modifier_t modifier)
 
 static int abs_int(int value) { return value < 0 ? -value : value; }
 
-static int wrap_step(int value, int steps, int count)
-{
-    int result = (value % count + steps) % count;
-    return result < 0 ? result + count : result;
-}
 synth_scale_t synth_scale_step(synth_scale_t scale, int8_t steps)
 {
     int value = synth_scale_is_available(scale) ? (int)scale : (int)SYNTH_SCALE_MAJOR;
     int direction = steps < 0 ? -1 : 1;
     for (int remaining = abs_int(steps); remaining > 0; --remaining) {
         do {
-            value = wrap_step(value, direction, SYNTH_SCALE_COUNT);
+            value = wrap_index(value, direction, SYNTH_SCALE_COUNT);
         } while (!SCALES[value].available);
     }
     return (synth_scale_t)value;
 }
 synth_bass_mode_t synth_bass_mode_step(synth_bass_mode_t mode, int8_t steps)
 {
-    return (synth_bass_mode_t)wrap_step((int)mode, steps, SYNTH_BASS_MODE_COUNT);
+    return (synth_bass_mode_t)wrap_index((int)mode, steps, SYNTH_BASS_MODE_COUNT);
 }
 synth_joystick_mode_t synth_joystick_mode_step(synth_joystick_mode_t mode, int8_t steps)
 {
-    return (synth_joystick_mode_t)wrap_step((int)mode, steps, SYNTH_JOYSTICK_MODE_COUNT);
+    return (synth_joystick_mode_t)wrap_index((int)mode, steps, SYNTH_JOYSTICK_MODE_COUNT);
 }
 synth_chord_modifier_t synth_chord_modifier_from_joystick(synth_joystick_mode_t mode,
                                                          control_joystick_direction_t direction)

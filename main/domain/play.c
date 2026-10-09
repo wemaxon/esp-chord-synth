@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "domain/numeric.h"
+#include "domain/timing.h"
+
 static const char *PLAY_MODE_NAMES[SYNTH_PLAY_MODE_COUNT] = {
     [SYNTH_PLAY_MODE_PLAY] = "PLAY ONESHOT",
     [SYNTH_PLAY_MODE_STRUM] = "STRUM",
@@ -111,11 +114,7 @@ bool synth_play_mode_is_implemented(synth_play_mode_t mode)
 
 synth_play_mode_t synth_play_mode_step(synth_play_mode_t mode, int8_t steps)
 {
-    int value = (int)mode + steps;
-    while (value < 0) {
-        value += SYNTH_PLAY_MODE_COUNT;
-    }
-    return (synth_play_mode_t)(value % SYNTH_PLAY_MODE_COUNT);
+    return (synth_play_mode_t)wrap_index((int)mode, steps, SYNTH_PLAY_MODE_COUNT);
 }
 
 synth_play_mode_t synth_play_mode_quick_select(uint8_t chord_button)
@@ -314,7 +313,7 @@ uint32_t synth_rhythm_advance_deadline(uint32_t deadline_ms,
     do {
         deadline_ms += synth_rhythm_interval_ms(rate, bpm, *step_index);
         ++(*step_index);
-    } while ((int32_t)(now_ms - deadline_ms) >= 0);
+    } while (synth_time_reached(now_ms, deadline_ms));
     return deadline_ms;
 }
 

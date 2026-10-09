@@ -4,6 +4,8 @@
 #include <stdint.h>
 
 #include "domain/beat.h"
+#include "domain/numeric.h"
+#include "domain/timing.h"
 
 #define RATE 44100U
 #define BLOCK 256U
@@ -191,6 +193,14 @@ int32_t host_vector_mailbox(void)
     return !synth_beat_mailbox_read(&mailbox, &out);
 }
 
+int32_t host_vector_shared_helpers(void)
+{
+    return synth_time_reached(100, 100) && !synth_time_reached(99, 100) &&
+           synth_time_reached(5, UINT32_MAX - 5) && !synth_time_reached(UINT32_MAX - 5, 5) &&
+           wrap_index(0, -1, 7) == 6 && wrap_index(6, 1, 7) == 0 && wrap_index(2, -16, 7) == 0 &&
+           clamp_int(-3, 1, 6) == 1 && clamp_int(9, 1, 6) == 6 && clamp_int(4, 1, 6) == 4;
+}
+
 int main(void)
 {
     CHECK_VECTOR(host_vector_beat_starts_now, 1);
@@ -202,5 +212,6 @@ int main(void)
     CHECK_VECTOR(host_vector_late_start_not_dropped, 1);
     CHECK_VECTOR(host_vector_republish_keeps_continuity, 1);
     CHECK_VECTOR(host_vector_mailbox, 1);
+    CHECK_VECTOR(host_vector_shared_helpers, 1);
     return 0;
 }

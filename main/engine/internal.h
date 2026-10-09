@@ -9,7 +9,7 @@
 
 #include "amy.h"
 #include "domain/envelope.h"
-#include "engine/clamp.h"
+#include "domain/numeric.h"
 #include "domain/sound.h"
 #include "engine/events.h"
 #include "engine/programs.h"

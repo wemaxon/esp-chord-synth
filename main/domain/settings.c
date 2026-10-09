@@ -3,6 +3,8 @@
 #include <math.h>
 #include <stddef.h>
 
+#include "domain/numeric.h"
+
 static const char *const SETTING_NAMES[SYNTH_SETTING_COUNT] = {
     [SYNTH_SETTING_REVERB] = "REVERB",
     [SYNTH_SETTING_DELAY] = "DELAY",
@@ -272,11 +274,7 @@ synth_setting_t synth_effects_selected(const synth_effects_t *effects)
 
 void synth_effects_step_selected(synth_effects_t *effects, int8_t steps)
 {
-    int value = (int)effects->effect_index + steps;
-    while (value < 0) {
-        value += SYNTH_SETTING_COUNT;
-    }
-    effects->effect_index = (uint8_t)(value % SYNTH_SETTING_COUNT);
+    effects->effect_index = (uint8_t)wrap_index((int)effects->effect_index, steps, SYNTH_SETTING_COUNT);
 }
 
 void synth_effects_toggle_enabled(synth_effects_t *effects, synth_setting_t effect)

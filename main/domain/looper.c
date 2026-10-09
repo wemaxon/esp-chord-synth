@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "domain/numeric.h"
 #include "domain/timing.h"
 
 static const uint8_t TRACK_DEFAULT_VOLUME_PERCENT = 100;
@@ -381,11 +382,7 @@ void synth_looper_core_apply(synth_looper_core_t *core, const synth_looper_comma
         apply_click(core);
         break;
     case SYNTH_LOOPER_COMMAND_SELECT_TRACK: {
-        int value = (int)core->current_track + command->value;
-        while (value < 0) {
-            value += SYNTH_LOOPER_TRACK_COUNT;
-        }
-        core->current_track = (uint8_t)(value % SYNTH_LOOPER_TRACK_COUNT);
+        core->current_track = (uint8_t)wrap_index((int)core->current_track, command->value, SYNTH_LOOPER_TRACK_COUNT);
         set_message(core, SYNTH_LOOPER_MESSAGE_TRACK, (uint8_t)(core->current_track + 1U), 0);
         break;
     }

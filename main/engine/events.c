@@ -2,7 +2,7 @@
 
 #include <stddef.h>
 
-#include "engine/clamp.h"
+#include "domain/numeric.h"
 
 void amy_event_send_raw_control(const amy_event *control, uint16_t main_osc,
                                  uint16_t pair_osc, bool pair_active)

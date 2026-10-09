@@ -13,6 +13,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "pcf8575.h"
+#include "domain/timing.h"
 
 static const char *TAG = "CONTROLS";
 
@@ -64,15 +65,10 @@ static uint32_t now_ms(void)
     return pdTICKS_TO_MS(xTaskGetTickCount());
 }
 
-static bool time_reached(uint32_t now, uint32_t deadline)
-{
-    return (int32_t)(now - deadline) >= 0;
-}
-
 static void log_io_error(const char *source, esp_err_t err)
 {
     uint32_t now = now_ms();
-    if (time_reached(now, s_next_io_error_log_ms)) {
+    if (synth_time_reached(now, s_next_io_error_log_ms)) {
         ESP_LOGW(TAG, "%s failed: %s", source, esp_err_to_name(err));
         s_next_io_error_log_ms = now + IO_ERROR_LOG_INTERVAL_MS;
     }
@@ -188,7 +184,7 @@ static void update(void)
     /* The interrupt output is open drain and stays low until the port is
      * read, so checking its level never misses a change. */
     bool interrupt = take_scan_request() || gpio_get_level(BOARD_EXPANDER_INT_GPIO) == 0;
-    bool debounce_due = s_debounce_pending && time_reached(now, s_debounce_due_ms);
+    bool debounce_due = s_debounce_pending && synth_time_reached(now, s_debounce_due_ms);
 
     scan_t scan = {
         .read_expander = interrupt || debounce_due,

@@ -2,6 +2,9 @@
 
 #include <stddef.h>
 
+#include "domain/numeric.h"
+#include "domain/timing.h"
+
 typedef struct {
     const char *name;
     synth_engine_t engine;
@@ -64,11 +67,7 @@ const char *synth_sound_engine_name(synth_sound_t sound)
 
 synth_sound_t synth_sound_step(synth_sound_t sound, int8_t steps)
 {
-    int value = (int)sound + steps;
-    while (value < 0) {
-        value += SYNTH_SOUND_COUNT;
-    }
-    return (synth_sound_t)(value % SYNTH_SOUND_COUNT);
+    return (synth_sound_t)wrap_index((int)sound, steps, SYNTH_SOUND_COUNT);
 }
 
 synth_sound_t synth_sound_quick_select(uint8_t chord_button)
@@ -121,5 +120,5 @@ bool synth_sound_selection_due(const synth_sound_selection_t *sound, uint32_t no
     if (!synth_sound_selection_has_pending(sound)) {
         return false;
     }
-    return (int32_t)(now_ms - sound->apply_due_ms) >= 0;
+    return synth_time_reached(now_ms, sound->apply_due_ms);
 }

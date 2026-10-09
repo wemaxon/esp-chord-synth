@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "amy.h"
-#include "engine/clamp.h"
+#include "domain/numeric.h"
 #include "esp_timer.h"
 
 #define FLANGER_BUFFER_LEN 512U

@@ -1,5 +1,7 @@
 #include "domain/menu.h"
 
+#include "domain/timing.h"
+
 synth_menu_result_t synth_menu_update(synth_route_t route,
                                       control_joystick_direction_t direction,
                                       control_joystick_direction_t *previous,
@@ -141,7 +143,7 @@ bool synth_looper_nav_periodic_due(synth_looper_nav_t *looper, bool screen_visib
     if (!screen_visible) {
         return false;
     }
-    if ((int32_t)(now_ms - looper->next_ui_ms) < 0) {
+    if (!synth_time_reached(now_ms, looper->next_ui_ms)) {
         return false;
     }
     looper->next_ui_ms = now_ms + LOOP_UI_REFRESH_MS;

@@ -14,6 +14,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "domain/timing.h"
 
 typedef enum {
     CAL_IDLE = 0,
@@ -100,7 +101,7 @@ static void mic_meter_read(mic_meter_t *meter)
 
 static void mic_meter_log(mic_meter_t *meter, TickType_t now)
 {
-    if ((int32_t)(now - meter->next_log) < 0) {
+    if (!synth_time_reached(now, meter->next_log)) {
         return;
     }
     ESP_LOGI(MIC_TAG,
@@ -227,7 +228,7 @@ void diagnostic_ui_run(void)
             joystick_cal_observe(joystick.x.raw, joystick.y.raw);
         }
 
-        if ((int32_t)(now - next_refresh) >= 0) {
+        if (synth_time_reached(now, next_refresh)) {
             draw(page, cal_state, &meter);
             next_refresh = now + UI_REFRESH_TICKS;
         }

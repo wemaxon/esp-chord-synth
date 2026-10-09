@@ -19,12 +19,12 @@ domain/   pure C11 logic     components/  drivers (es8390, pcf8575,
                                           hil_console
 ```
 
-`board/` sits on the drivers and on `domain/input` (switch vocabulary,
-debounce, joystick math). `engine/` uses `board/board.h` only for the audio
-format (sample rate, microphone slot). `app/` may use everything below it.
-State is private to its module; the only module-wide state structs are
-`engine/internal.h` (engine files only) and `app/internal.h` (app files
-only). Time in the domain is milliseconds or audio frames; randomness is
+`board/` sits on the drivers, `domain/input` (switch vocabulary, debounce,
+joystick math) and `domain/timing` (deadlines). In `engine/`, only the audio
+task uses `board/board.h`, for the audio format (sample rate, microphone
+slot). `app/` may use everything below it. State is private to its module;
+the only module-wide declarations are `board/internal.h`, `engine/internal.h`
+and `app/internal.h`, each for its own layer's files. Time in the domain is milliseconds or audio frames; randomness is
 passed in.
 
 ## components/ — drivers
@@ -55,7 +55,8 @@ passed in.
 | drums | kits, voices, loop styles, variations and their 16-step patterns |
 | drum_modes | Drum Mode pads, Drum Loops, Auto-Drum; returns the voices to hit |
 | beat | drum-loop transport on the frame clock, exact step grid, per-block scheduler, lock-free mailbox |
-| timing | exact rational tempo grid (steps, bars) |
+| timing | exact rational tempo grid (steps, bars); wrap-safe millisecond deadlines |
+| numeric | clamps and wrap-around index stepping |
 | looper | looper core: six tracks, count-in, bars/free length, layers, pause, mute/solo, mixing; view and snapshot |
 | looper_track, looper_take | one track and its mix helpers; latency-shifted take with seam crossfade |
 | looper_queue | SPSC command queue and triple-buffered view store |
@@ -86,7 +87,7 @@ passed in.
 | programs | how each sound plays on AMY; chord-to-voice mapping |
 | events | AMY event builders |
 | flanger | flanger in AMY's bus post-process hook |
-| audio | audio task: schedule, render, loop mix, tap, I2S write/read |
+| audio | audio task: schedule, render, loop mix, tap, I2S write/read (engine-private) |
 | looper | looper service: PSRAM buffers, command queue, view store, statistics |
 | beat | plays each block's drum-loop hits at their sample offsets |
 | drum_kits | kit sample table and level; plays one drum voice |

@@ -14,6 +14,7 @@
 #include "engine/mic.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "domain/timing.h"
 
 static const char *TAG = "SYNTH_APP";
 
@@ -534,7 +535,7 @@ void app_update_mic_sample(void)
     }
 
     if (snapshot.state == SYNTH_MIC_SAMPLE_RECORDING &&
-        (int32_t)(now - g_app.mic_last_ui_ms) >= 0) {
+        synth_time_reached(now, g_app.mic_last_ui_ms)) {
         g_app.mic_sample = snapshot;
         g_app.mic_last_ui_ms = now + MIC_SAMPLE_UI_MS;
         app_update_ui();

@@ -29,13 +29,7 @@ static const float SYNTH_AMY_DRUM_AMP = 0.56f;
 
 static uint8_t clamp_voice_count(uint8_t count)
 {
-    if (count == 0) {
-        return 1;
-    }
-    if (count > AMY_MUSICAL_VOICE_COUNT) {
-        return AMY_MUSICAL_VOICE_COUNT;
-    }
-    return count;
+    return (uint8_t)clamp_int(count, 1, AMY_MUSICAL_VOICE_COUNT);
 }
 
 engine_state_t g_engine = {
