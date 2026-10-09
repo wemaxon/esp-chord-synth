@@ -52,12 +52,12 @@ static void put_looper(hil_json_t *json)
 {
     synth_looper_snapshot_t looper = {0};
     synth_looper_get_snapshot(&looper);
-    synth_looper_clock_t clock = {0};
+    synth_audio_clock_t clock = {0};
     synth_looper_get_clock(&clock);
     hil_json_object(json, "looper");
     hil_json_uint(json, "frame", clock.frame);
-    hil_json_uint(json, "sample_rate", clock.sample_rate_hz);
-    hil_json_bool(json, "has_loop", clock.has_loop);
+    hil_json_uint(json, "sample_rate", clock.sample_rate);
+    hil_json_bool(json, "has_loop", clock.has_loop_anchor);
     hil_json_uint(json, "anchor", clock.loop_anchor_frame);
     hil_json_uint(json, "length", clock.loop_length_frames);
     hil_json_uint(json, "bars", looper.bar_count);

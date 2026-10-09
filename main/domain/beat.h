@@ -38,16 +38,8 @@ typedef struct {
         .variation = SYNTH_DRUM_LOOP_VARIATION_ORIGINAL, \
     }
 
-/* What should play: pattern, kit and the grid. */
-typedef struct {
-    synth_drum_kit_t kit;
-    synth_drum_loop_style_t style;
-    synth_drum_loop_variation_t variation;
-    bool running;
-    uint64_t origin_frame;
-    uint16_t scheduled_bpm;
-    uint32_t restart_id;
-} synth_beat_transport_t;
+/* The application's transport is exactly the configuration it publishes. */
+typedef synth_beat_config_t synth_beat_transport_t;
 
 /* anchor_frame NULL starts the pattern now. Otherwise the pattern sits on
  * that grid (a loop's position 0) if it is not in the future. */
@@ -63,7 +55,6 @@ bool synth_beat_transport_update(synth_beat_transport_t *transport,
                                  uint16_t bpm,
                                  uint32_t sample_rate,
                                  uint64_t now_frame);
-void synth_beat_transport_config(const synth_beat_transport_t *transport, synth_beat_config_t *config);
 
 /* Sixteenth steps of the grid whose frame lies in [from_frame, to_frame),
  * in order, at most max. */

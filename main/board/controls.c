@@ -145,7 +145,11 @@ static esp_err_t read_joystick(void)
         next.x.value = s_virtual_joystick_x;
         next.y.value = s_virtual_joystick_y;
     }
+    portEXIT_CRITICAL(&s_state_mux);
+    /* Only this task writes s_joystick, so its previous direction can be
+     * read and classified outside the lock. */
     next.direction = input_joystick_direction(s_joystick.direction, next.x.value, next.y.value);
+    portENTER_CRITICAL(&s_state_mux);
     s_joystick = next;
     portEXIT_CRITICAL(&s_state_mux);
     return ESP_OK;

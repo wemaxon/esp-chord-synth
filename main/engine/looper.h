@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "domain/looper.h"
+#include "domain/timing.h"
 #include "esp_err.h"
 
 #ifdef __cplusplus
@@ -29,16 +30,6 @@ typedef struct {
     uint32_t max_process_us;
     uint32_t process_over_budget;
 } synth_looper_diagnostics_t;
-
-/* The audio-frame clock shared by loops and the live beat. frame is at most
- * one audio block old. loop_anchor_frame is position 0 of the first loop. */
-typedef struct {
-    uint32_t sample_rate_hz;
-    uint64_t frame;
-    bool has_loop;
-    uint64_t loop_anchor_frame;
-    uint32_t loop_length_frames;
-} synth_looper_clock_t;
 
 esp_err_t synth_looper_init(uint32_t sample_rate_hz);
 /* Audio task: applies queued commands, then mixes and records one block. */
@@ -68,7 +59,7 @@ bool synth_looper_current_track_is_waiting(void);
  * on the chords, so the joystick must not navigate the looper. */
 bool synth_looper_take_in_progress(void);
 void synth_looper_get_snapshot(synth_looper_snapshot_t *snapshot);
-void synth_looper_get_clock(synth_looper_clock_t *clock);
+void synth_looper_get_clock(synth_audio_clock_t *clock);
 void synth_looper_get_diagnostics(synth_looper_diagnostics_t *diagnostics);
 
 #ifdef __cplusplus

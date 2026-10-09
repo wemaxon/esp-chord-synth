@@ -8,6 +8,17 @@
 extern "C" {
 #endif
 
+/* The audio-frame clock shared by loops and the live beat. frame is at most
+ * one audio block old. With a recorded loop, its position-0 frame anchors
+ * the beat so both stay on one grid. */
+typedef struct {
+    uint32_t sample_rate;
+    uint64_t frame;
+    bool has_loop_anchor;
+    uint64_t loop_anchor_frame;
+    uint32_t loop_length_frames;
+} synth_audio_clock_t;
+
 /* True once now_ms has reached deadline_ms; correct across the 32-bit
  * millisecond wrap as long as the two are within 24 days. */
 static inline bool synth_time_reached(uint32_t now_ms, uint32_t deadline_ms)

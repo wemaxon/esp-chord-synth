@@ -41,7 +41,7 @@ void synth_beat_transport_start(synth_beat_transport_t *transport,
 {
     transport->style = style;
     transport->running = true;
-    transport->scheduled_bpm = bpm;
+    transport->bpm = bpm;
     transport->origin_frame = anchor_frame != NULL && *anchor_frame <= now_frame ? *anchor_frame : now_frame;
     ++transport->restart_id;
 }
@@ -49,7 +49,7 @@ void synth_beat_transport_start(synth_beat_transport_t *transport,
 void synth_beat_transport_stop(synth_beat_transport_t *transport)
 {
     transport->running = false;
-    transport->scheduled_bpm = 0;
+    transport->bpm = 0;
 }
 
 bool synth_beat_transport_update(synth_beat_transport_t *transport,
@@ -57,11 +57,11 @@ bool synth_beat_transport_update(synth_beat_transport_t *transport,
                                  uint32_t sample_rate,
                                  uint64_t now_frame)
 {
-    if (!transport->running || bpm == 0 || bpm == transport->scheduled_bpm) {
+    if (!transport->running || bpm == 0 || bpm == transport->bpm) {
         return false;
     }
 
-    uint16_t old_bpm = transport->scheduled_bpm;
+    uint16_t old_bpm = transport->bpm;
     uint32_t step = first_step_at_or_after(transport->origin_frame, old_bpm, sample_rate, now_frame);
     uint64_t due = step_frame(transport->origin_frame, old_bpm, sample_rate, step);
     uint64_t offset = synth_transport_step_offset(sample_rate, bpm, step, 4);
@@ -71,21 +71,8 @@ bool synth_beat_transport_update(synth_beat_transport_t *transport,
         offset = synth_transport_step_offset(sample_rate, bpm, step, 4);
     }
     transport->origin_frame = offset <= due ? due - offset : 0;
-    transport->scheduled_bpm = bpm;
+    transport->bpm = bpm;
     return true;
-}
-
-void synth_beat_transport_config(const synth_beat_transport_t *transport, synth_beat_config_t *config)
-{
-    *config = (synth_beat_config_t){
-        .running = transport->running,
-        .kit = transport->kit,
-        .style = transport->style,
-        .variation = transport->variation,
-        .origin_frame = transport->origin_frame,
-        .bpm = transport->scheduled_bpm,
-        .restart_id = transport->restart_id,
-    };
 }
 
 uint32_t synth_beat_steps_in_range(uint64_t origin_frame,

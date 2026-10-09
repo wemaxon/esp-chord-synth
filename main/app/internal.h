@@ -61,7 +61,7 @@ typedef struct {
     synth_looper_nav_t looper;
     synth_mixer_t mixer;
     synth_drum_modes_t drums;
-    /* Beat grid last sent to the looper (it aligns new recordings to it). */
+    /* Grid and tempo last sent to the looper. */
     bool beat_grid_sent;
     uint64_t beat_grid_origin;
     uint16_t beat_grid_bpm;
@@ -90,7 +90,6 @@ void synth_app_ui_render(play_ui_screen_t screen);
 uint16_t app_current_bpm(void);
 void app_set_status(const char *status);
 void app_update_ui(void);
-synth_audio_clock_t app_audio_clock(void);
 void app_publish_beat_grid(void);
 
 /* play.c */

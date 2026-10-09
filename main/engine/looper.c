@@ -204,14 +204,14 @@ void synth_looper_get_snapshot(synth_looper_snapshot_t *snapshot)
     synth_looper_view_to_snapshot(s_core.sample_rate_hz, &view, snapshot);
 }
 
-void synth_looper_get_clock(synth_looper_clock_t *clock)
+void synth_looper_get_clock(synth_audio_clock_t *clock)
 {
     synth_looper_view_t view;
     read_view(&view);
-    *clock = (synth_looper_clock_t){
-        .sample_rate_hz = s_core.sample_rate_hz,
+    *clock = (synth_audio_clock_t){
+        .sample_rate = s_core.sample_rate_hz,
         .frame = view.global_frame,
-        .has_loop = view.master_length_frames > 0,
+        .has_loop_anchor = view.master_length_frames > 0,
         .loop_anchor_frame = view.master_anchor_frame,
         .loop_length_frames = view.master_length_frames,
     };

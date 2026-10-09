@@ -8,6 +8,7 @@
 #include "domain/drums.h"
 #include "domain/input.h"
 #include "domain/play.h"
+#include "domain/timing.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -20,15 +21,6 @@ extern "C" {
     { \
         .loop = SYNTH_BEAT_TRANSPORT_INITIALIZER, \
     }
-
-/* Audio-frame clock from the looper snapshot. With a recorded loop, its
- * position-0 frame anchors the beat so both stay on one grid. */
-typedef struct {
-    uint32_t sample_rate;
-    uint64_t frame;
-    bool has_loop_anchor;
-    uint64_t loop_anchor_frame;
-} synth_audio_clock_t;
 
 typedef struct {
     bool handled;

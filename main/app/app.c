@@ -113,7 +113,7 @@ static void serve_snapshot_request(void)
     if (out->focused_chord_valid) {
         out->focused_chord = g_app.chords.held_chords[focus];
     }
-    synth_beat_transport_config(&g_app.drums.loop, &out->beat);
+    out->beat = g_app.drums.loop;
     xSemaphoreGive(s_snapshot_done);
 }
 
@@ -147,21 +147,6 @@ void app_update_ui(void)
     synth_app_ui_render(active_screen());
 }
 
-/* The looper's audio-frame clock; a recorded loop anchors the beat grid. */
-synth_audio_clock_t app_audio_clock(void)
-{
-    synth_looper_clock_t looper = {0};
-    synth_looper_get_clock(&looper);
-    return (synth_audio_clock_t){
-        .sample_rate = looper.sample_rate_hz,
-        .frame = looper.frame,
-        .has_loop_anchor = looper.has_loop,
-        .loop_anchor_frame = looper.loop_anchor_frame,
-    };
-}
-
-/* The beat plays live on the drum bus and is not recorded; tell the looper
- * where its grid is so recordings start on its bars and stay in time. */
 static bool beat_config_equal(const synth_beat_config_t *a, const synth_beat_config_t *b)
 {
     return a->running == b->running && a->kit == b->kit && a->style == b->style &&
@@ -172,23 +157,23 @@ static bool beat_config_equal(const synth_beat_config_t *a, const synth_beat_con
 void app_publish_beat_grid(void)
 {
     /* The audio task plays the hits sample-accurately from this description. */
-    synth_beat_config_t beat;
-    synth_beat_transport_config(&g_app.drums.loop, &beat);
-    if (!beat_config_equal(&beat, &g_app.beat_published)) {
-        synth_beat_publish(&beat);
-        g_app.beat_published = beat;
+    const synth_beat_config_t *beat = &g_app.drums.loop;
+    if (!beat_config_equal(beat, &g_app.beat_published)) {
+        synth_beat_publish(beat);
+        g_app.beat_published = *beat;
     }
 
-    bool running = synth_drum_modes_loop_active(&g_app.drums);
-    uint64_t origin = g_app.drums.loop.origin_frame;
+    /* The beat plays live on the drum bus and is not recorded; tell the
+     * looper where its grid is so recordings start on its bars. */
+    bool running = beat->running;
     uint16_t bpm = app_current_bpm();
     if (running == g_app.beat_grid_sent &&
-        (!running || (origin == g_app.beat_grid_origin && bpm == g_app.beat_grid_bpm))) {
+        (!running || (beat->origin_frame == g_app.beat_grid_origin && bpm == g_app.beat_grid_bpm))) {
         return;
     }
-    if (synth_looper_set_beat_grid(running, origin, bpm) == ESP_OK) {
+    if (synth_looper_set_beat_grid(running, beat->origin_frame, bpm) == ESP_OK) {
         g_app.beat_grid_sent = running;
-        g_app.beat_grid_origin = origin;
+        g_app.beat_grid_origin = beat->origin_frame;
         g_app.beat_grid_bpm = bpm;
     }
 }
@@ -212,7 +197,8 @@ static void app_task(void *arg)
         synth_app_playback_update_arp(&g_app);
         synth_app_playback_update_repeat(&g_app);
         app_update_mic_sample();
-        synth_audio_clock_t clock = app_audio_clock();
+        synth_audio_clock_t clock;
+        synth_looper_get_clock(&clock);
         app_play_drum_hits(synth_drum_modes_update(&g_app.drums, app_current_bpm(), app_now_ms(), &clock));
         app_publish_beat_grid();
         app_update_lfo();

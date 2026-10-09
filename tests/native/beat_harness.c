@@ -16,8 +16,7 @@ int32_t host_vector_beat_starts_now(void)
 {
     synth_beat_transport_t t = SYNTH_BEAT_TRANSPORT_INITIALIZER;
     synth_beat_transport_start(&t, SYNTH_DRUM_LOOP_FUNK, 120, 50000, NULL);
-    synth_beat_config_t config;
-    synth_beat_transport_config(&t, &config);
+    synth_beat_config_t config = t;
     return config.running && config.origin_frame == 50000 && config.bpm == 120 &&
            config.style == SYNTH_DRUM_LOOP_FUNK;
 }
@@ -46,8 +45,7 @@ int32_t host_vector_restart_ids(void)
     if (t.restart_id != first) return 0;
     synth_beat_transport_start(&t, SYNTH_DRUM_LOOP_DISCO, 120, 2000, NULL);
     synth_beat_transport_stop(&t);
-    synth_beat_config_t config;
-    synth_beat_transport_config(&t, &config);
+    synth_beat_config_t config = t;
     return t.restart_id != first && !config.running;
 }
 

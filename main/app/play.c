@@ -448,7 +448,8 @@ void app_handle_chord_event(const control_event_t *event)
         if (synth_drum_modes_use_buttons(g_app.mode)) {
             g_app.chords.held_mask |= 1U << slot;
             g_app.chords.focus_slot = slot;
-            synth_audio_clock_t clock = app_audio_clock();
+            synth_audio_clock_t clock;
+            synth_looper_get_clock(&clock);
             synth_drum_result_t result =
                 synth_drum_modes_press(&g_app.drums,
                                        g_app.mode,
