@@ -74,6 +74,7 @@ native_test(mic_finalize
 native_test(amy_prng)
 native_test(audio_meter
     main/engine/meter.c
+    main/domain/handoff.c
     tests/native/fakes/meter_clock.c)
 native_test(looper_track
     main/domain/looper_track.c)
@@ -96,8 +97,9 @@ native_test(pcf8575
     components/pcf8575/pcf8575.c)
 native_test(mic_sample_dsp
     main/domain/mic_dsp.c)
-native_test(looper_queue
-    main/domain/looper_queue.c)
+native_test(handoff
+    main/domain/handoff.c)
+target_link_libraries(handoff PRIVATE pthread)
 native_test(looper_take
     main/domain/looper_take.c)
 native_test(hil_json

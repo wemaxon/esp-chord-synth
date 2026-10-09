@@ -5,10 +5,6 @@ delete it when it is done. Newest at the top of each section.
 
 ## Deferred design work
 
-- **One lock-free hand-off.** `engine/meter.c` (level-calibration builds) has
-  its own SPSC command queue and triple-buffered snapshot store, the same
-  algorithm as `domain/looper_queue`. Make that generic (element size, slot
-  count) and use it in both, so only one copy needs native tests.
 - **One audio tap.** The level meter is wired into `engine/audio.c` with
   `#if CONFIG_SYNTH_LEVEL_CALIBRATION`, next to the hardware-test tap. A tap
   API with a dry/output stage and a block-begin hook would remove the `#if`s.

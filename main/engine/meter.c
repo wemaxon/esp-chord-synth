@@ -4,35 +4,16 @@
 #include <stddef.h>
 #include <stdatomic.h>
 
+#include "domain/handoff.h"
 #include "esp_timer.h"
 
 
 #define AUDIO_METER_COMMAND_CAPACITY 4U
-#define AUDIO_METER_SNAPSHOT_SLOT_COUNT 3U
 #define AUDIO_METER_MOMENTARY_BLOCK_CAPACITY 128U
 #define AUDIO_METER_MAX_CHANNELS 2U
 
 _Static_assert((AUDIO_METER_COMMAND_CAPACITY & (AUDIO_METER_COMMAND_CAPACITY - 1U)) == 0,
                "audio meter command capacity must be a power of two");
-
-typedef _Atomic uint32_t audio_meter_atomic_u32_t;
-
-
-typedef struct {
-    synth_audio_meter_request_t request[AUDIO_METER_COMMAND_CAPACITY];
-    audio_meter_atomic_u32_t head;
-    audio_meter_atomic_u32_t tail;
-} audio_meter_command_queue_t;
-
-typedef struct {
-    audio_meter_atomic_u32_t readers;
-    synth_audio_meter_result_t value;
-} audio_meter_snapshot_slot_t;
-
-typedef struct {
-    audio_meter_snapshot_slot_t slot[AUDIO_METER_SNAPSHOT_SLOT_COUNT];
-    audio_meter_atomic_u32_t published;
-} audio_meter_snapshot_store_t;
 
 typedef struct {
     float z1;
@@ -62,9 +43,11 @@ typedef struct {
     uint32_t audio_block_frames;
     uint32_t audio_block_budget_us;
     uint32_t momentary_frames;
-    audio_meter_command_queue_t commands;
-    audio_meter_atomic_u32_t request_outstanding;
-    audio_meter_snapshot_store_t snapshots;
+    synth_audio_meter_request_t command_storage[AUDIO_METER_COMMAND_CAPACITY];
+    synth_handoff_queue_t commands;
+    _Atomic uint32_t request_outstanding;
+    synth_audio_meter_result_t snapshot_storage[SYNTH_HANDOFF_SLOTS];
+    synth_handoff_store_t snapshots;
     synth_audio_meter_request_t pending;
     synth_audio_meter_request_t active_request;
     bool has_pending;
@@ -84,93 +67,6 @@ typedef struct {
 } audio_meter_state_t;
 
 static audio_meter_state_t s_meter;
-
-static void atomic_init_u32(audio_meter_atomic_u32_t *value, uint32_t initial)
-{
-    atomic_init(value, initial);
-
-}
-
-static uint32_t atomic_load_relaxed_u32(const audio_meter_atomic_u32_t *value)
-{
-    return atomic_load_explicit(value, memory_order_relaxed);
-
-}
-
-static uint32_t atomic_load_acquire_u32(const audio_meter_atomic_u32_t *value)
-{
-    return atomic_load_explicit(value, memory_order_acquire);
-
-}
-
-static void atomic_store_release_u32(audio_meter_atomic_u32_t *value, uint32_t next)
-{
-    atomic_store_explicit(value, next, memory_order_release);
-
-}
-
-static uint32_t atomic_fetch_add_u32(audio_meter_atomic_u32_t *value, uint32_t amount)
-{
-    return atomic_fetch_add_explicit(value, amount, memory_order_acq_rel);
-
-}
-
-static uint32_t atomic_fetch_sub_u32(audio_meter_atomic_u32_t *value, uint32_t amount)
-{
-    return atomic_fetch_sub_explicit(value, amount, memory_order_acq_rel);
-
-}
-
-static bool atomic_compare_exchange_u32(audio_meter_atomic_u32_t *value,
-                                        uint32_t *expected,
-                                        uint32_t desired)
-{
-    return atomic_compare_exchange_strong_explicit(value,
-                                                   expected,
-                                                   desired,
-                                                   memory_order_acq_rel,
-                                                   memory_order_acquire);
-
-}
-
-static bool command_push(const synth_audio_meter_request_t *request)
-{
-    uint32_t head = atomic_load_relaxed_u32(&s_meter.commands.head);
-    uint32_t tail = atomic_load_acquire_u32(&s_meter.commands.tail);
-    if (head - tail >= AUDIO_METER_COMMAND_CAPACITY) {
-        return false;
-    }
-    s_meter.commands.request[head & (AUDIO_METER_COMMAND_CAPACITY - 1U)] = *request;
-    atomic_store_release_u32(&s_meter.commands.head, head + 1U);
-    return true;
-}
-
-static bool command_pop(synth_audio_meter_request_t *request)
-{
-    uint32_t tail = atomic_load_relaxed_u32(&s_meter.commands.tail);
-    uint32_t head = atomic_load_acquire_u32(&s_meter.commands.head);
-    if (tail == head) {
-        return false;
-    }
-    *request = s_meter.commands.request[tail & (AUDIO_METER_COMMAND_CAPACITY - 1U)];
-    atomic_store_release_u32(&s_meter.commands.tail, tail + 1U);
-    return true;
-}
-
-static bool snapshot_publish(const synth_audio_meter_result_t *result)
-{
-    uint32_t published = atomic_load_acquire_u32(&s_meter.snapshots.published);
-    for (uint32_t offset = 1; offset < AUDIO_METER_SNAPSHOT_SLOT_COUNT; ++offset) {
-        uint32_t slot = (published + offset) % AUDIO_METER_SNAPSHOT_SLOT_COUNT;
-        if (atomic_load_acquire_u32(&s_meter.snapshots.slot[slot].readers) != 0) {
-            continue;
-        }
-        s_meter.snapshots.slot[slot].value = *result;
-        atomic_store_release_u32(&s_meter.snapshots.published, slot);
-        return true;
-    }
-    return false;
-}
 
 static float biquad_process(float input,
                             audio_meter_biquad_state_t *state,
@@ -335,15 +231,11 @@ esp_err_t synth_audio_meter_init(uint32_t sample_rate_hz,
         .k_high_pass = high_pass,
         .initialized = true,
     };
-    atomic_init_u32(&s_meter.commands.head, 0);
-    atomic_init_u32(&s_meter.commands.tail, 0);
-    atomic_init_u32(&s_meter.request_outstanding, 0);
+    synth_handoff_queue_init(&s_meter.commands, s_meter.command_storage,
+                             sizeof(synth_audio_meter_request_t), AUDIO_METER_COMMAND_CAPACITY);
+    atomic_init(&s_meter.request_outstanding, 0);
     synth_audio_meter_result_t initial = {.complete = true};
-    for (uint32_t slot = 0; slot < AUDIO_METER_SNAPSHOT_SLOT_COUNT; ++slot) {
-        atomic_init_u32(&s_meter.snapshots.slot[slot].readers, 0);
-        s_meter.snapshots.slot[slot].value = initial;
-    }
-    atomic_init_u32(&s_meter.snapshots.published, 0);
+    synth_handoff_store_init(&s_meter.snapshots, s_meter.snapshot_storage, sizeof(initial), &initial);
     return ESP_OK;
 }
 
@@ -359,11 +251,12 @@ esp_err_t synth_audio_meter_start(const synth_audio_meter_request_t *request)
         return ESP_ERR_INVALID_ARG;
     }
     uint32_t available = 0;
-    if (!atomic_compare_exchange_u32(&s_meter.request_outstanding, &available, 1U)) {
+    if (!atomic_compare_exchange_strong_explicit(&s_meter.request_outstanding, &available, 1U,
+                                                 memory_order_acq_rel, memory_order_acquire)) {
         return ESP_ERR_INVALID_STATE;
     }
-    if (!command_push(request)) {
-        atomic_store_release_u32(&s_meter.request_outstanding, 0);
+    if (!synth_handoff_queue_push(&s_meter.commands, request)) {
+        atomic_store_explicit(&s_meter.request_outstanding, 0, memory_order_release);
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
@@ -376,7 +269,7 @@ void synth_audio_meter_begin_block(void)
     }
 
     synth_audio_meter_request_t next;
-    while (command_pop(&next)) {
+    while (synth_handoff_queue_pop(&s_meter.commands, &next)) {
         s_meter.pending = next;
         s_meter.has_pending = true;
     }
@@ -386,7 +279,7 @@ void synth_audio_meter_begin_block(void)
         if (s_meter.active_request.on_start != NULL) {
             s_meter.active_request.on_start(s_meter.active_request.hook_context);
         }
-        snapshot_publish(&s_meter.result);
+        synth_handoff_store_publish(&s_meter.snapshots, &s_meter.result);
     }
 
     if (s_meter.result.active && !s_meter.stop_invoked &&
@@ -401,17 +294,8 @@ bool synth_audio_meter_read(synth_audio_meter_result_t *result)
     if (!s_meter.initialized || result == NULL) {
         return false;
     }
-    for (;;) {
-        uint32_t slot = atomic_load_acquire_u32(&s_meter.snapshots.published);
-        atomic_fetch_add_u32(&s_meter.snapshots.slot[slot].readers, 1U);
-        if (slot != atomic_load_acquire_u32(&s_meter.snapshots.published)) {
-            atomic_fetch_sub_u32(&s_meter.snapshots.slot[slot].readers, 1U);
-            continue;
-        }
-        *result = s_meter.snapshots.slot[slot].value;
-        atomic_fetch_sub_u32(&s_meter.snapshots.slot[slot].readers, 1U);
-        return true;
-    }
+    synth_handoff_store_read(&s_meter.snapshots, result);
+    return true;
 }
 
 void synth_audio_meter_process(synth_audio_meter_tap_t tap,
@@ -482,7 +366,7 @@ void synth_audio_meter_process(synth_audio_meter_tap_t tap,
             s_meter.stop_invoked = true;
             s_meter.active_request.on_stop(s_meter.active_request.hook_context);
         }
-        atomic_store_release_u32(&s_meter.request_outstanding, 0);
+        atomic_store_explicit(&s_meter.request_outstanding, 0, memory_order_release);
     }
-    snapshot_publish(&s_meter.result);
+    synth_handoff_store_publish(&s_meter.snapshots, &s_meter.result);
 }

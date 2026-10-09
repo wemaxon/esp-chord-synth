@@ -59,7 +59,7 @@ passed in.
 | numeric | clamps and wrap-around index stepping |
 | looper | looper core: six tracks, count-in, bars/free length, layers, pause, mute/solo, mixing; view and snapshot |
 | looper_track, looper_take | one track and its mix helpers; latency-shifted take with seam crossfade |
-| looper_queue | SPSC command queue and triple-buffered view store |
+| handoff | lock-free hand-over to and from the audio task: SPSC queue and triple-buffered snapshot store, any element size |
 | metronome | beat clicks on the frame clock |
 | mic_dsp, pitch | microphone channel extraction/gain; YIN pitch detection |
 | level_gain | generated per-sound and per-drum gain table |

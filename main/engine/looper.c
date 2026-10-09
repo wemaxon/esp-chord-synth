@@ -3,7 +3,7 @@
 #include <stdatomic.h>
 #include <string.h>
 
-#include "domain/looper_queue.h"
+#include "domain/handoff.h"
 #include "engine/internal.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
@@ -14,8 +14,21 @@ static const char *TAG = "SYNTH_LOOPER";
 /* Written only by the audio task after init. */
 static synth_looper_core_t s_core;
 static _Atomic uint32_t s_audio_block;
-static synth_looper_command_queue_t s_commands;
-static synth_looper_view_store_t s_views;
+#define COMMAND_CAPACITY 32U
+
+typedef struct {
+    synth_looper_command_t command;
+    uint32_t submitted_block; /* for the command latency statistic */
+} queued_command_t;
+
+_Static_assert(sizeof(queued_command_t) == 24, "queued looper command grew");
+_Static_assert((COMMAND_CAPACITY & (COMMAND_CAPACITY - 1U)) == 0, "command capacity must be a power of two");
+
+/* Application task -> audio task commands; audio task -> any task views. */
+static queued_command_t s_command_storage[COMMAND_CAPACITY];
+static synth_handoff_queue_t s_commands;
+static synth_looper_view_t s_view_storage[SYNTH_HANDOFF_SLOTS];
+static synth_handoff_store_t s_views;
 static _Atomic uint32_t s_max_command_latency_blocks;
 static _Atomic uint32_t s_max_process_us;
 static _Atomic uint32_t s_process_over_budget;
@@ -25,7 +38,7 @@ static void publish_view(void)
     synth_looper_view_t view;
     synth_looper_core_view(&s_core, &view);
     view.audio_block = atomic_load_explicit(&s_audio_block, memory_order_relaxed);
-    synth_looper_view_publish(&s_views, &view);
+    synth_handoff_store_publish(&s_views, &view);
 }
 
 esp_err_t synth_looper_init(uint32_t sample_rate_hz)
@@ -39,10 +52,10 @@ esp_err_t synth_looper_init(uint32_t sample_rate_hz)
     }
 
     synth_looper_core_init(&s_core, sample_rate_hz, buffers, capacity_frames);
-    synth_looper_command_queue_init(&s_commands);
+    synth_handoff_queue_init(&s_commands, s_command_storage, sizeof(queued_command_t), COMMAND_CAPACITY);
     synth_looper_view_t view;
     synth_looper_core_view(&s_core, &view);
-    synth_looper_view_store_init(&s_views, &view);
+    synth_handoff_store_init(&s_views, s_view_storage, sizeof(view), &view);
 
     ESP_LOGI(TAG, "looper ready tracks=%u max_seconds=%u sample_rate=%lu bytes_per_track=%lu",
              (unsigned)SYNTH_LOOPER_TRACK_COUNT,
@@ -55,9 +68,9 @@ esp_err_t synth_looper_init(uint32_t sample_rate_hz)
 void synth_looper_process_audio(int16_t *block, const int16_t *record_block, uint32_t frames, uint8_t channels)
 {
     uint32_t audio_block = atomic_load_explicit(&s_audio_block, memory_order_relaxed);
-    synth_looper_queued_command_t entry;
-    while (synth_looper_command_queue_pop(&s_commands, &entry)) {
-        synth_looper_stat_max(&s_max_command_latency_blocks, audio_block - entry.submitted_block);
+    queued_command_t entry;
+    while (synth_handoff_queue_pop(&s_commands, &entry)) {
+        synth_handoff_stat_max(&s_max_command_latency_blocks, audio_block - entry.submitted_block);
         synth_looper_core_apply(&s_core, &entry.command);
     }
     synth_looper_core_process(&s_core, block, record_block, frames, channels);
@@ -72,7 +85,7 @@ uint64_t synth_looper_next_block_frame(void)
 
 void synth_looper_record_process_time(uint32_t process_us, uint32_t audio_block_budget_us)
 {
-    synth_looper_stat_max(&s_max_process_us, process_us);
+    synth_handoff_stat_max(&s_max_process_us, process_us);
     if (process_us > audio_block_budget_us) {
         atomic_fetch_add_explicit(&s_process_over_budget, 1, memory_order_relaxed);
     }
@@ -80,11 +93,11 @@ void synth_looper_record_process_time(uint32_t process_us, uint32_t audio_block_
 
 static esp_err_t enqueue(synth_looper_command_t command)
 {
-    synth_looper_queued_command_t entry = {
+    queued_command_t entry = {
         .command = command,
         .submitted_block = atomic_load_explicit(&s_audio_block, memory_order_acquire),
     };
-    return synth_looper_command_queue_push(&s_commands, &entry) ? ESP_OK : ESP_ERR_NO_MEM;
+    return synth_handoff_queue_push(&s_commands, &entry) ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
 static esp_err_t enqueue_with_bpm(synth_looper_command_type_t type, uint16_t bpm)
@@ -173,7 +186,7 @@ esp_err_t synth_looper_clear_all(void)
 
 static void read_view(synth_looper_view_t *view)
 {
-    synth_looper_view_read(&s_views, view);
+    synth_handoff_store_read(&s_views, view);
 }
 
 bool synth_looper_current_track_is_waiting(void)
@@ -223,7 +236,7 @@ void synth_looper_get_diagnostics(synth_looper_diagnostics_t *diagnostics)
     *diagnostics = (synth_looper_diagnostics_t){
         .command_queue_high_water = atomic_load_explicit(&s_commands.high_water, memory_order_relaxed),
         .command_rejected = atomic_load_explicit(&s_commands.rejected, memory_order_relaxed),
-        .command_depth = synth_looper_command_queue_depth(&s_commands),
+        .command_depth = synth_handoff_queue_depth(&s_commands),
         .max_command_latency_blocks = atomic_load_explicit(&s_max_command_latency_blocks, memory_order_relaxed),
         .snapshot_reader_retries = atomic_load_explicit(&s_views.reader_retries, memory_order_relaxed),
         .snapshot_publish_skipped = atomic_load_explicit(&s_views.publish_skipped, memory_order_relaxed),
