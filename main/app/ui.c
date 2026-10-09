@@ -30,10 +30,6 @@ static const uint32_t UI_TASK_STACK_SIZE = 4096;
 static const UBaseType_t UI_TASK_PRIORITY = 3;
 static const BaseType_t UI_TASK_CORE = 0;
 
-static const char *LFO_LEVEL_NAMES[] = {
-    "OFF", "LOW", "MED", "HIGH",
-};
-
 typedef struct {
     play_ui_screen_t screen;
     synth_key_t key;
@@ -286,11 +282,7 @@ static void draw_sound_menu(pocket_oled_t *display, const play_ui_model_t *model
     } else if (effect == SYNTH_SETTING_TREMOLO) {
         display_rowf(display, 4, "FX TREM %s", synth_tremolo_level_name(model->tremolo_level));
     } else if (effect == SYNTH_SETTING_LFO) {
-        uint8_t lfo_level = model->lfo_level;
-        if (lfo_level >= sizeof(LFO_LEVEL_NAMES) / sizeof(LFO_LEVEL_NAMES[0])) {
-            lfo_level = 0;
-        }
-        display_rowf(display, 4, "FX LFO %s", LFO_LEVEL_NAMES[lfo_level]);
+        display_rowf(display, 4, "FX LFO %s", synth_lfo_level_name(model->lfo_level));
     } else {
         display_rowf(display, 4, "FX %s %s",
                   synth_setting_name(effect),

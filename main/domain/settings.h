@@ -56,6 +56,7 @@ uint8_t synth_attack_wheel_percent(uint32_t attack_ms);
 uint8_t synth_release_wheel_percent(uint32_t release_ms);
 float synth_filter_cutoff_hz_from_wheel(uint8_t percent);
 
+const char *synth_lfo_level_name(uint8_t level);
 float synth_lfo_depth_semitones(uint8_t level);
 
 const char *synth_glide_level_name(uint8_t level);

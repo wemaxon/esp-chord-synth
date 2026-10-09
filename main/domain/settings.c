@@ -37,40 +37,36 @@ static const adsr_preset_def_t ADSR_PRESETS[SYNTH_ADSR_PRESET_COUNT] = {
     [SYNTH_ADSR_PRESET_SUSTAIN] = {"SUSTAIN", {200, 300, 0.85f, 3000}},
 };
 
-static const float LFO_DEPTH_SEMITONES[] = {
-    0.0f, 0.12f, 0.35f, 0.75f,
+typedef struct {
+    const char *name;
+    float value;
+} level_t;
+
+#define LEVEL_COUNT(levels) ((uint8_t)(sizeof(levels) / sizeof((levels)[0])))
+
+/* LFO depth in semitones. */
+static const level_t LFO_LEVELS[] = {
+    {"OFF", 0.0f}, {"LOW", 0.12f}, {"MED", 0.35f}, {"HIGH", 0.75f},
 };
 
-static const uint16_t GLIDE_LEVEL_MS[] = {
-    0, 60, 140, 300,
+/* Glide time in ms. */
+static const level_t GLIDE_LEVELS[] = {
+    {"OFF", 0.0f}, {"FAST", 60.0f}, {"MED", 140.0f}, {"SLOW", 300.0f},
 };
 
-static const char *GLIDE_LEVEL_NAMES[] = {
-    "OFF", "FAST", "MED", "SLOW",
+/* Delay: beat divisor. */
+static const level_t DELAY_LEVELS[] = {
+    {"OFF", 0.0f}, {"1/4", 1.0f}, {"1/8", 2.0f}, {"1/16", 4.0f}, {"1/16T", 6.0f},
 };
 
-static const char *DELAY_LEVEL_NAMES[] = {
-    "OFF", "1/4", "1/8", "1/16", "1/16T",
+/* Tremolo: beat multiplier. */
+static const level_t TREMOLO_LEVELS[] = {
+    {"OFF", 0.0f}, {"1/4", 1.0f}, {"1/8", 2.0f}, {"1/16", 4.0f}, {"1/16T", 6.0f}, {"1/32", 8.0f},
 };
 
-static const float DELAY_LEVEL_DIVISORS[] = {
-    0.0f, 1.0f, 2.0f, 4.0f, 6.0f,
-};
-
-static const char *TREMOLO_LEVEL_NAMES[] = {
-    "OFF", "1/4", "1/8", "1/16", "1/16T", "1/32",
-};
-
-static const float TREMOLO_LEVEL_DIVISORS[] = {
-    0.0f, 1.0f, 2.0f, 4.0f, 6.0f, 8.0f,
-};
-
-static const uint8_t VOICE_LIMITS[] = {
-    6, 4, 2, 1,
-};
-
-static const char *VOICE_LEVEL_NAMES[] = {
-    "8", "4", "2", "1",
+/* Voice limit. */
+static const level_t VOICE_LEVELS[] = {
+    {"8", 6.0f}, {"4", 4.0f}, {"2", 2.0f}, {"1", 1.0f},
 };
 
 static const uint32_t ATTACK_MIN_MS = 1;
@@ -79,19 +75,6 @@ static const uint32_t RELEASE_MIN_MS = 1;
 static const uint32_t RELEASE_MAX_MS = 5000;
 static const uint32_t REPEAT_RELEASE_CAP_MS = 200;
 static const float TREMOLO_DEPTH = 0.78f;
-
-static uint8_t count_of_size(size_t count)
-{
-    return count > UINT8_MAX ? UINT8_MAX : (uint8_t)count;
-}
-
-static uint8_t normalize_index(uint8_t index, size_t count)
-{
-    if (count == 0 || index >= count) {
-        return 0;
-    }
-    return index;
-}
 
 static uint8_t clamp_percent(uint8_t percent)
 {
@@ -124,21 +107,12 @@ const char *synth_setting_name(synth_setting_t setting)
 
 const char *synth_adsr_preset_name(uint8_t preset)
 {
-    preset = normalize_index(preset, SYNTH_ADSR_PRESET_COUNT);
     return ADSR_PRESETS[preset].name;
 }
 
 synth_envelope_t synth_adsr_preset_envelope(uint8_t preset)
 {
-    if (preset >= SYNTH_ADSR_PRESET_COUNT) {
-        preset = SYNTH_ADSR_DEFAULT_PRESET;
-    }
     return ADSR_PRESETS[preset].envelope;
-}
-
-static uint32_t synth_adsr_repeat_release_cap_ms(void)
-{
-    return REPEAT_RELEASE_CAP_MS;
 }
 
 uint32_t synth_attack_ms_from_wheel(uint8_t percent)
@@ -167,103 +141,62 @@ float synth_filter_cutoff_hz_from_wheel(uint8_t percent)
     return 20.0f * powf(1000.0f, t);
 }
 
-static uint8_t synth_lfo_level_count(void)
+const char *synth_lfo_level_name(uint8_t level)
 {
-    return count_of_size(sizeof(LFO_DEPTH_SEMITONES) / sizeof(LFO_DEPTH_SEMITONES[0]));
+    return LFO_LEVELS[level].name;
 }
 
 float synth_lfo_depth_semitones(uint8_t level)
 {
-    level = normalize_index(level, sizeof(LFO_DEPTH_SEMITONES) / sizeof(LFO_DEPTH_SEMITONES[0]));
-    return LFO_DEPTH_SEMITONES[level];
-}
-
-static uint8_t synth_glide_level_count(void)
-{
-    return count_of_size(sizeof(GLIDE_LEVEL_MS) / sizeof(GLIDE_LEVEL_MS[0]));
+    return LFO_LEVELS[level].value;
 }
 
 const char *synth_glide_level_name(uint8_t level)
 {
-    level = normalize_index(level, sizeof(GLIDE_LEVEL_NAMES) / sizeof(GLIDE_LEVEL_NAMES[0]));
-    return GLIDE_LEVEL_NAMES[level];
+    return GLIDE_LEVELS[level].name;
 }
 
 uint16_t synth_glide_ms(uint8_t level)
 {
-    level = normalize_index(level, sizeof(GLIDE_LEVEL_MS) / sizeof(GLIDE_LEVEL_MS[0]));
-    return GLIDE_LEVEL_MS[level];
-}
-
-static uint8_t synth_delay_level_count(void)
-{
-    return count_of_size(sizeof(DELAY_LEVEL_DIVISORS) / sizeof(DELAY_LEVEL_DIVISORS[0]));
+    return (uint16_t)GLIDE_LEVELS[level].value;
 }
 
 const char *synth_delay_level_name(uint8_t level)
 {
-    level = normalize_index(level, sizeof(DELAY_LEVEL_NAMES) / sizeof(DELAY_LEVEL_NAMES[0]));
-    return DELAY_LEVEL_NAMES[level];
+    return DELAY_LEVELS[level].name;
 }
 
 float synth_delay_ms_for_level(uint8_t level, uint16_t bpm)
 {
-    level = normalize_index(level, sizeof(DELAY_LEVEL_DIVISORS) / sizeof(DELAY_LEVEL_DIVISORS[0]));
     if (level == 0 || bpm == 0) {
         return 0.0f;
     }
 
-    return (60000.0f / (float)bpm) / DELAY_LEVEL_DIVISORS[level];
-}
-
-static uint8_t synth_tremolo_level_count(void)
-{
-    return count_of_size(sizeof(TREMOLO_LEVEL_DIVISORS) / sizeof(TREMOLO_LEVEL_DIVISORS[0]));
+    return (60000.0f / (float)bpm) / DELAY_LEVELS[level].value;
 }
 
 const char *synth_tremolo_level_name(uint8_t level)
 {
-    level = normalize_index(level, sizeof(TREMOLO_LEVEL_NAMES) / sizeof(TREMOLO_LEVEL_NAMES[0]));
-    return TREMOLO_LEVEL_NAMES[level];
+    return TREMOLO_LEVELS[level].name;
 }
 
 float synth_tremolo_rate_hz(uint8_t level, uint16_t bpm)
 {
-    level = normalize_index(level, sizeof(TREMOLO_LEVEL_DIVISORS) / sizeof(TREMOLO_LEVEL_DIVISORS[0]));
-    if (level == 0) {
-        return 0.0f;
-    }
-
-    return ((float)bpm / 60.0f) * TREMOLO_LEVEL_DIVISORS[level];
-}
-
-static float synth_tremolo_depth(void)
-{
-    return TREMOLO_DEPTH;
-}
-
-static uint8_t synth_voice_level_count(void)
-{
-    return count_of_size(sizeof(VOICE_LIMITS) / sizeof(VOICE_LIMITS[0]));
+    return ((float)bpm / 60.0f) * TREMOLO_LEVELS[level].value;
 }
 
 const char *synth_voice_level_name(uint8_t level)
 {
-    level = normalize_index(level, sizeof(VOICE_LEVEL_NAMES) / sizeof(VOICE_LEVEL_NAMES[0]));
-    return VOICE_LEVEL_NAMES[level];
+    return VOICE_LEVELS[level].name;
 }
 
 uint8_t synth_voice_limit(uint8_t level)
 {
-    level = normalize_index(level, sizeof(VOICE_LIMITS) / sizeof(VOICE_LIMITS[0]));
-    return VOICE_LIMITS[level];
+    return (uint8_t)VOICE_LEVELS[level].value;
 }
 
 static uint8_t next_level(uint8_t current, uint8_t count)
 {
-    if (count == 0) {
-        return 0;
-    }
     return (uint8_t)((current + 1U) % count);
 }
 
@@ -287,25 +220,25 @@ void synth_effects_toggle_enabled(synth_effects_t *effects, synth_setting_t effe
 
 void synth_effects_step_lfo_level(synth_effects_t *effects)
 {
-    effects->lfo_level = next_level(effects->lfo_level, synth_lfo_level_count());
+    effects->lfo_level = next_level(effects->lfo_level, LEVEL_COUNT(LFO_LEVELS));
     effects->enabled[SYNTH_SETTING_LFO] = effects->lfo_level > 0;
 }
 
 void synth_effects_step_delay_level(synth_effects_t *effects)
 {
-    effects->delay_level = next_level(effects->delay_level, synth_delay_level_count());
+    effects->delay_level = next_level(effects->delay_level, LEVEL_COUNT(DELAY_LEVELS));
     effects->enabled[SYNTH_SETTING_DELAY] = effects->delay_level > 0;
 }
 
 void synth_effects_step_tremolo_level(synth_effects_t *effects)
 {
-    effects->tremolo_level = next_level(effects->tremolo_level, synth_tremolo_level_count());
+    effects->tremolo_level = next_level(effects->tremolo_level, LEVEL_COUNT(TREMOLO_LEVELS));
     effects->enabled[SYNTH_SETTING_TREMOLO] = effects->tremolo_level > 0;
 }
 
 void synth_effects_step_voice_level(synth_effects_t *effects)
 {
-    effects->voice_level = next_level(effects->voice_level, synth_voice_level_count());
+    effects->voice_level = next_level(effects->voice_level, LEVEL_COUNT(VOICE_LEVELS));
 }
 
 void synth_effects_step_adsr_preset(synth_effects_t *effects)
@@ -319,7 +252,7 @@ void synth_effects_step_adsr_preset(synth_effects_t *effects)
 
 void synth_effects_step_glide_level(synth_effects_t *effects)
 {
-    effects->glide_level = next_level(effects->glide_level, synth_glide_level_count());
+    effects->glide_level = next_level(effects->glide_level, LEVEL_COUNT(GLIDE_LEVELS));
 }
 
 void synth_effects_set_attack_ms(synth_effects_t *effects, uint32_t attack_ms)
@@ -342,9 +275,8 @@ synth_envelope_t synth_effects_envelope(const synth_effects_t *effects,
     envelope.attack_ms = effects->attack_ms;
     envelope.release_ms = effects->release_ms;
 
-    uint32_t repeat_cap_ms = synth_adsr_repeat_release_cap_ms();
-    if (repeat_mode && envelope.release_ms > repeat_cap_ms) {
-        envelope.release_ms = repeat_cap_ms;
+    if (repeat_mode && envelope.release_ms > REPEAT_RELEASE_CAP_MS) {
+        envelope.release_ms = REPEAT_RELEASE_CAP_MS;
     }
     return envelope;
 }
@@ -395,7 +327,6 @@ bool synth_lfo_pitch(synth_modulation_t *modulation,
                      float *pitch_semitones)
 {
     if (level == 0 ||
-        level >= synth_lfo_level_count() ||
         !advance_phase(modulation, LFO_RATE_HZ, now_ms)) {
         return false;
     }
@@ -411,11 +342,10 @@ bool synth_tremolo_amount(synth_modulation_t *modulation,
                           float *amount)
 {
     if (level == 0 ||
-        level >= synth_tremolo_level_count() ||
         !advance_phase(modulation, synth_tremolo_rate_hz(level, bpm), now_ms)) {
         return false;
     }
 
-    *amount = synth_tremolo_depth() * (0.5f + 0.5f * sinf(modulation->phase));
+    *amount = TREMOLO_DEPTH * (0.5f + 0.5f * sinf(modulation->phase));
     return true;
 }
