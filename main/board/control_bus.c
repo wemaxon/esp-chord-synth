@@ -4,18 +4,23 @@
 
 #include "esp_log.h"
 #include "freertos/queue.h"
-#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #define QUEUE_LEN 8
 #define TASK_STACK_SIZE 4096
 #define TASK_PRIORITY 6
 #define TASK_CORE 0
+/* The caller waits on its own notification slot; index 0 is left to
+ * ESP-IDF components (the console uses it). */
+#define DONE_NOTIFY_INDEX 1
+
+_Static_assert(configTASK_NOTIFICATION_ARRAY_ENTRIES > DONE_NOTIFY_INDEX,
+               "set CONFIG_FREERTOS_TASK_NOTIFICATION_ARRAY_ENTRIES=2 (sdkconfig.defaults; delete a stale build sdkconfig)");
 
 typedef struct {
     control_bus_op_t op;
     void *ctx;
-    SemaphoreHandle_t done;
+    TaskHandle_t caller;
     esp_err_t *result;
 } request_t;
 
@@ -48,7 +53,7 @@ static void bus_task(void *arg)
         }
 
         *request.result = request.op(request.ctx);
-        xSemaphoreGive(request.done);
+        xTaskNotifyGiveIndexed(request.caller, DONE_NOTIFY_INDEX);
     }
 }
 
@@ -85,26 +90,19 @@ esp_err_t control_bus_call(control_bus_priority_t priority,
                            void *ctx,
                            TickType_t queue_timeout_ticks)
 {
-    SemaphoreHandle_t done = xSemaphoreCreateBinary();
-    if (done == NULL) {
-        return ESP_ERR_NO_MEM;
-    }
-
     esp_err_t result = ESP_FAIL;
     request_t request = {
         .op = op,
         .ctx = ctx,
-        .done = done,
+        .caller = xTaskGetCurrentTaskHandle(),
         .result = &result,
     };
 
     QueueHandle_t queue = priority == CONTROL_BUS_LOW ? s_queue_low : s_queue_high;
     if (xQueueSend(queue, &request, queue_timeout_ticks) != pdTRUE) {
-        vSemaphoreDelete(done);
         return ESP_ERR_TIMEOUT;
     }
 
-    xSemaphoreTake(done, portMAX_DELAY);
-    vSemaphoreDelete(done);
+    ulTaskNotifyTakeIndexed(DONE_NOTIFY_INDEX, pdTRUE, portMAX_DELAY);
     return result;
 }
