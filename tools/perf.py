@@ -79,7 +79,8 @@ def main():
         i += 1
         device.state()  # pumps the log
     rows = []
-    for line in (line for line in device.log if " perf blocks=" in line):
+    # The first window still covers setup; only whole windows under load count.
+    for line in [line for line in device.log if " perf blocks=" in line][1:]:
         row = {}
         for key, pattern in FIELDS.items():
             match = re.search(pattern, line)
