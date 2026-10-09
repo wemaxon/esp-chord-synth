@@ -18,7 +18,6 @@ static struct {
     pocket_oled_t display;
 } s_board;
 static es8390_t s_codec;
-static bool s_initialized;
 static bool s_amp_enabled;
 
 static esp_err_t init_amp(void)
@@ -140,15 +139,11 @@ static esp_err_t init_controls_and_display(void)
 
 esp_err_t board_init(void)
 {
-    if (s_initialized) {
-        return ESP_OK;
-    }
     ESP_RETURN_ON_ERROR(init_amp(), TAG, "amp init failed");
     ESP_RETURN_ON_ERROR(init_codec_address_strap(), TAG, "codec address strap failed");
     ESP_RETURN_ON_ERROR(init_i2s(), TAG, "I2S init failed");
     ESP_RETURN_ON_ERROR(init_codec(), TAG, "codec bring-up failed");
     ESP_RETURN_ON_ERROR(init_controls_and_display(), TAG, "controls bring-up failed");
-    s_initialized = true;
     ESP_LOGI(TAG, "WT0132P4-A1 ready");
     return ESP_OK;
 }

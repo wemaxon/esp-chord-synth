@@ -33,10 +33,6 @@ void amy_event_send_patch_control(const amy_event *control, uint8_t oscs_per_voi
 
 void amy_event_apply_envelope(amy_event *event, const synth_envelope_t *envelope)
 {
-    if (event == NULL || envelope == NULL) {
-        return;
-    }
-
     event->eg_type[0] = ENVELOPE_NORMAL;
     event->eg0_times[0] = envelope->attack_ms;
     event->eg0_values[0] = 1.0f;
@@ -50,10 +46,6 @@ void amy_event_apply_filter(amy_event *event,
                             const amy_raw_profile_t *profile,
                             const amy_filter_controls_t *controls)
 {
-    if (event == NULL || profile == NULL || controls == NULL) {
-        return;
-    }
-
     bool profile_filter = profile->filter_cutoff_hz < controls->maximum_hz;
     if (controls->enabled || profile_filter) {
         float cutoff = profile->filter_cutoff_hz;
@@ -75,10 +67,6 @@ void amy_event_build_raw_note(amy_event *event,
                               const amy_sound_runtime_t *runtime,
                               const amy_raw_note_event_config_t *config)
 {
-    if (event == NULL || runtime == NULL || config == NULL) {
-        return;
-    }
-
     amy_clear_event(event);
     const amy_raw_profile_t *profile = &runtime->raw;
     event->osc = osc;
@@ -105,22 +93,16 @@ void amy_event_build_patch_note(amy_event *event,
                                 const amy_sound_runtime_t *runtime,
                                 uint16_t portamento_ms)
 {
-    if (event == NULL) {
-        return;
-    }
     amy_clear_event(event);
     event->synth = synth_id;
     event->midi_note = midi_note;
-    float velocity = runtime != NULL ? runtime->velocity : 0.55f;
+    float velocity = runtime->velocity;
     event->velocity = clamp_float(velocity, 0.0f, 1.0f);
     event->portamento_ms = portamento_ms;
 }
 
 void amy_event_build_raw_note_off(amy_event *event, uint16_t osc)
 {
-    if (event == NULL) {
-        return;
-    }
     amy_clear_event(event);
     event->osc = osc;
     event->velocity = 0.0f;
@@ -128,9 +110,6 @@ void amy_event_build_raw_note_off(amy_event *event, uint16_t osc)
 
 void amy_event_build_patch_note_off(amy_event *event, uint8_t synth_id, uint8_t midi_note)
 {
-    if (event == NULL) {
-        return;
-    }
     amy_clear_event(event);
     event->synth = synth_id;
     event->midi_note = midi_note;
@@ -146,9 +125,6 @@ void amy_event_build_drum_hit(amy_event *event,
                               float amplitude,
                               uint16_t sample_offset)
 {
-    if (event == NULL) {
-        return;
-    }
     amy_clear_event(event);
     event->osc = osc;
     event->bus = AMY_DRUM_BUS;
@@ -177,9 +153,6 @@ void amy_event_send_volume(float volume)
 
 void amy_event_build_synth_bus_reset(amy_event *event)
 {
-    if (event == NULL) {
-        return;
-    }
     amy_clear_event(event);
     event->bus = AMY_SYNTH_BUS;
     event->eq_l = 0.0f;

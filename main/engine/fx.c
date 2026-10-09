@@ -108,10 +108,6 @@ void engine_reset_synth_bus_fx(void)
 
 esp_err_t synth_amy_set_volume(float normalized_volume)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     enqueue_master_volume(normalized_volume);
     return ESP_OK;
 }
@@ -121,10 +117,6 @@ esp_err_t synth_amy_set_filter_enabled(bool enabled)
     bool old_patch_override = engine_patch_filter_override_active();
     g_engine.filter_enabled = enabled;
     bool new_patch_override = engine_patch_filter_override_active();
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     if (g_engine.patch_loaded) {
         if (new_patch_override) {
             engine_apply_patch_filter();
@@ -147,10 +139,6 @@ esp_err_t synth_amy_set_filter_cutoff(float cutoff_hz)
     bool old_patch_override = engine_patch_filter_override_active();
     g_engine.filter_cutoff_hz = clamp_float(cutoff_hz, FILTER_CUTOFF_MIN_HZ, FILTER_CUTOFF_MAX_HZ);
     bool new_patch_override = engine_patch_filter_override_active();
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     if (g_engine.patch_loaded) {
         if (new_patch_override) {
             engine_apply_patch_filter();
@@ -170,10 +158,6 @@ esp_err_t synth_amy_set_filter_cutoff(float cutoff_hz)
 
 esp_err_t synth_amy_set_reverb_enabled(bool enabled)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     amy_event event = amy_default_event();
     event.bus = AMY_SYNTH_BUS;
     event.reverb_level = enabled ? SYNTH_REVERB_LEVEL : 0.0f;
@@ -189,10 +173,6 @@ esp_err_t synth_amy_set_reverb_enabled(bool enabled)
 
 esp_err_t synth_amy_set_chorus_enabled(bool enabled)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     g_engine.chorus_enabled = enabled;
     engine_send_chorus(enabled);
     ESP_LOGI(TAG, "chorus %s", enabled ? "on" : "off");
@@ -201,10 +181,6 @@ esp_err_t synth_amy_set_chorus_enabled(bool enabled)
 
 esp_err_t synth_amy_set_delay_enabled(bool enabled, float delay_ms)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     delay_ms = clamp_float(delay_ms, 1.0f, SYNTH_DELAY_MAX_MS);
     amy_event event = amy_default_event();
     event.bus = AMY_SYNTH_BUS;
@@ -226,10 +202,6 @@ esp_err_t synth_amy_set_tremolo_enabled(bool enabled)
     if (!enabled) {
         g_engine.tremolo_amp_offset = 0.0f;
     }
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     if (g_engine.patch_loaded) {
         engine_apply_patch_tremolo();
     } else {
@@ -260,10 +232,6 @@ esp_err_t synth_amy_set_flanger_enabled(bool enabled)
 esp_err_t synth_amy_set_stereo_enabled(bool enabled)
 {
     g_engine.stereo_enabled = enabled;
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     engine_graph_lock();
     const amy_sound_runtime_t *runtime = amy_runtime_for_sound(g_engine.sound);
     if (runtime->backend == AMY_SOUND_BACKEND_PATCH) {
@@ -314,10 +282,6 @@ esp_err_t synth_amy_set_lfo_enabled(bool enabled)
     if (!enabled) {
         g_engine.lfo_pitch_octaves = 0.0f;
     }
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     if (g_engine.patch_loaded) {
         engine_apply_patch_lfo();
     } else {
@@ -360,10 +324,6 @@ esp_err_t synth_amy_set_envelope(const synth_envelope_t *envelope)
     g_engine.envelope = next;
     g_engine.envelope_override_enabled = true;
 
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     if (g_engine.patch_loaded) {
         engine_apply_patch_envelope();
     } else {
@@ -393,10 +353,6 @@ esp_err_t synth_amy_set_portamento(uint16_t portamento_ms)
     }
 
     g_engine.portamento_ms = portamento_ms;
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     if (g_engine.patch_loaded) {
         engine_apply_patch_portamento();
     } else {

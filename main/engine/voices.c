@@ -362,19 +362,12 @@ static void play_voice(uint8_t slot, uint8_t role, uint8_t note, const amy_sound
 
 esp_err_t synth_amy_chord_off(uint8_t slot)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     release_slot_voices(slot);
     return ESP_OK;
 }
 
 esp_err_t synth_amy_chord_on(uint8_t slot, const synth_chord_t *chord)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
     if (slot >= SYNTH_CHORD_BUTTON_COUNT || chord == NULL || chord->note_count == 0) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -413,9 +406,6 @@ esp_err_t synth_amy_chord_on(uint8_t slot, const synth_chord_t *chord)
 
 esp_err_t synth_amy_chord_voice_on(uint8_t slot, const synth_chord_t *chord, uint8_t voice_index)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
     if (slot >= SYNTH_CHORD_BUTTON_COUNT || chord == NULL || chord->note_count == 0) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -463,10 +453,6 @@ esp_err_t synth_amy_chord_voice_on(uint8_t slot, const synth_chord_t *chord, uin
 
 esp_err_t synth_amy_musical_all_off(void)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     for (uint8_t i = 0; i < AMY_MUSICAL_VOICE_COUNT; ++i) {
         release_voice(i);
     }

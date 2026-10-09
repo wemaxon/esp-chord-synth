@@ -168,7 +168,7 @@ void engine_configure_patch_synth_instance(uint8_t synth_id,
 
 static void configure_patch_synth_with_gain(const amy_sound_runtime_t *runtime, float level_gain)
 {
-    if (!g_engine.initialized || runtime == NULL || runtime->backend != AMY_SOUND_BACKEND_PATCH) {
+    if (runtime == NULL || runtime->backend != AMY_SOUND_BACKEND_PATCH) {
         return;
     }
 
@@ -242,7 +242,7 @@ void engine_release_patch_synth_instance(uint8_t synth_id)
 
 void engine_release_patch_synth(void)
 {
-    if (!g_engine.initialized || !g_engine.patch_loaded) {
+    if (!g_engine.patch_loaded) {
         return;
     }
 

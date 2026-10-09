@@ -12,7 +12,6 @@ static const char *TAG = "SYNTH_LOOPER";
 
 /* Written only by the audio task after init. */
 static synth_looper_core_t s_core;
-static bool s_initialized;
 static _Atomic uint32_t s_audio_block;
 static synth_looper_command_queue_t s_commands;
 static synth_looper_view_store_t s_views;
@@ -30,9 +29,6 @@ static void publish_view(void)
 
 esp_err_t synth_looper_init(uint32_t sample_rate_hz)
 {
-    if (s_initialized) {
-        return ESP_OK;
-    }
     uint32_t capacity_frames = sample_rate_hz * SYNTH_LOOPER_MAX_SECONDS;
     size_t buffer_bytes = (size_t)capacity_frames * sizeof(int16_t);
     int16_t *buffers[SYNTH_LOOPER_TRACK_COUNT];
@@ -46,7 +42,6 @@ esp_err_t synth_looper_init(uint32_t sample_rate_hz)
     synth_looper_view_t view;
     synth_looper_core_view(&s_core, &view);
     synth_looper_view_store_init(&s_views, &view);
-    s_initialized = true;
 
     ESP_LOGI(TAG, "looper ready tracks=%u max_seconds=%u sample_rate=%lu bytes_per_track=%lu",
              (unsigned)SYNTH_LOOPER_TRACK_COUNT,
@@ -84,9 +79,6 @@ void synth_looper_record_process_time(uint32_t process_us, uint32_t audio_block_
 
 static esp_err_t enqueue(synth_looper_command_t command)
 {
-    if (!s_initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
     synth_looper_queued_command_t entry = {
         .command = command,
         .submitted_block = atomic_load_explicit(&s_audio_block, memory_order_acquire),

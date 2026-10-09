@@ -4,10 +4,8 @@
 #include <math.h>
 #include <string.h>
 
-#include "board/board.h"
 #include "domain/level_gain.h"
 #include "engine/audio.h"
-#include "engine/beat.h"
 #include "engine/flanger.h"
 #include "engine/internal.h"
 #include "engine/looper.h"
@@ -89,7 +87,7 @@ static void amy_bus_postprocess(uint16_t bus, SAMPLE *buf, uint16_t len)
     }
 }
 
-static const int16_t *synth_bus_block(void)
+const int16_t *engine_synth_bus_block(void)
 {
     return s_synth_bus_block;
 }
@@ -125,35 +123,29 @@ esp_err_t synth_amy_set_sound(synth_sound_t sound)
     }
 
     const amy_sound_runtime_t *runtime = amy_runtime_for_sound(sound);
-    if (g_engine.initialized && sound == g_engine.sound &&
+    if (sound == g_engine.sound &&
         (runtime->backend != AMY_SOUND_BACKEND_PATCH || g_engine.patch_loaded)) {
         return ESP_OK;
     }
 
-    if (g_engine.initialized) {
-        engine_graph_lock();
-    }
+    engine_graph_lock();
 
-    if (g_engine.initialized) {
-        esp_err_t err = synth_amy_musical_all_off();
-        if (err != ESP_OK) {
-            engine_graph_unlock();
-            ESP_LOGE(TAG, "musical all off failed: %s", esp_err_to_name(err));
-            return err;
-        }
-        engine_release_patch_synth();
-        engine_reset_synth_bus_fx();
+    esp_err_t err = synth_amy_musical_all_off();
+    if (err != ESP_OK) {
+        engine_graph_unlock();
+        ESP_LOGE(TAG, "musical all off failed: %s", esp_err_to_name(err));
+        return err;
     }
+    engine_release_patch_synth();
+    engine_reset_synth_bus_fx();
 
     g_engine.sound = sound;
 
-    if (g_engine.initialized && runtime->backend == AMY_SOUND_BACKEND_PATCH) {
+    if (runtime->backend == AMY_SOUND_BACKEND_PATCH) {
         engine_configure_patch_synth(runtime);
     }
 
-    if (g_engine.initialized) {
-        engine_graph_unlock();
-    }
+    engine_graph_unlock();
 
     ESP_LOGI(TAG,
              "sound=%s engine=%s backend=%s velocity=%.2f stack_min_free=%u%s%s",
@@ -173,9 +165,6 @@ esp_err_t synth_amy_drum_hit_at(uint8_t pcm_preset,
                                 float level_gain,
                                 uint16_t sample_offset)
 {
-    if (!g_engine.initialized || SYNTH_AMY_DRUM_OSC_COUNT == 0) {
-        return ESP_ERR_INVALID_STATE;
-    }
     if (pcm_preset >= pcm_samples || !isfinite(level_gain) || level_gain < 0.0f) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -200,9 +189,6 @@ esp_err_t synth_amy_install_mic_sample(const int16_t *samples,
                                        uint32_t frames,
                                        float reference_midi_note)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
     if (samples == NULL || frames == 0 || !isfinite(reference_midi_note)) {
         return ESP_ERR_INVALID_ARG;
     }
@@ -248,10 +234,6 @@ esp_err_t synth_amy_set_voice_limit(uint8_t voices)
     }
 
     g_engine.voice_limit = limit;
-    if (!g_engine.initialized) {
-        return ESP_OK;
-    }
-
     engine_graph_lock();
     esp_err_t err = synth_amy_musical_all_off();
     if (err == ESP_OK && g_engine.patch_loaded) {
@@ -261,28 +243,6 @@ esp_err_t synth_amy_set_voice_limit(uint8_t voices)
 
     ESP_LOGI(TAG, "voice limit=%u", (unsigned)g_engine.voice_limit);
     return err;
-}
-
-/* Beat hits for the block about to be rendered, at their exact sample. */
-static void schedule_block_events(void)
-{
-    synth_beat_render_block(synth_looper_next_block_frame(), AMY_BLOCK_SIZE, AMY_SAMPLE_RATE);
-}
-
-static int16_t *render_audio_block(void)
-{
-    engine_graph_lock();
-    int16_t *block = amy_update();
-    engine_graph_unlock();
-    return block;
-}
-
-static void capture_audio_input(const int16_t *interleaved, uint32_t frames, uint8_t channels)
-{
-    synth_mic_sample_process_input(interleaved,
-                                   frames,
-                                   channels,
-                                   BOARD_MIC_CHANNEL);
 }
 
 esp_err_t synth_amy_init(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx)
@@ -328,18 +288,7 @@ esp_err_t synth_amy_init(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx)
         return ESP_ERR_NO_MEM;
     }
 
-    const synth_amy_audio_config_t audio_config = {
-        .i2s_tx = i2s_tx,
-        .i2s_rx = i2s_rx,
-        .before_render = schedule_block_events,
-        .render = render_audio_block,
-        .record_source = synth_bus_block,
-        .active_osc_count = engine_active_osc_count,
-        .allocated_patch_osc_count = engine_allocated_patch_osc_count,
-        .input = capture_audio_input,
-        .capture_mutes_output = synth_mic_sample_is_recording,
-    };
-    ESP_RETURN_ON_ERROR(synth_amy_audio_start(&audio_config), TAG, "audio task start failed");
+    ESP_RETURN_ON_ERROR(synth_amy_audio_start(i2s_tx, i2s_rx), TAG, "audio task start failed");
 
     g_engine.initialized = true;
     ESP_LOGI(TAG,
@@ -356,10 +305,6 @@ esp_err_t synth_amy_init(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx)
 
 esp_err_t synth_amy_reset_exclusive(void)
 {
-    if (!g_engine.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
     engine_graph_lock();
     amy_deltas_reset();
     amy_reset_oscs();

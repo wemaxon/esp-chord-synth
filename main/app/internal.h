@@ -73,7 +73,6 @@ typedef struct {
     uint8_t drone_slot;
     char chord_name[16];
     char status[22];
-    TaskHandle_t task;
 } synth_app_state_t;
 
 extern synth_app_state_t g_app;

@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include "amy.h"
-#include "engine/engine.h"
+#include "domain/envelope.h"
 #include "engine/programs.h"
 
 #ifdef __cplusplus

@@ -34,7 +34,7 @@ synth_app_state_t g_app = {
     .fx = SYNTH_EFFECTS_INITIALIZER,
     .play = SYNTH_PLAY_STATE_INITIALIZER,
     .wheel = SYNTH_WHEEL_INITIALIZER,
-    .mic_gain_percent = 23,
+    .mic_gain_percent = 23, /* unity */
     .mic_digital_gain = 1.0f,
     .last_menu_direction = CONTROL_JOYSTICK_CENTER,
     .last_play_direction = CONTROL_JOYSTICK_CENTER,
@@ -56,7 +56,6 @@ static const uint32_t APP_TASK_STACK_SIZE = 8192;
 static const UBaseType_t APP_TASK_PRIORITY = 5;
 static const BaseType_t APP_TASK_CORE = 0;
 static const TickType_t APP_UPDATE_TICKS = pdMS_TO_TICKS(20);
-static const uint8_t MIC_GAIN_UNITY_PERCENT = 23;
 
 uint16_t app_current_bpm(void)
 {
@@ -69,12 +68,6 @@ static SemaphoreHandle_t s_snapshot_done;
 
 esp_err_t synth_app_snapshot(synth_app_snapshot_t *snapshot, uint32_t timeout_ms)
 {
-    if (snapshot == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-    if (s_snapshot_done == NULL) {
-        return ESP_ERR_INVALID_STATE;
-    }
     atomic_store_explicit(&s_snapshot_request, snapshot, memory_order_release);
     if (xSemaphoreTake(s_snapshot_done, pdMS_TO_TICKS(timeout_ms)) == pdTRUE) {
         return ESP_OK;
@@ -146,9 +139,7 @@ static play_ui_screen_t active_screen(void)
 
 void app_set_status(const char *status)
 {
-    if (status != NULL) {
-        strlcpy(g_app.status, status, sizeof(g_app.status));
-    }
+    strlcpy(g_app.status, status, sizeof(g_app.status));
 }
 
 void app_update_ui(void)
@@ -235,13 +226,9 @@ static void app_task(void *arg)
 
 esp_err_t synth_app_start(void)
 {
-    if (g_app.task != NULL) {
-        return ESP_OK;
-    }
-
     ESP_RETURN_ON_ERROR(synth_amy_init(board_i2s_tx(), board_i2s_rx()), TAG, "AMY synth init failed");
     ESP_RETURN_ON_ERROR(synth_amy_set_volume((float)g_app.wheel.volume_percent / 100.0f), TAG, "volume setup failed");
-    ESP_RETURN_ON_ERROR(app_apply_mic_gain(MIC_GAIN_UNITY_PERCENT), TAG, "mic gain setup failed");
+    ESP_RETURN_ON_ERROR(app_apply_mic_gain(g_app.mic_gain_percent), TAG, "mic gain setup failed");
     synth_mic_sample_snapshot(&g_app.mic_sample);
     ESP_RETURN_ON_ERROR(synth_amy_set_sound(synth_sound_selection_current(&g_app.sound)),
                         TAG,
@@ -261,7 +248,7 @@ esp_err_t synth_app_start(void)
         APP_TASK_STACK_SIZE,
         NULL,
         APP_TASK_PRIORITY,
-        &g_app.task,
+        NULL,
         APP_TASK_CORE
     );
 

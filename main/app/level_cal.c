@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "board/board.h"
+#include "board/controls.h"
 #include "board/display.h"
 #include "pocket_oled.h"
 #include "engine/engine.h"
@@ -429,5 +430,9 @@ esp_err_t diagnostics_level_calibration_run(void)
            (long)result);
     fflush(stdout);
     draw_complete(result);
+    /* Presses made during the sweep belong to it, not to the app. */
+    control_event_t event;
+    while (controls_pop_event(&event)) {
+    }
     return result;
 }

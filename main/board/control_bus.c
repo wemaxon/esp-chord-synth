@@ -24,7 +24,6 @@ static const char *TAG = "CONTROL_BUS";
 static QueueHandle_t s_queue_high;
 static QueueHandle_t s_queue_low;
 static QueueSetHandle_t s_queue_set;
-static TaskHandle_t s_task;
 
 static bool receive_next_request(request_t *request)
 {
@@ -48,38 +47,17 @@ static void bus_task(void *arg)
             continue;
         }
 
-        esp_err_t result = request.op != NULL ? request.op(request.ctx) : ESP_ERR_INVALID_ARG;
-        if (request.result != NULL) {
-            *request.result = result;
-        }
-        if (request.done != NULL) {
-            xSemaphoreGive(request.done);
-        }
+        *request.result = request.op(request.ctx);
+        xSemaphoreGive(request.done);
     }
 }
 
 esp_err_t control_bus_start(void)
 {
-    if (s_task != NULL) {
-        return ESP_OK;
-    }
-
     s_queue_high = xQueueCreate(QUEUE_LEN, sizeof(request_t));
     s_queue_low = xQueueCreate(QUEUE_LEN, sizeof(request_t));
     s_queue_set = xQueueCreateSet(QUEUE_LEN * 2);
     if (s_queue_high == NULL || s_queue_low == NULL || s_queue_set == NULL) {
-        if (s_queue_high != NULL) {
-            vQueueDelete(s_queue_high);
-        }
-        if (s_queue_low != NULL) {
-            vQueueDelete(s_queue_low);
-        }
-        if (s_queue_set != NULL) {
-            vQueueDelete(s_queue_set);
-        }
-        s_queue_high = NULL;
-        s_queue_low = NULL;
-        s_queue_set = NULL;
         return ESP_ERR_NO_MEM;
     }
     xQueueAddToSet(s_queue_high, s_queue_set);
@@ -91,16 +69,10 @@ esp_err_t control_bus_start(void)
         TASK_STACK_SIZE,
         NULL,
         TASK_PRIORITY,
-        &s_task,
+        NULL,
         TASK_CORE
     );
     if (task_created != pdPASS) {
-        vQueueDelete(s_queue_high);
-        vQueueDelete(s_queue_low);
-        vQueueDelete(s_queue_set);
-        s_queue_high = NULL;
-        s_queue_low = NULL;
-        s_queue_set = NULL;
         return ESP_FAIL;
     }
 
@@ -113,16 +85,6 @@ esp_err_t control_bus_call(control_bus_priority_t priority,
                            void *ctx,
                            TickType_t queue_timeout_ticks)
 {
-    if (op == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-    if (s_queue_high == NULL || s_queue_low == NULL || s_queue_set == NULL || s_task == NULL) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    if (xTaskGetCurrentTaskHandle() == s_task) {
-        return op(ctx);
-    }
-
     SemaphoreHandle_t done = xSemaphoreCreateBinary();
     if (done == NULL) {
         return ESP_ERR_NO_MEM;

@@ -45,6 +45,22 @@ esp_err_t synth_amy_chord_off(uint8_t slot);
 esp_err_t synth_amy_musical_all_off(void);
 esp_err_t synth_amy_all_off(void);
 
+/* One rendered block as seen by an audio tap (hardware tests). */
+typedef struct {
+    uint64_t frame;            /* looper audio-frame index of the block */
+    uint32_t frames;
+    uint8_t channels;
+    const int16_t *output;     /* interleaved, exactly what goes to the DAC */
+    const int16_t *synth_bus;  /* interleaved synth bus alone (no drums, no loops) */
+} synth_amy_audio_tap_block_t;
+
+typedef void (*synth_amy_audio_tap_t)(const synth_amy_audio_tap_block_t *block);
+
+/* Installs (or with NULL removes) a function called in the audio task after
+ * every block is final. It must not block. */
+void synth_amy_audio_set_tap(synth_amy_audio_tap_t tap);
+
+
 #ifdef __cplusplus
 }
 #endif

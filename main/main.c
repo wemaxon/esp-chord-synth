@@ -58,9 +58,6 @@ static void startup_task(void *arg)
 #if CONFIG_SYNTH_LEVEL_CALIBRATION
     ESP_LOGI(TAG, "level calibration firmware: starting fixture sweep");
     ESP_ERROR_CHECK(diagnostics_level_calibration_run());
-    control_event_t event;
-    while (controls_pop_event(&event)) {
-    }
 #else
     if (controls_switch_is_pressed(CONTROL_MODE_MENU)) {
         ESP_LOGI(TAG, "mode key held on boot, entering diagnostic UI");

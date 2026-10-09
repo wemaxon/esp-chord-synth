@@ -1,7 +1,7 @@
 #ifndef ENGINE_INTERNAL_H
 #define ENGINE_INTERNAL_H
 
-/* Shared by engine.c, voices.c, patches.c and fx.c only. */
+/* Shared by engine files only. */
 
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -81,6 +81,9 @@ float engine_main_pan_for_voice(uint8_t voice);
 float engine_pair_pan_for_voice(uint8_t voice);
 uint16_t engine_active_osc_count(void);
 uint16_t engine_allocated_patch_osc_count(void);
+/* The synth bus of the block just rendered (int16, interleaved), without
+ * the drum bus: what the looper records. */
+const int16_t *engine_synth_bus_block(void);
 void engine_note_on_patch_synth(uint8_t synth_id,
                                 float midi_note,
                                 const amy_sound_runtime_t *runtime);

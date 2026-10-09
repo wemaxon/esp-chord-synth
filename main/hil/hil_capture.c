@@ -9,7 +9,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "hil_console.h"
-#include "engine/audio.h"
+#include "engine/engine.h"
 
 /* Mono (L+R averaged) audio through the audio tap, which is installed only
  * while a capture runs. */

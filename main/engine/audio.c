@@ -14,7 +14,11 @@
 #include "freertos/task.h"
 #include "engine/flanger.h"
 #include "engine/perf.h"
+#include "engine/beat.h"
+#include "engine/engine.h"
+#include "engine/internal.h"
 #include "engine/looper.h"
+#include "engine/mic.h"
 
 #if CONFIG_SYNTH_LEVEL_CALIBRATION
 #include "engine/meter.h"
@@ -35,7 +39,8 @@ static const char *TAG = "SYNTH_AMY";
 static const uint32_t AUDIO_TASK_STACK_SIZE = 8192;
 static const BaseType_t AUDIO_TASK_CORE = 1;
 
-static synth_amy_audio_config_t s_config;
+static i2s_chan_handle_t s_i2s_tx;
+static i2s_chan_handle_t s_i2s_rx;
 static TaskHandle_t s_audio_task;
 static _Atomic(synth_amy_audio_tap_t) s_tap;
 static int16_t s_input_block[AMY_BLOCK_SIZE * AMY_NCHANS];
@@ -49,10 +54,11 @@ static void audio_task(void *arg)
 #if CONFIG_SYNTH_LEVEL_CALIBRATION
         synth_audio_meter_begin_block();
 #endif
-        if (s_config.before_render != NULL) {
-            s_config.before_render();
-        }
-        int16_t *block = s_config.render();
+        /* Beat hits for this block, at their exact sample. */
+        synth_beat_render_block(synth_looper_next_block_frame(), AMY_BLOCK_SIZE, AMY_SAMPLE_RATE);
+        engine_graph_lock();
+        int16_t *block = amy_update();
+        engine_graph_unlock();
         int64_t amy_done_us = esp_timer_get_time();
         /* The flanger runs inside AMY's render on the synth bus. */
         uint32_t flanger_us = synth_amy_flanger_last_process_us();
@@ -62,7 +68,7 @@ static void audio_task(void *arg)
                                   AMY_BLOCK_SIZE,
                                   AMY_NCHANS);
 #endif
-        const int16_t *record_block = s_config.record_source != NULL ? s_config.record_source() : block;
+        const int16_t *record_block = engine_synth_bus_block();
         uint64_t block_frame = synth_looper_next_block_frame();
         synth_looper_process_audio(block, record_block, AMY_BLOCK_SIZE, AMY_NCHANS);
         int64_t looper_done_us = esp_timer_get_time();
@@ -75,7 +81,7 @@ static void audio_task(void *arg)
                                   AMY_NCHANS);
 #endif
         int64_t render_done_us = esp_timer_get_time();
-        if (s_config.capture_mutes_output != NULL && s_config.capture_mutes_output()) {
+        if (synth_mic_sample_is_recording()) {
             memset(block, 0, AMY_BLOCK_SIZE * AMY_NCHANS * sizeof(*block));
         }
         synth_amy_audio_tap_t tap = atomic_load_explicit(&s_tap, memory_order_acquire);
@@ -90,7 +96,7 @@ static void audio_task(void *arg)
         }
         size_t bytes_written = 0;
         esp_err_t err = i2s_channel_write(
-            s_config.i2s_tx,
+            s_i2s_tx,
             block,
             AMY_BLOCK_SIZE * AMY_NCHANS * sizeof(int16_t),
             &bytes_written,
@@ -101,7 +107,7 @@ static void audio_task(void *arg)
         size_t bytes_read = 0;
         int64_t read_start_us = esp_timer_get_time();
         esp_err_t read_err = i2s_channel_read(
-            s_config.i2s_rx,
+            s_i2s_rx,
             s_input_block,
             sizeof(s_input_block),
             &bytes_read,
@@ -109,7 +115,7 @@ static void audio_task(void *arg)
         );
         input_us = (uint32_t)(esp_timer_get_time() - read_start_us);
         if (read_err == ESP_OK && bytes_read == sizeof(s_input_block)) {
-            s_config.input(s_input_block, AMY_BLOCK_SIZE, AMY_NCHANS);
+            synth_mic_sample_process_input(s_input_block, AMY_BLOCK_SIZE, AMY_NCHANS, BOARD_MIC_CHANNEL);
         } else {
             input_error = true;
         }
@@ -122,8 +128,8 @@ static void audio_task(void *arg)
                                     input_us,
                                     input_error,
                                     write_done_us,
-                                    s_config.active_osc_count(),
-                                    s_config.allocated_patch_osc_count(),
+                                    engine_active_osc_count(),
+                                    engine_allocated_patch_osc_count(),
                                     SYNTH_AUDIO_BLOCK_US);
         if (err != ESP_OK || bytes_written != AMY_BLOCK_SIZE * AMY_NCHANS * sizeof(int16_t)) {
             ESP_LOGW(TAG, "AMY I2S write failed: %s bytes=%u",
@@ -144,22 +150,10 @@ void synth_amy_audio_set_tap(synth_amy_audio_tap_t tap)
     atomic_store_explicit(&s_tap, tap, memory_order_release);
 }
 
-esp_err_t synth_amy_audio_start(const synth_amy_audio_config_t *config)
+esp_err_t synth_amy_audio_start(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx)
 {
-    if (s_audio_task != NULL) {
-        return ESP_OK;
-    }
-    if (config == NULL ||
-        config->i2s_tx == NULL ||
-        config->i2s_rx == NULL ||
-        config->input == NULL ||
-        config->render == NULL ||
-        config->active_osc_count == NULL ||
-        config->allocated_patch_osc_count == NULL) {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    s_config = *config;
+    s_i2s_tx = i2s_tx;
+    s_i2s_rx = i2s_rx;
 #if CONFIG_SYNTH_LEVEL_CALIBRATION
     esp_err_t meter_err = synth_audio_meter_init(AMY_SAMPLE_RATE,
                                                  AMY_BLOCK_SIZE,

@@ -81,7 +81,6 @@ typedef struct {
 } play_ui_model_t;
 
 static pocket_oled_t *s_display;
-static TaskHandle_t s_task;
 static SemaphoreHandle_t s_lock;
 static play_ui_model_t s_model;
 static bool s_dirty;
@@ -507,10 +506,6 @@ static void play_ui_task(void *arg)
 
 esp_err_t play_ui_start(void)
 {
-    if (s_task != NULL) {
-        return ESP_OK;
-    }
-
     s_lock = xSemaphoreCreateMutex();
     if (s_lock == NULL) {
         return ESP_ERR_NO_MEM;
@@ -524,13 +519,10 @@ esp_err_t play_ui_start(void)
         UI_TASK_STACK_SIZE,
         NULL,
         UI_TASK_PRIORITY,
-        &s_task,
+        NULL,
         UI_TASK_CORE
     );
     if (task_created != pdPASS) {
-        vSemaphoreDelete(s_lock);
-        s_lock = NULL;
-        s_display = NULL;
         return ESP_FAIL;
     }
 

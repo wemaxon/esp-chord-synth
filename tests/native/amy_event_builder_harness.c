@@ -134,17 +134,22 @@ int32_t host_vector_amy_raw_pan(void)
     return (int32_t)(build_raw_vector().pan_coefs[COEF_CONST] * 1000.0f);
 }
 
-int32_t host_vector_amy_patch_default_velocity(void)
+static const amy_sound_runtime_t PATCH_RUNTIME = {
+    .backend = AMY_SOUND_BACKEND_PATCH,
+    .velocity = 0.7f,
+};
+
+int32_t host_vector_amy_patch_velocity(void)
 {
     amy_event event;
-    amy_event_build_patch_note(&event, 1, 64.0f, NULL, 140);
+    amy_event_build_patch_note(&event, 1, 64.0f, &PATCH_RUNTIME, 140);
     return (int32_t)(event.velocity * 1000.0f);
 }
 
 int32_t host_vector_amy_patch_portamento(void)
 {
     amy_event event;
-    amy_event_build_patch_note(&event, 1, 64.0f, NULL, 140);
+    amy_event_build_patch_note(&event, 1, 64.0f, &PATCH_RUNTIME, 140);
     return event.portamento_ms;
 }
 
@@ -192,7 +197,7 @@ int main(void)
     CHECK_VECTOR(host_vector_amy_raw_envelope, 10700);
     CHECK_VECTOR(host_vector_amy_raw_pcm, 421);
     CHECK_VECTOR(host_vector_amy_raw_pan, 1000);
-    CHECK_VECTOR(host_vector_amy_patch_default_velocity, 550);
+    CHECK_VECTOR(host_vector_amy_patch_velocity, 700);
     CHECK_VECTOR(host_vector_amy_patch_portamento, 140);
     CHECK_VECTOR(host_vector_amy_drum_hit_bus, 1);
     CHECK_VECTOR(host_vector_amy_volume_reaches_every_bus, 1);
