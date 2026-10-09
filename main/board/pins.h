@@ -49,7 +49,8 @@
 #define BOARD_JOYSTICK_MIN_RAW          0
 #define BOARD_JOYSTICK_CENTER_RAW       16384
 #define BOARD_JOYSTICK_MAX_RAW          32767
-#define BOARD_JOYSTICK_DEADZONE_RAW     14000
+/* Circular dead band as a fraction of the calibrated travel. */
+#define BOARD_JOYSTICK_DEADZONE         0.10f
 #define BOARD_JOYSTICK_X_INVERT         true
 #define BOARD_JOYSTICK_Y_INVERT         true
 

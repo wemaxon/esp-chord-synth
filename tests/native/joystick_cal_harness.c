@@ -101,9 +101,22 @@ int32_t host_vector_deadzone_is_circular(void)
     clear_store();
     joystick_cal_init();
     float x = 1.0f, y = 1.0f;
-    /* 14000 raw dead band of a 16383 half span: well inside on both axes. */
-    joystick_cal_normalize(16384 + 9000, 16384 - 9000, &x, &y);
+    /* 0.06 of the travel on both axes: radius 0.086, inside the 0.10 band. */
+    joystick_cal_normalize(16384 + 1000, 16384 - 1000, &x, &y);
     return x == 0.0f && y == 0.0f;
+}
+
+/* A 3.3 V stick reaches only ~26400 counts. While capturing, the stick reads
+ * full travel at the extreme it just reached, before the other axis moved. */
+int32_t host_vector_capture_reads_while_moving(void)
+{
+    clear_store();
+    joystick_cal_init();
+    joystick_cal_begin(13200, 13100);
+    joystick_cal_observe(26000, 13100);
+    float x = 0.0f, y = 0.0f;
+    joystick_cal_normalize(26000, 13100, &x, &y);
+    return milli(x);
 }
 
 int32_t host_vector_saved_calibration_round_trip(void)
@@ -154,6 +167,7 @@ int main(void)
 {
     CHECK_VECTOR(host_vector_defaults_without_saved_data, -1000);
     CHECK_VECTOR(host_vector_deadzone_is_circular, 1);
+    CHECK_VECTOR(host_vector_capture_reads_while_moving, -1000);
     CHECK_VECTOR(host_vector_saved_calibration_round_trip, -1000);
     CHECK_VECTOR(host_vector_degenerate_capture_not_saved, 1);
     CHECK_VECTOR(host_vector_old_layout_rejected, -1000);

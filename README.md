@@ -76,8 +76,8 @@ Normalization treats the stick as one round vector:
 
 - Each axis is scaled from `center_raw` to `max_raw` / `min_raw`, clamped to
   `-1.0..+1.0`, and inverted if configured. There is no per-axis dead band.
-- A circular dead band of `deadzone_raw` (relative to the average half span)
-  zeroes small movements and rescales the rest without changing its angle.
+- A circular dead band of `BOARD_JOYSTICK_DEADZONE` (a fraction of the
+  calibrated travel) zeroes small movements and rescales the rest without changing its angle.
 
 Direction classification matches the modifiers' circular layout:
 

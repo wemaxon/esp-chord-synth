@@ -109,16 +109,11 @@ void joystick_cal_normalize(int16_t raw_x, int16_t raw_y, float *x, float *y)
 
     const int16_t raw[AXIS_COUNT] = {raw_x, raw_y};
     float value[AXIS_COUNT];
-    float half_span_total = 0.0f;
     for (unsigned i = 0; i < AXIS_COUNT; ++i) {
         value[i] = input_axis_normalize(raw[i], axis[i].min_raw, axis[i].center_raw, axis[i].max_raw,
                                         AXIS_INVERT[i]);
-        half_span_total += (float)(axis[i].max_raw - axis[i].min_raw);
     }
-    /* The dead band is relative to the average half span of both axes. */
-    float half_span = half_span_total / (2.0f * AXIS_COUNT);
-    float deadzone = half_span > 0.0f ? (float)BOARD_JOYSTICK_DEADZONE_RAW / half_span : 0.0f;
-    input_radial_deadzone(&value[AXIS_X], &value[AXIS_Y], deadzone);
+    input_radial_deadzone(&value[AXIS_X], &value[AXIS_Y], BOARD_JOYSTICK_DEADZONE);
     *x = value[AXIS_X];
     *y = value[AXIS_Y];
 }
