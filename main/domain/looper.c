@@ -17,11 +17,6 @@ static const uint32_t RECORD_LATENCY_MS = 90;
 static const uint32_t SEAM_MS = 50;
 static const uint8_t NO_TRACK = UINT8_MAX;
 
-static uint32_t ms_to_frames(const synth_looper_core_t *core, uint32_t ms)
-{
-    return (uint32_t)(((uint64_t)ms * core->sample_rate_hz) / 1000ULL);
-}
-
 static uint8_t track_bit(uint8_t track)
 {
     return (uint8_t)(1U << track);
@@ -197,7 +192,7 @@ static void stop_recording_by_click(synth_looper_core_t *core, uint8_t track)
         return;
     }
     uint32_t elapsed = slot->record_position;
-    if (elapsed < ms_to_frames(core, MIN_RECORD_MS)) {
+    if (elapsed < synth_ms_to_frames(core->sample_rate_hz, MIN_RECORD_MS)) {
         clear_track(core, track);
         set_message(core, SYNTH_LOOPER_MESSAGE_TOO_SHORT, 0, 0);
         return;
@@ -323,7 +318,7 @@ void synth_looper_core_init(synth_looper_core_t *core,
     for (uint8_t i = 0; i < SYNTH_LOOPER_TRACK_COUNT; ++i) {
         core->tracks[i].samples = buffers[i];
     }
-    synth_looper_take_init(&core->take, ms_to_frames(core, RECORD_LATENCY_MS), ms_to_frames(core, SEAM_MS));
+    synth_looper_take_init(&core->take, synth_ms_to_frames(core->sample_rate_hz, RECORD_LATENCY_MS), synth_ms_to_frames(core->sample_rate_hz, SEAM_MS));
     synth_metronome_init(&core->global_metronome, sample_rate_hz);
     synth_metronome_init(&core->record_metronome, sample_rate_hz);
     clear_all(core);
@@ -625,23 +620,6 @@ void synth_looper_core_view(const synth_looper_core_t *core, synth_looper_view_t
                              current->sync_to_master;
 }
 
-static uint32_t frames_to_ms(uint32_t sample_rate_hz, uint32_t frames)
-{
-    if (sample_rate_hz == 0) {
-        return 0;
-    }
-    return (uint32_t)(((uint64_t)frames * 1000ULL) / sample_rate_hz);
-}
-
-static uint32_t frames64_to_ms(uint32_t sample_rate_hz, uint64_t frames)
-{
-    if (sample_rate_hz == 0) {
-        return 0;
-    }
-    uint64_t ms = (frames * 1000ULL) / sample_rate_hz;
-    return ms > UINT32_MAX ? UINT32_MAX : (uint32_t)ms;
-}
-
 static void format_message(const synth_looper_view_t *view, char *message, size_t size)
 {
     switch (view->message_code) {
@@ -735,8 +713,8 @@ void synth_looper_view_to_snapshot(uint32_t sample_rate_hz,
     memset(snapshot, 0, sizeof(*snapshot));
     for (uint8_t track = 0; track < SYNTH_LOOPER_TRACK_COUNT; ++track) {
         snapshot->track_state[track] = view->track_state[track];
-        snapshot->track_ms[track] = frames_to_ms(sample_rate_hz, view->track_length_frames[track]);
-        snapshot->track_position_ms[track] = frames_to_ms(sample_rate_hz, view->track_position_frames[track]);
+        snapshot->track_ms[track] = synth_frames_to_ms(sample_rate_hz, view->track_length_frames[track]);
+        snapshot->track_position_ms[track] = synth_frames_to_ms(sample_rate_hz, view->track_position_frames[track]);
         snapshot->track_volume_percent[track] = view->track_volume_percent[track];
         snapshot->track_muted[track] = (view->mute_mask & (uint8_t)(1U << track)) != 0;
         snapshot->track_soloed[track] = (view->solo_mask & (uint8_t)(1U << track)) != 0;
@@ -752,7 +730,7 @@ void synth_looper_view_to_snapshot(uint32_t sample_rate_hz,
     snapshot->record_metronome_enabled = view->record_metronome_enabled;
     snapshot->record_metronome_active = view->record_metronome_active;
     snapshot->solo_active = view->solo_mask != 0;
-    snapshot->master_ms = frames_to_ms(sample_rate_hz, view->master_length_frames);
+    snapshot->master_ms = synth_frames_to_ms(sample_rate_hz, view->master_length_frames);
     snapshot->max_seconds = SYNTH_LOOPER_MAX_SECONDS;
     snapshot->current_track_armed = view->current_track_armed;
     snapshot->waiting_for_sync = view->waiting_for_sync;
@@ -767,27 +745,27 @@ void synth_looper_view_to_snapshot(uint32_t sample_rate_hz,
             }
             uint32_t wait_frames = master_position == 0 ?
                 0 : view->master_length_frames - master_position;
-            snapshot->progress_ms = frames_to_ms(sample_rate_hz, master_position);
-            snapshot->progress_total_ms = frames_to_ms(sample_rate_hz, view->master_length_frames);
-            snapshot->wait_ms = frames_to_ms(sample_rate_hz, wait_frames);
+            snapshot->progress_ms = synth_frames_to_ms(sample_rate_hz, master_position);
+            snapshot->progress_total_ms = synth_frames_to_ms(sample_rate_hz, view->master_length_frames);
+            snapshot->wait_ms = synth_frames_to_ms(sample_rate_hz, wait_frames);
         } else if (view->record_start_frame > view->global_frame) {
             uint64_t wait_frames = view->record_start_frame - view->global_frame;
             uint64_t total_wait_frames = (uint64_t)view->count_in_beat_frames * 4ULL;
-            snapshot->wait_ms = frames64_to_ms(sample_rate_hz, wait_frames);
-            snapshot->progress_total_ms = frames64_to_ms(sample_rate_hz, total_wait_frames);
+            snapshot->wait_ms = synth_frames_to_ms(sample_rate_hz, wait_frames);
+            snapshot->progress_total_ms = synth_frames_to_ms(sample_rate_hz, total_wait_frames);
             if (total_wait_frames > wait_frames) {
-                snapshot->progress_ms = frames64_to_ms(sample_rate_hz, total_wait_frames - wait_frames);
+                snapshot->progress_ms = synth_frames_to_ms(sample_rate_hz, total_wait_frames - wait_frames);
             }
         }
     } else if (current_state == SYNTH_LOOPER_TRACK_RECORDING) {
-        snapshot->progress_ms = frames_to_ms(sample_rate_hz, view->track_position_frames[current_track]);
+        snapshot->progress_ms = synth_frames_to_ms(sample_rate_hz, view->track_position_frames[current_track]);
         if (view->target_record_frames > 0) {
-            snapshot->progress_total_ms = frames_to_ms(sample_rate_hz, view->target_record_frames);
+            snapshot->progress_total_ms = synth_frames_to_ms(sample_rate_hz, view->target_record_frames);
         }
     } else if (current_state == SYNTH_LOOPER_TRACK_LOOPING &&
                view->track_length_frames[current_track] > 0) {
-        snapshot->progress_ms = frames_to_ms(sample_rate_hz, view->track_position_frames[current_track]);
-        snapshot->progress_total_ms = frames_to_ms(sample_rate_hz, view->track_length_frames[current_track]);
+        snapshot->progress_ms = synth_frames_to_ms(sample_rate_hz, view->track_position_frames[current_track]);
+        snapshot->progress_total_ms = synth_frames_to_ms(sample_rate_hz, view->track_length_frames[current_track]);
     }
     format_message(view, snapshot->message, sizeof(snapshot->message));
 }

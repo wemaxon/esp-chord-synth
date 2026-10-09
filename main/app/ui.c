@@ -21,6 +21,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "pocket_oled.h"
+#include "domain/timing.h"
 
 static const char *TAG = "PLAY_UI";
 
@@ -92,6 +93,26 @@ static void play_ui_update(const play_ui_model_t *model)
     }
 }
 
+/* Durations as text: "mm:ss" and "s.t" (tenths). */
+typedef struct {
+    char text[12];
+} duration_text_t;
+
+static duration_text_t minutes_seconds(uint32_t ms)
+{
+    duration_text_t out;
+    uint32_t seconds = ms / 1000U;
+    snprintf(out.text, sizeof(out.text), "%02lu:%02lu", (unsigned long)(seconds / 60U), (unsigned long)(seconds % 60U));
+    return out;
+}
+
+static duration_text_t seconds_tenths(uint32_t ms)
+{
+    duration_text_t out;
+    snprintf(out.text, sizeof(out.text), "%lu.%lu", (unsigned long)(ms / 1000U), (unsigned long)((ms % 1000U) / 100U));
+    return out;
+}
+
 static void draw_header(pocket_oled_t *display, const char *title)
 {
     pocket_oled_draw_text_row(display, 0, title);
@@ -139,16 +160,11 @@ static void draw_home(pocket_oled_t *display, const play_ui_model_t *model)
         draw_header(display, "MIC SAMPLE");
         float gain = synth_mic_gain_from_percent(model->mic_gain_percent);
         display_rowf(display, 2, "GAIN %.1fx", (double)gain);
-        uint32_t elapsed_ms = (model->mic_sample.frames * 1000U) /
-                              BOARD_SAMPLE_RATE_HZ;
-        uint32_t capacity_ms = (model->mic_sample.capacity_frames * 1000U) /
-                               BOARD_SAMPLE_RATE_HZ;
+        uint32_t elapsed_ms = synth_frames_to_ms(BOARD_SAMPLE_RATE_HZ, model->mic_sample.frames);
+        uint32_t capacity_ms = synth_frames_to_ms(BOARD_SAMPLE_RATE_HZ, model->mic_sample.capacity_frames);
         if (model->mic_sample.state == SYNTH_MIC_SAMPLE_RECORDING) {
-            display_rowf(display, 3, "REC %lu.%lu/%lu.%lus",
-                      (unsigned long)(elapsed_ms / 1000U),
-                      (unsigned long)((elapsed_ms % 1000U) / 100U),
-                      (unsigned long)(capacity_ms / 1000U),
-                      (unsigned long)((capacity_ms % 1000U) / 100U));
+            display_rowf(display, 3, "REC %s/%ss",
+                         seconds_tenths(elapsed_ms).text, seconds_tenths(capacity_ms).text);
             display_rowf(display, 4, "PEAK %u%% CLIP %lu",
                       (unsigned)(((uint32_t)model->mic_sample.peak * 100U) / 32768U),
                       (unsigned long)model->mic_sample.clipped_samples);
@@ -314,13 +330,7 @@ static void draw_mode_menu(pocket_oled_t *display, const play_ui_model_t *model)
 
 static void draw_time_ms(pocket_oled_t *display, int row, const char *prefix, uint32_t ms)
 {
-    uint32_t total_seconds = ms / 1000U;
-    display_rowf(display,
-              row,
-              "%s %02lu:%02lu",
-              prefix,
-              (unsigned long)(total_seconds / 60U),
-              (unsigned long)(total_seconds % 60U));
+    display_rowf(display, row, "%s %s", prefix, minutes_seconds(ms).text);
 }
 
 static bool draw_looper_progress(pocket_oled_t *display, const play_ui_model_t *model)
@@ -330,39 +340,22 @@ static bool draw_looper_progress(pocket_oled_t *display, const play_ui_model_t *
     if (model->looper.current_track_armed &&
         !model->looper.waiting_for_sync &&
         model->looper.wait_ms > 0) {
-        display_rowf(display,
-                  4,
-                  "COUNT %lu.%lus",
-                  (unsigned long)(model->looper.wait_ms / 1000U),
-                  (unsigned long)((model->looper.wait_ms % 1000U) / 100U));
+        display_rowf(display, 4, "COUNT %ss", seconds_tenths(model->looper.wait_ms).text);
         return true;
     }
 
     if (model->looper.waiting_for_sync && model->looper.progress_total_ms > 0) {
-        uint32_t pos_seconds = model->looper.progress_ms / 1000U;
-        uint32_t total_seconds = model->looper.progress_total_ms / 1000U;
-        display_rowf(display,
-                  4,
-                  "SYNC %02lu:%02lu/%02lu:%02lu",
-                  (unsigned long)(pos_seconds / 60U),
-                  (unsigned long)(pos_seconds % 60U),
-                  (unsigned long)(total_seconds / 60U),
-                  (unsigned long)(total_seconds % 60U));
+        display_rowf(display, 4, "SYNC %s/%s",
+                     minutes_seconds(model->looper.progress_ms).text,
+                     minutes_seconds(model->looper.progress_total_ms).text);
         return true;
     }
 
     if (model->looper.progress_total_ms > 0) {
         const char *prefix = state == SYNTH_LOOPER_TRACK_RECORDING ? "REC" : "POS";
-        uint32_t pos_seconds = model->looper.progress_ms / 1000U;
-        uint32_t total_seconds = model->looper.progress_total_ms / 1000U;
-        display_rowf(display,
-                  4,
-                  "%s %02lu:%02lu/%02lu:%02lu",
-                  prefix,
-                  (unsigned long)(pos_seconds / 60U),
-                  (unsigned long)(pos_seconds % 60U),
-                  (unsigned long)(total_seconds / 60U),
-                  (unsigned long)(total_seconds % 60U));
+        display_rowf(display, 4, "%s %s/%s", prefix,
+                     minutes_seconds(model->looper.progress_ms).text,
+                     minutes_seconds(model->looper.progress_total_ms).text);
         return true;
     }
 
@@ -385,16 +378,14 @@ static void draw_looper_track(pocket_oled_t *display,
     const char *marker = track == model->looper.current_track ? ">" : " ";
     char flag = model->looper.track_soloed[track] ? 'S' :
                 (model->looper.track_muted[track] ? 'M' : ' ');
-    uint32_t total_seconds = model->looper.track_ms[track] / 1000U;
     display_rowf(display,
               row,
-              "%sT%u%c %-4s %02lu:%02lu V%3u",
+              "%sT%u%c %-4s %s V%3u",
               marker,
               (unsigned)(track + 1),
               flag,
               synth_looper_track_state_short_name(model->looper.track_state[track]),
-              (unsigned long)(total_seconds / 60U),
-              (unsigned long)(total_seconds % 60U),
+              minutes_seconds(model->looper.track_ms[track]).text,
               (unsigned)model->looper.track_volume_percent[track]);
 }
 

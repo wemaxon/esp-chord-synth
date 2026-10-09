@@ -7,6 +7,7 @@
 
 #include "engine/internal.h"
 #include "esp_heap_caps.h"
+#include "domain/timing.h"
 
 #define MIC_FADE_MS 5U
 
@@ -120,7 +121,7 @@ void synth_mic_sample_process_input(const int16_t *interleaved,
 
 static void apply_edge_fades(uint32_t frames)
 {
-    uint32_t fade_frames = (s_sample_rate_hz * MIC_FADE_MS) / 1000U;
+    uint32_t fade_frames = synth_ms_to_frames(s_sample_rate_hz, MIC_FADE_MS);
     if (fade_frames * 2U > frames) {
         fade_frames = frames / 2U;
     }

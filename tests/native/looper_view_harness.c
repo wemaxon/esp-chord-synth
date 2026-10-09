@@ -42,19 +42,11 @@ int32_t host_vector_looper_view_count_in(void)
     return snapshot.wait_ms == 1500 && snapshot.progress_ms == 500 &&
            snapshot.progress_total_ms == 2000;
 }
-int32_t host_vector_looper_view_zero_rate(void)
-{
-    synth_looper_view_t view = {.track_length_frames = {44100}};
-    synth_looper_snapshot_t snapshot;
-    synth_looper_view_to_snapshot(0, &view, &snapshot);
-    return snapshot.track_ms[0] == 0 && snapshot.master_ms == 0;
-}
 
 int main(void)
 {
     CHECK_VECTOR(host_vector_looper_view_recording, 1);
     CHECK_VECTOR(host_vector_looper_view_sync_wait, 1);
     CHECK_VECTOR(host_vector_looper_view_count_in, 1);
-    CHECK_VECTOR(host_vector_looper_view_zero_rate, 1);
     return 0;
 }

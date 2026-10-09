@@ -129,7 +129,7 @@ uint32_t synth_beat_scheduler_render(synth_beat_scheduler_t *scheduler,
     if (!scheduler->scheduled_valid) {
         /* New start: allow its first steps to be slightly late, never earlier
          * than its origin. */
-        uint64_t grace = ((uint64_t)RESTART_GRACE_MS * sample_rate) / 1000U;
+        uint64_t grace = synth_ms_to_frames(sample_rate, RESTART_GRACE_MS);
         from = block_start > grace ? block_start - grace : 0;
     }
 

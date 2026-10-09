@@ -26,6 +26,18 @@ static inline bool synth_time_reached(uint32_t now_ms, uint32_t deadline_ms)
     return (int32_t)(now_ms - deadline_ms) >= 0;
 }
 
+/* Milliseconds and audio frames, through 64 bits; frames_to_ms saturates. */
+static inline uint32_t synth_ms_to_frames(uint32_t sample_rate_hz, uint32_t ms)
+{
+    return (uint32_t)(((uint64_t)ms * sample_rate_hz) / 1000U);
+}
+
+static inline uint32_t synth_frames_to_ms(uint32_t sample_rate_hz, uint64_t frames)
+{
+    uint64_t ms = (frames * 1000U) / sample_rate_hz;
+    return ms > UINT32_MAX ? UINT32_MAX : (uint32_t)ms;
+}
+
 /* Exact rational tempo grid: no rounding accumulates over steps or bars. */
 
 uint64_t synth_transport_step_offset(uint32_t units_per_second,

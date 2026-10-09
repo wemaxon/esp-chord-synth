@@ -9,6 +9,7 @@
 #include "freertos/semphr.h"
 #include "hil_console.h"
 #include "engine/engine.h"
+#include "domain/timing.h"
 
 /* Mono (L+R averaged) audio through the audio tap, which is installed only
  * while a capture runs. */
@@ -36,7 +37,7 @@ static uint64_t s_first_frame;
 
 esp_err_t hil_capture_init(void)
 {
-    s_samples = heap_caps_malloc(((size_t)MAX_MS * SAMPLE_RATE / 1000U) * sizeof(int16_t),
+    s_samples = heap_caps_malloc((size_t)synth_ms_to_frames(SAMPLE_RATE, MAX_MS) * sizeof(int16_t),
                                  MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     s_done = xSemaphoreCreateBinary();
     return s_samples != NULL && s_done != NULL ? ESP_OK : ESP_ERR_NO_MEM;
@@ -91,7 +92,7 @@ void hil_command_capture(int argc, char **argv)
         hil_reply_error("usage: capture <output|synth> <1-10000 ms>");
         return;
     }
-    uint32_t frames = (uint32_t)(((uint64_t)ms * SAMPLE_RATE) / 1000U);
+    uint32_t frames = synth_ms_to_frames(SAMPLE_RATE, ms);
     if (run_capture(source, frames, ms + 1000U) != ESP_OK) {
         hil_reply_error("capture timed out");
         return;

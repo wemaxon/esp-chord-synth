@@ -196,7 +196,11 @@ int32_t host_vector_shared_helpers(void)
     return synth_time_reached(100, 100) && !synth_time_reached(99, 100) &&
            synth_time_reached(5, UINT32_MAX - 5) && !synth_time_reached(UINT32_MAX - 5, 5) &&
            wrap_index(0, -1, 7) == 6 && wrap_index(6, 1, 7) == 0 && wrap_index(2, -16, 7) == 0 &&
-           clamp_int(-3, 1, 6) == 1 && clamp_int(9, 1, 6) == 6 && clamp_int(4, 1, 6) == 4;
+           clamp_int(-3, 1, 6) == 1 && clamp_int(9, 1, 6) == 6 && clamp_int(4, 1, 6) == 4 &&
+           synth_ms_to_frames(44100, 1000) == 44100 && synth_ms_to_frames(44100, 1) == 44 &&
+           synth_ms_to_frames(44100, 20000) == 882000 && /* 32-bit product would overflow */
+           synth_frames_to_ms(44100, 66150) == 1500 && synth_frames_to_ms(44100, 44) == 0 &&
+           synth_frames_to_ms(44100, UINT64_MAX / 1000U) == UINT32_MAX;
 }
 
 int main(void)

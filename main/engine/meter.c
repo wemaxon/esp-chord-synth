@@ -6,6 +6,7 @@
 
 #include "domain/handoff.h"
 #include "esp_timer.h"
+#include "domain/timing.h"
 
 
 #define AUDIO_METER_COMMAND_CAPACITY 4U
@@ -212,7 +213,7 @@ esp_err_t synth_audio_meter_init(uint32_t sample_rate_hz, uint32_t audio_block_f
     if (!calculate_k_weighting_coefficients(sample_rate_hz, &shelf, &high_pass)) {
         return ESP_ERR_INVALID_ARG;
     }
-    uint32_t momentary_frames = (uint32_t)(((uint64_t)sample_rate_hz * 400U) / 1000U);
+    uint32_t momentary_frames = synth_ms_to_frames(sample_rate_hz, 400U);
     uint64_t momentary_blocks =
         ((uint64_t)momentary_frames + audio_block_frames - 1U) / audio_block_frames;
     if (momentary_blocks > AUDIO_METER_MOMENTARY_BLOCK_CAPACITY) {
