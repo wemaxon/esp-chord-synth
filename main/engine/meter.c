@@ -63,7 +63,6 @@ typedef struct {
     uint32_t momentary_count;
     uint32_t momentary_frame_count;
     float momentary_energy_sum;
-    bool initialized;
 } audio_meter_state_t;
 
 static audio_meter_state_t s_meter;
@@ -137,7 +136,7 @@ static void reset_accumulators(const synth_audio_meter_request_t *request)
     s_meter.stop_invoked = request->on_stop == NULL;
     s_meter.result = (synth_audio_meter_result_t){
         .session_id = request->session_id,
-        .tap = request->tap,
+        .stage = request->stage,
         .sample_rate_hz = s_meter.sample_rate_hz,
         .target_frames = request->target_frames,
         .active = true,
@@ -203,11 +202,9 @@ static uint32_t meter_clock_us(void)
 
 }
 
-esp_err_t synth_audio_meter_init(uint32_t sample_rate_hz,
-                                 uint32_t audio_block_frames,
-                                 uint32_t audio_block_budget_us)
+esp_err_t synth_audio_meter_init(uint32_t sample_rate_hz, uint32_t audio_block_frames)
 {
-    if (audio_block_frames == 0U || audio_block_budget_us == 0U) {
+    if (audio_block_frames == 0U) {
         return ESP_ERR_INVALID_ARG;
     }
     audio_meter_biquad_coefficients_t shelf;
@@ -225,11 +222,10 @@ esp_err_t synth_audio_meter_init(uint32_t sample_rate_hz,
     s_meter = (audio_meter_state_t){
         .sample_rate_hz = sample_rate_hz,
         .audio_block_frames = audio_block_frames,
-        .audio_block_budget_us = audio_block_budget_us,
+        .audio_block_budget_us = (uint32_t)(((uint64_t)audio_block_frames * 1000000U) / sample_rate_hz),
         .momentary_frames = momentary_frames,
         .k_shelf = shelf,
         .k_high_pass = high_pass,
-        .initialized = true,
     };
     synth_handoff_queue_init(&s_meter.commands, s_meter.command_storage,
                              sizeof(synth_audio_meter_request_t), AUDIO_METER_COMMAND_CAPACITY);
@@ -241,11 +237,9 @@ esp_err_t synth_audio_meter_init(uint32_t sample_rate_hz,
 
 esp_err_t synth_audio_meter_start(const synth_audio_meter_request_t *request)
 {
-    if (!s_meter.initialized) {
-        return ESP_ERR_INVALID_STATE;
-    }
     if (request == NULL || request->session_id == 0U ||
-        request->tap >= SYNTH_AUDIO_METER_TAP_COUNT || request->target_frames == 0U ||
+        (request->stage != SYNTH_AMY_AUDIO_DRY && request->stage != SYNTH_AMY_AUDIO_OUTPUT) ||
+        request->target_frames == 0U ||
         (request->on_stop == NULL) != (request->stop_after_frames == 0U) ||
         request->stop_after_frames >= request->target_frames) {
         return ESP_ERR_INVALID_ARG;
@@ -262,12 +256,8 @@ esp_err_t synth_audio_meter_start(const synth_audio_meter_request_t *request)
     return ESP_OK;
 }
 
-void synth_audio_meter_begin_block(void)
+static void begin_block(void)
 {
-    if (!s_meter.initialized) {
-        return;
-    }
-
     synth_audio_meter_request_t next;
     while (synth_handoff_queue_pop(&s_meter.commands, &next)) {
         s_meter.pending = next;
@@ -289,29 +279,13 @@ void synth_audio_meter_begin_block(void)
     }
 }
 
-bool synth_audio_meter_read(synth_audio_meter_result_t *result)
+void synth_audio_meter_read(synth_audio_meter_result_t *result)
 {
-    if (!s_meter.initialized || result == NULL) {
-        return false;
-    }
     synth_handoff_store_read(&s_meter.snapshots, result);
-    return true;
 }
 
-void synth_audio_meter_process(synth_audio_meter_tap_t tap,
-                               const int16_t *interleaved_samples,
-                               uint32_t frames,
-                               uint8_t channels)
+static void process(const int16_t *interleaved_samples, uint32_t frames, uint8_t channels)
 {
-    if (!s_meter.initialized || tap >= SYNTH_AUDIO_METER_TAP_COUNT ||
-        interleaved_samples == NULL || frames == 0U || channels == 0U ||
-        channels > AUDIO_METER_MAX_CHANNELS) {
-        return;
-    }
-
-    if (!s_meter.result.active || s_meter.result.tap != tap) {
-        return;
-    }
 
     uint32_t started_us = meter_clock_us();
     uint64_t remaining = s_meter.result.target_frames - s_meter.result.measured_frames;
@@ -369,4 +343,13 @@ void synth_audio_meter_process(synth_audio_meter_tap_t tap,
         atomic_store_explicit(&s_meter.request_outstanding, 0, memory_order_release);
     }
     synth_handoff_store_publish(&s_meter.snapshots, &s_meter.result);
+}
+
+void synth_audio_meter_tap(synth_amy_audio_stage_t stage, const synth_amy_audio_tap_block_t *block)
+{
+    if (stage == SYNTH_AMY_AUDIO_BLOCK_BEGIN) {
+        begin_block();
+    } else if (s_meter.result.active && s_meter.result.stage == stage) {
+        process(block->samples, block->frames, block->channels);
+    }
 }

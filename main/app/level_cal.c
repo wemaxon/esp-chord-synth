@@ -109,7 +109,8 @@ static esp_err_t wait_for_session(uint32_t session_id,
     TickType_t deadline = xTaskGetTickCount() + pdMS_TO_TICKS(timeout_ms);
     do {
         synth_audio_meter_result_t snapshot = {0};
-        if (synth_audio_meter_read(&snapshot) && snapshot.session_id == session_id &&
+        synth_audio_meter_read(&snapshot);
+        if (snapshot.session_id == session_id &&
             (complete ? snapshot.complete : snapshot.active)) {
             if (result != NULL) {
                 *result = snapshot;
@@ -138,7 +139,7 @@ static void stop_fixture_at_block_boundary(void *context)
 }
 
 static esp_err_t start_meter(calibration_run_t *run,
-                             synth_audio_meter_tap_t tap,
+                             synth_amy_audio_stage_t stage,
                              uint32_t target_frames,
                              uint32_t stop_after_frames,
                              synth_audio_meter_boundary_hook_t on_start,
@@ -147,7 +148,7 @@ static esp_err_t start_meter(calibration_run_t *run,
 {
     synth_audio_meter_request_t request = {
         .session_id = ++run->session_id,
-        .tap = tap,
+        .stage = stage,
         .target_frames = target_frames,
         .stop_after_frames = stop_after_frames,
         .on_start = on_start,
@@ -186,7 +187,7 @@ static void print_measurement(const calibration_run_t *run,
            kit,
            voice,
            applied_gain,
-           result->tap == SYNTH_AUDIO_METER_TAP_DRY ? "dry" : "output",
+           result->stage == SYNTH_AMY_AUDIO_DRY ? "dry" : "output",
            (unsigned long long)result->measured_frames,
            amplitude_db(result->sample_peak),
            power_db(result->mean_square),
@@ -232,7 +233,7 @@ static esp_err_t measure_melodic(calibration_run_t *run,
                                  const char *fixture,
                                  const uint8_t *notes,
                                  uint8_t note_count,
-                                 synth_audio_meter_tap_t tap,
+                                 synth_amy_audio_stage_t stage,
                                  bool stereo_enabled,
                                  uint8_t repeat)
 {
@@ -249,7 +250,7 @@ static esp_err_t measure_melodic(calibration_run_t *run,
         .stop_result = ESP_ERR_INVALID_STATE,
     };
     ESP_RETURN_ON_ERROR(start_meter(run,
-                                    tap,
+                                    stage,
                                     MELODIC_WINDOW_FRAMES,
                                     MELODIC_HOLD_FRAMES,
                                     start_fixture_at_block_boundary,
@@ -296,7 +297,7 @@ static esp_err_t measure_drum(calibration_run_t *run,
         .stop_result = ESP_OK,
     };
     ESP_RETURN_ON_ERROR(start_meter(run,
-                                    SYNTH_AUDIO_METER_TAP_DRY,
+                                    SYNTH_AMY_AUDIO_DRY,
                                     DRUM_WINDOW_FRAMES,
                                     0U,
                                     start_fixture_at_block_boundary,
@@ -338,7 +339,7 @@ static esp_err_t run_fixtures(calibration_run_t *run)
                                                     fixture,
                                                     &MELODIC_NOTES[note],
                                                     1U,
-                                                    SYNTH_AUDIO_METER_TAP_DRY,
+                                                    SYNTH_AMY_AUDIO_DRY,
                                                     false,
                                                     repeat),
                                     TAG,
@@ -349,7 +350,7 @@ static esp_err_t run_fixtures(calibration_run_t *run)
                                                 "chord_c",
                                                 CHORD_NOTES,
                                                 sizeof(CHORD_NOTES),
-                                                SYNTH_AUDIO_METER_TAP_DRY,
+                                                SYNTH_AMY_AUDIO_DRY,
                                                 false,
                                                 repeat),
                                 TAG,
@@ -359,7 +360,7 @@ static esp_err_t run_fixtures(calibration_run_t *run)
                                                 "poly_stress",
                                                 STRESS_NOTES,
                                                 sizeof(STRESS_NOTES),
-                                                SYNTH_AUDIO_METER_TAP_OUTPUT,
+                                                SYNTH_AMY_AUDIO_OUTPUT,
                                                 true,
                                                 repeat),
                                 TAG,
@@ -412,7 +413,12 @@ esp_err_t diagnostics_level_calibration_run(void)
     esp_err_t result = synth_amy_init(board_i2s_tx(), board_i2s_rx());
     bool synth_initialized = result == ESP_OK;
     if (result == ESP_OK) {
+        result = synth_audio_meter_init(AMY_SAMPLE_RATE, AMY_BLOCK_SIZE);
+    }
+    if (result == ESP_OK) {
+        synth_amy_audio_set_tap(synth_audio_meter_tap);
         result = run_fixtures(&run);
+        synth_amy_audio_set_tap(NULL);
     }
     if (synth_initialized) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_all_off());

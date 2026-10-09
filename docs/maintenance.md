@@ -69,6 +69,8 @@ The firmware offers neutral ports; test code only uses them:
 - `synth_app_snapshot`: a typed copy of the app state, taken on the app task;
 - `synth_looper_get_clock` / `synth_looper_get_snapshot`;
 - the audio tap (`synth_amy_audio_set_tap`), installed only while capturing.
+  A tap sees every block at three stages (block begin, dry, output); the
+  level-calibration firmware installs the loudness meter the same way.
 
 `components/hil_console` is generic and knows nothing about the synth: a line
 console on the USB-Serial-JTAG console (ESP-IDF `esp_console` registry), a small

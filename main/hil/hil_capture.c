@@ -7,7 +7,6 @@
 #include "board/board.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
-#include "freertos/task.h"
 #include "hil_console.h"
 #include "engine/engine.h"
 
@@ -43,9 +42,12 @@ esp_err_t hil_capture_init(void)
     return s_samples != NULL && s_done != NULL ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
-static void capture_tap(const synth_amy_audio_tap_block_t *block)
+static void capture_tap(synth_amy_audio_stage_t stage, const synth_amy_audio_tap_block_t *block)
 {
-    const int16_t *audio = s_source == SOURCE_OUTPUT ? block->output : block->synth_bus;
+    if (stage != SYNTH_AMY_AUDIO_OUTPUT || s_count >= s_target) {
+        return;
+    }
+    const int16_t *audio = s_source == SOURCE_OUTPUT ? block->samples : block->synth_bus;
     if (s_count == 0) {
         s_first_frame = block->frame;
     }
@@ -57,7 +59,6 @@ static void capture_tap(const synth_amy_audio_tap_block_t *block)
         s_samples[s_count++] = (int16_t)(sum / block->channels);
     }
     if (s_count >= s_target) {
-        synth_amy_audio_set_tap(NULL);
         xSemaphoreGive(s_done);
     }
 }
@@ -68,10 +69,10 @@ static esp_err_t run_capture(capture_source_t source, uint32_t frames, uint32_t 
     s_target = frames;
     s_count = 0;
     synth_amy_audio_set_tap(capture_tap);
-    if (xSemaphoreTake(s_done, pdMS_TO_TICKS(timeout_ms)) != pdTRUE) {
-        synth_amy_audio_set_tap(NULL);
-        vTaskDelay(1);              /* let a tap call in flight finish */
-        xSemaphoreTake(s_done, 0);  /* and drop a completion it signalled */
+    bool done = xSemaphoreTake(s_done, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
+    synth_amy_audio_set_tap(NULL);
+    if (!done) {
+        xSemaphoreTake(s_done, 0); /* drop a completion signalled after the timeout */
         return ESP_ERR_TIMEOUT;
     }
     return ESP_OK;

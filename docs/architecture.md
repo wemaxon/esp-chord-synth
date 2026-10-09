@@ -93,7 +93,7 @@ passed in.
 | drum_kits | kit sample table and level; plays one drum voice |
 | mic | microphone capture state machine and PSRAM buffer |
 | perf | periodic audio-task timing log |
-| meter | loudness meter (level-calibration builds only) |
+| meter | loudness meter, installed as the audio tap (level-calibration builds only) |
 
 ## app/ — application
 

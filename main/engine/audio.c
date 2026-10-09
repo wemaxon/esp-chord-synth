@@ -20,10 +20,6 @@
 #include "engine/looper.h"
 #include "engine/mic.h"
 
-#if CONFIG_SYNTH_LEVEL_CALIBRATION
-#include "engine/meter.h"
-#endif
-
 #if BOARD_SAMPLE_RATE_HZ != AMY_SAMPLE_RATE
 #error "BOARD_SAMPLE_RATE_HZ must match AMY_SAMPLE_RATE"
 #endif
@@ -43,6 +39,7 @@ static i2s_chan_handle_t s_i2s_tx;
 static i2s_chan_handle_t s_i2s_rx;
 static TaskHandle_t s_audio_task;
 static _Atomic(synth_amy_audio_tap_t) s_tap;
+static _Atomic uint32_t s_blocks_done;
 static int16_t s_input_block[AMY_BLOCK_SIZE * AMY_NCHANS];
 
 static void audio_task(void *arg)
@@ -51,9 +48,16 @@ static void audio_task(void *arg)
 
     while (true) {
         int64_t render_start_us = esp_timer_get_time();
-#if CONFIG_SYNTH_LEVEL_CALIBRATION
-        synth_audio_meter_begin_block();
-#endif
+        synth_amy_audio_tap_t tap = atomic_load_explicit(&s_tap, memory_order_acquire);
+        synth_amy_audio_tap_block_t tapped = {
+            .frame = synth_looper_next_block_frame(),
+            .frames = AMY_BLOCK_SIZE,
+            .channels = AMY_NCHANS,
+            .synth_bus = engine_synth_bus_block(),
+        };
+        if (tap != NULL) {
+            tap(SYNTH_AMY_AUDIO_BLOCK_BEGIN, &tapped);
+        }
         /* Beat hits for this block, at their exact sample. */
         synth_beat_render_block(synth_looper_next_block_frame(), AMY_BLOCK_SIZE, AMY_SAMPLE_RATE);
         engine_graph_lock();
@@ -62,37 +66,20 @@ static void audio_task(void *arg)
         int64_t amy_done_us = esp_timer_get_time();
         /* The flanger runs inside AMY's render on the synth bus. */
         uint32_t flanger_us = synth_amy_flanger_last_process_us();
-#if CONFIG_SYNTH_LEVEL_CALIBRATION
-        synth_audio_meter_process(SYNTH_AUDIO_METER_TAP_DRY,
-                                  block,
-                                  AMY_BLOCK_SIZE,
-                                  AMY_NCHANS);
-#endif
-        const int16_t *record_block = engine_synth_bus_block();
-        uint64_t block_frame = synth_looper_next_block_frame();
-        synth_looper_process_audio(block, record_block, AMY_BLOCK_SIZE, AMY_NCHANS);
+        tapped.samples = block;
+        if (tap != NULL) {
+            tap(SYNTH_AMY_AUDIO_DRY, &tapped);
+        }
+        synth_looper_process_audio(block, tapped.synth_bus, AMY_BLOCK_SIZE, AMY_NCHANS);
         int64_t looper_done_us = esp_timer_get_time();
         synth_looper_record_process_time((uint32_t)(looper_done_us - amy_done_us),
                                          SYNTH_AUDIO_BLOCK_US);
-#if CONFIG_SYNTH_LEVEL_CALIBRATION
-        synth_audio_meter_process(SYNTH_AUDIO_METER_TAP_OUTPUT,
-                                  block,
-                                  AMY_BLOCK_SIZE,
-                                  AMY_NCHANS);
-#endif
         int64_t render_done_us = esp_timer_get_time();
         if (synth_mic_sample_is_recording()) {
             memset(block, 0, AMY_BLOCK_SIZE * AMY_NCHANS * sizeof(*block));
         }
-        synth_amy_audio_tap_t tap = atomic_load_explicit(&s_tap, memory_order_acquire);
         if (tap != NULL) {
-            tap(&(synth_amy_audio_tap_block_t){
-                .frame = block_frame,
-                .frames = AMY_BLOCK_SIZE,
-                .channels = AMY_NCHANS,
-                .output = block,
-                .synth_bus = record_block,
-            });
+            tap(SYNTH_AMY_AUDIO_OUTPUT, &tapped);
         }
         size_t bytes_written = 0;
         esp_err_t err = i2s_channel_write(
@@ -137,6 +124,7 @@ static void audio_task(void *arg)
                      (unsigned)bytes_written);
             vTaskDelay(pdMS_TO_TICKS(5));
         }
+        atomic_fetch_add_explicit(&s_blocks_done, 1, memory_order_release);
     }
 }
 
@@ -148,20 +136,18 @@ uint32_t synth_amy_audio_block_us(void)
 void synth_amy_audio_set_tap(synth_amy_audio_tap_t tap)
 {
     atomic_store_explicit(&s_tap, tap, memory_order_release);
+    /* The block in flight may hold the previous tap; it is done with it when
+     * the block completes. */
+    uint32_t blocks = atomic_load_explicit(&s_blocks_done, memory_order_acquire);
+    while (atomic_load_explicit(&s_blocks_done, memory_order_acquire) == blocks) {
+        vTaskDelay(1);
+    }
 }
 
 esp_err_t synth_amy_audio_start(i2s_chan_handle_t i2s_tx, i2s_chan_handle_t i2s_rx)
 {
     s_i2s_tx = i2s_tx;
     s_i2s_rx = i2s_rx;
-#if CONFIG_SYNTH_LEVEL_CALIBRATION
-    esp_err_t meter_err = synth_audio_meter_init(AMY_SAMPLE_RATE,
-                                                 AMY_BLOCK_SIZE,
-                                                 SYNTH_AUDIO_BLOCK_US);
-    if (meter_err != ESP_OK) {
-        return meter_err;
-    }
-#endif
     BaseType_t task_created = xTaskCreatePinnedToCore(
         audio_task,
         "amy_audio",

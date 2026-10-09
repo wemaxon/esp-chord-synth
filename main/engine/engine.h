@@ -45,19 +45,27 @@ esp_err_t synth_amy_chord_off(uint8_t slot);
 esp_err_t synth_amy_musical_all_off(void);
 esp_err_t synth_amy_all_off(void);
 
-/* One rendered block as seen by an audio tap (hardware tests). */
+/* Where in the audio task's block a tap is called. */
+typedef enum {
+    SYNTH_AMY_AUDIO_BLOCK_BEGIN = 0, /* before beat scheduling and rendering; no samples */
+    SYNTH_AMY_AUDIO_DRY,             /* rendered synth and drum buses, before loop playback */
+    SYNTH_AMY_AUDIO_OUTPUT,          /* final: exactly what goes to the DAC */
+} synth_amy_audio_stage_t;
+
+/* One block as seen by an audio tap. */
 typedef struct {
     uint64_t frame;            /* looper audio-frame index of the block */
     uint32_t frames;
     uint8_t channels;
-    const int16_t *output;     /* interleaved, exactly what goes to the DAC */
+    const int16_t *samples;    /* interleaved, at this stage (NULL at BLOCK_BEGIN) */
     const int16_t *synth_bus;  /* interleaved synth bus alone (no drums, no loops) */
 } synth_amy_audio_tap_block_t;
 
-typedef void (*synth_amy_audio_tap_t)(const synth_amy_audio_tap_block_t *block);
+/* Called in the audio task at every stage of every block; must not block. */
+typedef void (*synth_amy_audio_tap_t)(synth_amy_audio_stage_t stage, const synth_amy_audio_tap_block_t *block);
 
-/* Installs (or with NULL removes) a function called in the audio task after
- * every block is final. It must not block. */
+/* Installs (or with NULL removes) the tap. Returns once the audio task no
+ * longer uses the previous one (within a block); never call it from a tap. */
 void synth_amy_audio_set_tap(synth_amy_audio_tap_t tap);
 
 

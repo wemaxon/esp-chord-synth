@@ -5,11 +5,6 @@ delete it when it is done. Newest at the top of each section.
 
 ## Deferred design work
 
-- **One audio tap.** The level meter is wired into `engine/audio.c` with
-  `#if CONFIG_SYNTH_LEVEL_CALIBRATION`, next to the hardware-test tap. A tap
-  API with a dry/output stage and a block-begin hook would remove the `#if`s.
-  The audio task should also confirm a tap change at the block boundary;
-  `hil/hil_capture.c` currently waits a tick after removing its tap.
 - **Playback as pure domain logic.** Strum, arpeggio and repeat scheduling
   (`app/playback.c`) could return actions like `domain/drum_modes` does, so
   the playback test no longer needs FreeRTOS fakes and app internals.
