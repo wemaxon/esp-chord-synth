@@ -13,6 +13,7 @@ root:
 idf.py -B build/p4 build          # production firmware
 idf.py -B build/p4 size
 idf.py -B build/level-cal -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.level-cal" build
+python3 tools/check.py --firmware  # native checks, then both images: fails on any warning, prints Flash/DIRAM
 ```
 
 Overlays: `sdkconfig.test` (hardware-test console, used by `tools/hil.py`) and
@@ -48,7 +49,9 @@ tests. On an existing patched checkout, use `python3 tools/amy_patches.py
 runs both presets. Missing dependencies fail the build.
 
 Compare build warnings, binary size, RAM use and the audio-task perf log
-before and after behavior-sensitive changes.
+before and after behavior-sensitive changes: `tools/check.py --firmware` prints
+Flash and DIRAM, and `python3 tools/perf.py` (test firmware on the board)
+summarises the perf log while a beat, a loop recording and chords run.
 
 ### Hardware-in-the-loop tests
 
@@ -149,8 +152,8 @@ multicore audio timing on hardware after dependency upgrades.
 - Every peripheral is required: a missing codec, OLED, ADS1115 or PCF8575
   fails startup with a log line naming it.
 - Headers expose what their callers use; a function without callers is
-  removed. Engine-only and app-only declarations live in `engine/internal.h`
-  and `app/internal.h`.
+  removed. Declarations for one layer's own files live in `board/internal.h`,
+  `engine/internal.h` and `app/internal.h`.
 - The joystick calibration blob is `joy_cal/data`, version 2 (magic, version,
   min/center/max per axis). A blob of another version or size is ignored and
   the board defaults apply; there is no migration. Change the layout only

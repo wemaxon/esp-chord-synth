@@ -13,6 +13,7 @@ idf.py -B build/p4 build                # ESP-IDF 6.0.1 shell
 idf.py -B build/p4 -p /dev/ttyACM0 flash
 python3 tools/check.py                  # native tests (Linux/WSL2)
 python3 tools/hil.py                    # hardware tests on a connected board
+python3 tools/check.py --firmware       # plus warning-free firmware builds and sizes
 ```
 
 The firmware is layered into `domain/` (pure logic), `board/` (WT0132P4-A1),
