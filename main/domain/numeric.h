@@ -1,6 +1,7 @@
 #ifndef DOMAIN_NUMERIC_H
 #define DOMAIN_NUMERIC_H
 
+#include <math.h>
 #include <stdint.h>
 
 /* Small arithmetic helpers shared by every layer. */
@@ -49,6 +50,17 @@ static inline int16_t round_saturate_i16(float value)
 {
     float rounded = value + (value < 0.0f ? -0.5f : 0.5f);
     return (int16_t)clamp_float(rounded, (float)INT16_MIN, (float)INT16_MAX);
+}
+
+/* Amplitude ratio and decibels. */
+static inline float gain_to_db(float gain)
+{
+    return 20.0f * log10f(gain);
+}
+
+static inline float db_to_gain(float db)
+{
+    return powf(10.0f, db / 20.0f);
 }
 
 /* value + steps wrapped into 0..count-1; steps may be negative. */

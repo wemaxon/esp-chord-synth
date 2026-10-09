@@ -1,4 +1,5 @@
 #include "test_check.h"
+#include <math.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -203,7 +204,8 @@ int32_t host_vector_shared_helpers(void)
            synth_frames_to_ms(44100, UINT64_MAX / 1000U) == UINT32_MAX &&
            saturate_i16(40000) == INT16_MAX && saturate_i16(-40000) == INT16_MIN && saturate_i16(-7) == -7 &&
            round_saturate_i16(1.5f) == 2 && round_saturate_i16(-1.5f) == -2 && round_saturate_i16(2.4f) == 2 &&
-           round_saturate_i16(40000.0f) == INT16_MAX && round_saturate_i16(-40000.0f) == INT16_MIN;
+           round_saturate_i16(40000.0f) == INT16_MAX && round_saturate_i16(-40000.0f) == INT16_MIN &&
+           lroundf(gain_to_db(10.0f) * 1000.0f) == 20000 && lroundf(db_to_gain(-20.0f) * 1000.0f) == 100;
 }
 
 int main(void)

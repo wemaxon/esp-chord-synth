@@ -1,4 +1,5 @@
 #include "test_check.h"
+#include <math.h>
 #include <stdint.h>
 
 #include "domain/mic_dsp.h"
@@ -51,8 +52,15 @@ int32_t host_vector_mic_saturation_meter(void)
     return (int32_t)meter.clipped_samples;
 }
 
+/* The codec is asked for all gain above unity; below unity it stays at 0 dB. */
+int32_t host_vector_mic_requested_analog_db(void)
+{
+    return lroundf(synth_mic_requested_analog_db(100) * 10.0f) * 1000 + lroundf(synth_mic_requested_analog_db(0) * 10.0f);
+}
+
 int main(void)
 {
+    CHECK_VECTOR(host_vector_mic_requested_analog_db, 200000);
     CHECK_VECTOR(host_vector_mic_right_slot, 1122);
     CHECK_VECTOR(host_vector_mic_channel_isolation, 60);
     CHECK_VECTOR(host_vector_mic_capacity_clamp, 17);

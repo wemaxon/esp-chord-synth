@@ -51,11 +51,6 @@ float engine_external_coef(uint16_t channel)
     }
 }
 
-static float db_to_gain(float db)
-{
-    return powf(10.0f, db / 20.0f);
-}
-
 static float master_volume_to_amy_volume(float normalized_volume)
 {
     float normalized = clamp_float(normalized_volume, 0.0f, 1.0f);

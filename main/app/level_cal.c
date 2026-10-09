@@ -1,6 +1,5 @@
 #include "app/level_cal.h"
 
-#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -19,6 +18,7 @@
 #include "domain/drums.h"
 #include "engine/drum_kits.h"
 #include "domain/level_gain.h"
+#include "domain/numeric.h"
 #include "domain/sound.h"
 #include "domain/timing.h"
 
@@ -57,14 +57,15 @@ typedef struct {
     uint32_t total;
 } calibration_run_t;
 
+/* Silence reports as -200 dB. */
 static float power_db(float value)
 {
-    return value > 0.0f ? 10.0f * log10f(value) : -200.0f;
+    return value > 0.0f ? 0.5f * gain_to_db(value) : -200.0f;
 }
 
 static float amplitude_db(float value)
 {
-    return value > 0.0f ? 20.0f * log10f(value) : -200.0f;
+    return value > 0.0f ? gain_to_db(value) : -200.0f;
 }
 
 static void draw_progress(const calibration_run_t *run,

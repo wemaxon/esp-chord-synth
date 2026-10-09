@@ -1,5 +1,4 @@
 #include <inttypes.h>
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -22,10 +21,8 @@ static const uint32_t MIC_SAMPLE_UI_MS = 100;
 
 esp_err_t app_apply_mic_gain(uint8_t percent)
 {
-    float total_gain = synth_mic_gain_from_percent(percent);
-    float requested_analog_db = total_gain > 1.0f ? 20.0f * log10f(total_gain) : 0.0f;
     float applied_analog_db = 0.0f;
-    esp_err_t err = board_mic_set_gain_db(requested_analog_db, &applied_analog_db);
+    esp_err_t err = board_mic_set_gain_db(synth_mic_requested_analog_db(percent), &applied_analog_db);
     if (err != ESP_OK) {
         return err;
     }

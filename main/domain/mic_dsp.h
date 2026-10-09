@@ -15,6 +15,9 @@ typedef struct {
 } synth_mic_capture_meter_t;
 
 float synth_mic_gain_from_percent(uint8_t percent);
+/* The analog (codec) gain to ask for: all of the gain above unity. */
+float synth_mic_requested_analog_db(uint8_t percent);
+/* What the codec applied is made up digitally. */
 void synth_mic_gain_plan(uint8_t percent, float applied_analog_db, synth_mic_gain_plan_t *plan);
 uint32_t synth_mic_copy_input_channel(int16_t *destination,
                                       uint32_t capacity_frames,

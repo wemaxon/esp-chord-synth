@@ -13,11 +13,17 @@ float synth_mic_gain_from_percent(uint8_t percent)
     return 0.5f * powf(20.0f, (float)percent / 100.0f);
 }
 
+float synth_mic_requested_analog_db(uint8_t percent)
+{
+    float total_gain = synth_mic_gain_from_percent(percent);
+    return total_gain > 1.0f ? gain_to_db(total_gain) : 0.0f;
+}
+
 void synth_mic_gain_plan(uint8_t percent, float applied_analog_db, synth_mic_gain_plan_t *plan)
 {
     plan->total_gain = synth_mic_gain_from_percent(percent);
     plan->analog_gain_db = applied_analog_db;
-    plan->digital_gain = plan->total_gain / powf(10.0f, applied_analog_db / 20.0f);
+    plan->digital_gain = plan->total_gain / db_to_gain(applied_analog_db);
 }
 
 uint32_t synth_mic_copy_input_channel(int16_t *destination,
