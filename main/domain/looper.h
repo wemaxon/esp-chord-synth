@@ -42,12 +42,13 @@ typedef enum {
     SYNTH_LOOPER_COMMAND_SET_BEAT_GRID,
 } synth_looper_command_type_t;
 
+/* Packed to 16 bytes so a queued command (plus its submit block) stays at 24. */
 typedef struct {
-    synth_looper_command_type_t type;
+    uint64_t frame;
     int16_t value;
     uint16_t bpm;
+    uint8_t type; /* synth_looper_command_type_t */
     uint8_t track;
-    uint64_t frame;
 } synth_looper_command_t;
 
 typedef enum {

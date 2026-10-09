@@ -23,6 +23,8 @@ typedef struct {
     uint32_t submitted_block; /* for the command latency statistic */
 } synth_looper_queued_command_t;
 
+_Static_assert(sizeof(synth_looper_queued_command_t) == 24, "queued looper command grew");
+
 typedef struct {
     synth_looper_queued_command_t commands[SYNTH_LOOPER_COMMAND_CAPACITY];
     _Atomic uint32_t head;
