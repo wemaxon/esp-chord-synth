@@ -1,192 +1,118 @@
 #include "app/playback.h"
 
-#include <string.h>
 #include <stdio.h>
+
+#include "app/internal.h"
+#include "domain/chord_pad.h"
+#include "domain/play.h"
+#include "engine/engine.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_random.h"
-#include "engine/engine.h"
-#include "domain/chord_pad.h"
-#include "domain/play.h"
-#include "domain/timing.h"
 
 static const char *TAG = "SYNTH_APP";
 
-void synth_app_playback_stop_strum(synth_app_state_t *app)
+/* Plays a strum, arpeggio or repeat action on the engine. */
+static esp_err_t apply(const synth_play_action_t *action)
 {
-    if (app->play.strum_slot != SYNTH_PLAY_NO_SLOT) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.strum_slot));
+    if (action->release_slot != SYNTH_PLAY_NO_SLOT) {
+        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(action->release_slot));
     }
-    synth_play_stop_strum(&app->play);
+    switch (action->kind) {
+    case SYNTH_PLAY_ACTION_CHORD_ON:
+        return synth_amy_chord_on(action->slot, &action->chord);
+    case SYNTH_PLAY_ACTION_VOICE_ON:
+        return synth_amy_chord_voice_on(action->slot, &action->chord, action->voice);
+    case SYNTH_PLAY_ACTION_CHORD_OFF:
+        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(action->slot));
+        return ESP_OK;
+    case SYNTH_PLAY_ACTION_NONE:
+    default:
+        return ESP_OK;
+    }
 }
 
-void synth_app_playback_start_strum(synth_app_state_t *app, uint8_t slot, const synth_chord_t *chord)
+void app_playback_stop_strum(void)
 {
-    if (chord == NULL) {
-        return;
-    }
+    synth_play_action_t release = synth_play_stop_strum(&g_app.play);
+    apply(&release);
+}
 
+void app_playback_start_strum(uint8_t slot, const synth_chord_t *chord)
+{
     ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_musical_all_off());
-    synth_play_start_strum(&app->play, slot, chord, app_now_ms());
-    snprintf(app->status, sizeof(app->status), "%s", "STRUM");
+    synth_play_start_strum(&g_app.play, slot, chord, app_now_ms());
+    snprintf(g_app.status, sizeof(g_app.status), "%s", "STRUM");
 }
 
-void synth_app_playback_update_strum(synth_app_state_t *app)
+void app_playback_stop_arp(void)
 {
-    if (app->mode != SYNTH_PLAY_MODE_STRUM || !app->play.strum_active) {
-        return;
-    }
-    if ((app->chords.held_mask & (1U << app->play.strum_slot)) == 0) {
-        synth_app_playback_stop_strum(app);
-        return;
-    }
-
-    uint32_t now = app_now_ms();
-    if (!synth_time_reached(now, app->play.strum_next_ms)) {
-        return;
-    }
-
-    esp_err_t err = synth_amy_chord_voice_on(app->play.strum_slot, &app->play.strum_chord, app->play.strum_voice_index);
-    if (err == ESP_ERR_NOT_FOUND || err == ESP_ERR_NOT_SUPPORTED) {
-        app->play.strum_active = false;
-        return;
-    }
-    if (err != ESP_OK) {
-        ESP_LOGW(TAG, "failed to strum voice %u: %s",
-                 app->play.strum_voice_index,
-                 esp_err_to_name(err));
-        app->play.strum_active = false;
-        return;
-    }
-
-    ++app->play.strum_voice_index;
-    app->play.strum_next_ms = now + synth_strum_speed_delay_ms(app->play.strum_speed);
+    synth_play_action_t release = synth_play_stop_arp(&g_app.play);
+    apply(&release);
 }
 
-static uint8_t active_arp_slot(const synth_app_state_t *app)
+void app_playback_stop_repeat(void)
 {
-    return synth_chord_pad_active_valid_slot(&app->chords, app->play.arp_chord_valid);
+    synth_play_action_t release = synth_play_stop_repeat(&g_app.play);
+    apply(&release);
 }
 
-void synth_app_playback_stop_arp(synth_app_state_t *app)
+static void update_strum(uint32_t now)
 {
-    if (app->play.arp_last_slot != SYNTH_PLAY_NO_SLOT) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.arp_last_slot));
+    synth_play_action_t action = synth_play_strum_tick(&g_app.play, g_app.chords.held_mask, now);
+    esp_err_t err = apply(&action);
+    if (action.kind != SYNTH_PLAY_ACTION_VOICE_ON) {
+        return;
     }
-    synth_play_stop_arp(&app->play);
+    /* NOT_FOUND / NOT_SUPPORTED: the chord has no further voice. */
+    if (err != ESP_OK && err != ESP_ERR_NOT_FOUND && err != ESP_ERR_NOT_SUPPORTED) {
+        ESP_LOGW(TAG, "failed to strum voice %u: %s", action.voice, esp_err_to_name(err));
+    }
+    synth_play_strum_result(&g_app.play, err == ESP_OK, now);
 }
 
-void synth_app_playback_update_arp(synth_app_state_t *app)
+static void update_arp(uint32_t now)
 {
-    if (app->mode != SYNTH_PLAY_MODE_ARPEGGIO) {
+    uint8_t slot = synth_chord_pad_active_valid_slot(&g_app.chords, g_app.play.arp_chord_valid);
+    uint32_t random = g_app.play.arp_pattern == SYNTH_ARP_PATTERN_RANDOM ? esp_random() : 0;
+    synth_play_action_t action = synth_play_arp_tick(&g_app.play, slot, now, random);
+    esp_err_t err = apply(&action);
+    if (action.kind != SYNTH_PLAY_ACTION_CHORD_ON) {
         return;
     }
-
-    uint8_t slot = active_arp_slot(app);
-    if (slot == SYNTH_PLAY_NO_SLOT) {
-        synth_app_playback_stop_arp(app);
-        return;
-    }
-
-    uint32_t now = app_now_ms();
-    if (!synth_time_reached(now, app->play.arp_next_ms)) {
-        return;
-    }
-
-    const synth_chord_t *source = &app->play.arp_chords[slot];
-    if (source->note_count == 0) {
-        return;
-    }
-
-    if (app->play.arp_last_slot != SYNTH_PLAY_NO_SLOT && app->play.arp_last_slot != slot) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.arp_last_slot));
-    }
-
-    synth_chord_t step = {0};
-    synth_arp_step_chord(app->play.arp_pattern, app->play.arp_step_index, esp_random(), source, &step);
-
-    synth_chord_t output = step;
-    if (app->play.arp_chord_mode == SYNTH_ARP_CHORD_MODE_CHORD_ARP) {
-        output = *source;
-        synth_chord_append_notes(&output, &step);
-    } else if (app->play.arp_chord_mode == SYNTH_ARP_CHORD_MODE_RHYTHM_ARP) {
-        output = (app->play.arp_step_index & 1U) == 0 ? *source : step;
-        if ((app->play.arp_step_index & 1U) == 0) {
-            synth_chord_append_notes(&output, &step);
-        }
-    }
-
-    esp_err_t err = synth_amy_chord_on(slot, &output);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "failed to play arp step: %s", esp_err_to_name(err));
         return;
     }
-    synth_chord_pad_remember_voice_anchor(&app->chords, &output);
-
-    char note_name[48];
-    synth_chord_format_notes(&step, note_name, sizeof(note_name));
-    ESP_LOGD(TAG,
-             "arp %s slot=%u pattern=%s rate=%s mode=%s step=%lu notes=%s",
-             source->name,
-             (unsigned)(slot + 1),
-             synth_arp_pattern_name(app->play.arp_pattern),
-             synth_rhythm_rate_name(app->play.arp_rate),
-             synth_arp_chord_mode_name(app->play.arp_chord_mode),
-             (unsigned long)app->play.arp_step_index,
-             note_name);
-
-    app->play.arp_last_slot = slot;
-    app->play.arp_next_ms =
-        now + synth_rhythm_interval_ms(app->play.arp_rate, synth_tempo_bpm(&app->tempo), app->play.arp_step_index);
-    ++app->play.arp_step_index;
+    synth_chord_pad_remember_voice_anchor(&g_app.chords, &action.chord);
+    synth_play_arp_played(&g_app.play, slot, synth_tempo_bpm(&g_app.tempo), now);
 }
 
-void synth_app_playback_stop_repeat(synth_app_state_t *app)
+static void update_repeat(uint32_t now)
 {
-    if (app->play.repeat_active && app->play.repeat_slot != SYNTH_PLAY_NO_SLOT) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.repeat_slot));
-    }
-    synth_play_stop_repeat(&app->play);
-}
-
-void synth_app_playback_update_repeat(synth_app_state_t *app)
-{
-    if (app->mode != SYNTH_PLAY_MODE_REPEAT) {
+    uint8_t slot = synth_chord_pad_active_valid_slot(&g_app.chords, g_app.chords.held_chord_valid);
+    uint16_t bpm = synth_tempo_bpm(&g_app.tempo);
+    synth_play_action_t action = synth_play_repeat_tick(&g_app.play, slot, g_app.chords.held_chords, bpm, now);
+    esp_err_t err = apply(&action);
+    if (action.kind != SYNTH_PLAY_ACTION_CHORD_ON) {
         return;
     }
-
-    uint8_t slot = synth_chord_pad_active_valid_slot(&app->chords, app->chords.held_chord_valid);
-    if (slot == SYNTH_PLAY_NO_SLOT) {
-        synth_app_playback_stop_repeat(app);
-        return;
-    }
-
-    uint32_t now = app_now_ms();
-    if (!synth_time_reached(now, app->play.repeat_next_ms)) {
-        return;
-    }
-
-    uint32_t interval_ms = synth_rhythm_interval_ms(app->play.repeat_rate, synth_tempo_bpm(&app->tempo), 0);
-    uint32_t gate_ms = interval_ms / 2U;
-    if (gate_ms < 20U) {
-        gate_ms = 20U;
-    }
-
-    if (app->play.repeat_gate_open) {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(app->play.repeat_slot));
-        app->play.repeat_gate_open = false;
-        app->play.repeat_next_ms = now + gate_ms;
-        return;
-    }
-
-    app->play.repeat_slot = slot;
-    esp_err_t err = synth_amy_chord_on(slot, &app->chords.held_chords[slot]);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "failed to repeat chord: %s", esp_err_to_name(err));
         return;
     }
-    synth_chord_pad_remember_voice_anchor(&app->chords, &app->chords.held_chords[slot]);
-    app->play.repeat_active = true;
-    app->play.repeat_gate_open = true;
-    app->play.repeat_next_ms = now + gate_ms;
+    synth_chord_pad_remember_voice_anchor(&g_app.chords, &action.chord);
+    synth_play_repeat_played(&g_app.play, bpm, now);
+}
+
+void app_playback_update(void)
+{
+    uint32_t now = app_now_ms();
+    if (g_app.mode == SYNTH_PLAY_MODE_STRUM) {
+        update_strum(now);
+    } else if (g_app.mode == SYNTH_PLAY_MODE_ARPEGGIO) {
+        update_arp(now);
+    } else if (g_app.mode == SYNTH_PLAY_MODE_REPEAT) {
+        update_repeat(now);
+    }
 }

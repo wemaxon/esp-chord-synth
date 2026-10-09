@@ -5,9 +5,6 @@ delete it when it is done. Newest at the top of each section.
 
 ## Deferred design work
 
-- **Playback as pure domain logic.** Strum, arpeggio and repeat scheduling
-  (`app/playback.c`) could return actions like `domain/drum_modes` does, so
-  the playback test no longer needs FreeRTOS fakes and app internals.
 - **Mic sample finalizing in the engine.** `app/mic.c` sequences two engine
   modules (analyze, install, mark installed); an engine function would own
   that.

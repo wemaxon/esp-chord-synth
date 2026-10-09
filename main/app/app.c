@@ -193,9 +193,7 @@ static void app_task(void *arg)
 
         app_update_joystick();
         app_update_pending_sound();
-        synth_app_playback_update_strum(&g_app);
-        synth_app_playback_update_arp(&g_app);
-        synth_app_playback_update_repeat(&g_app);
+        app_playback_update();
         app_update_mic_sample();
         synth_audio_clock_t clock;
         synth_looper_get_clock(&clock);

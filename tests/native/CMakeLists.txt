@@ -65,10 +65,7 @@ native_test(transport_regression
     main/domain/menu.c)
 native_test(playback
     main/domain/chords.c
-    main/domain/chord_pad.c
-    main/domain/play.c
-    main/domain/tempo.c
-    main/app/playback.c)
+    main/domain/play.c)
 native_test(mic_finalize
     main/app/mic.c)
 native_test(amy_prng)

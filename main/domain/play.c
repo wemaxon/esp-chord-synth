@@ -160,11 +160,26 @@ const char *synth_arp_chord_mode_name(synth_arp_chord_mode_t mode)
     return mode < SYNTH_ARP_CHORD_MODE_COUNT ? ARP_CHORD_MODE_NAMES[mode] : "?";
 }
 
-void synth_play_stop_strum(synth_play_state_t *play)
+static synth_play_action_t no_action(void)
 {
+    return (synth_play_action_t){.kind = SYNTH_PLAY_ACTION_NONE, .release_slot = SYNTH_PLAY_NO_SLOT};
+}
+
+static synth_play_action_t chord_off(uint8_t slot)
+{
+    if (slot == SYNTH_PLAY_NO_SLOT) {
+        return no_action();
+    }
+    return (synth_play_action_t){.kind = SYNTH_PLAY_ACTION_CHORD_OFF, .slot = slot, .release_slot = SYNTH_PLAY_NO_SLOT};
+}
+
+synth_play_action_t synth_play_stop_strum(synth_play_state_t *play)
+{
+    synth_play_action_t release = chord_off(play->strum_slot);
     play->strum_active = false;
     play->strum_slot = SYNTH_PLAY_NO_SLOT;
     play->strum_voice_index = 0;
+    return release;
 }
 
 void synth_play_start_strum(synth_play_state_t *play,
@@ -177,6 +192,37 @@ void synth_play_start_strum(synth_play_state_t *play,
     play->strum_voice_index = 0;
     play->strum_next_ms = now_ms;
     play->strum_active = true;
+}
+
+synth_play_action_t synth_play_strum_tick(synth_play_state_t *play, uint8_t held_mask, uint32_t now_ms)
+{
+    if (!play->strum_active) {
+        return no_action();
+    }
+    if ((held_mask & (1U << play->strum_slot)) == 0) {
+        return synth_play_stop_strum(play);
+    }
+    if (!synth_time_reached(now_ms, play->strum_next_ms)) {
+        return no_action();
+    }
+    synth_play_action_t action = {
+        .kind = SYNTH_PLAY_ACTION_VOICE_ON,
+        .slot = play->strum_slot,
+        .voice = play->strum_voice_index,
+        .release_slot = SYNTH_PLAY_NO_SLOT,
+        .chord = play->strum_chord,
+    };
+    return action;
+}
+
+void synth_play_strum_result(synth_play_state_t *play, bool played, uint32_t now_ms)
+{
+    if (!played) {
+        play->strum_active = false;
+        return;
+    }
+    ++play->strum_voice_index;
+    play->strum_next_ms = now_ms + synth_strum_speed_delay_ms(play->strum_speed);
 }
 
 bool synth_play_arp_clock_active(const synth_play_state_t *play)
@@ -209,10 +255,49 @@ void synth_play_clear_arp_source(synth_play_state_t *play, uint8_t slot)
     }
 }
 
-void synth_play_stop_arp(synth_play_state_t *play)
+synth_play_action_t synth_play_stop_arp(synth_play_state_t *play)
 {
+    synth_play_action_t release = chord_off(play->arp_last_slot);
     play->arp_last_slot = SYNTH_PLAY_NO_SLOT;
     play->arp_step_index = 0;
+    return release;
+}
+
+synth_play_action_t synth_play_arp_tick(synth_play_state_t *play,
+                                        uint8_t active_slot,
+                                        uint32_t now_ms,
+                                        uint32_t random)
+{
+    if (active_slot == SYNTH_PLAY_NO_SLOT) {
+        return synth_play_stop_arp(play);
+    }
+    const synth_chord_t *source = &play->arp_chords[active_slot];
+    if (!synth_time_reached(now_ms, play->arp_next_ms) || source->note_count == 0) {
+        return no_action();
+    }
+
+    synth_chord_t step = {0};
+    synth_arp_step_chord(play->arp_pattern, play->arp_step_index, random, source, &step);
+    synth_play_action_t action = {
+        .kind = SYNTH_PLAY_ACTION_CHORD_ON,
+        .slot = active_slot,
+        .release_slot = play->arp_last_slot != active_slot ? play->arp_last_slot : SYNTH_PLAY_NO_SLOT,
+        .chord = step,
+    };
+    bool on_beat = (play->arp_step_index & 1U) == 0;
+    if (play->arp_chord_mode == SYNTH_ARP_CHORD_MODE_CHORD_ARP ||
+        (play->arp_chord_mode == SYNTH_ARP_CHORD_MODE_RHYTHM_ARP && on_beat)) {
+        action.chord = *source;
+        synth_chord_append_notes(&action.chord, &step);
+    }
+    return action;
+}
+
+void synth_play_arp_played(synth_play_state_t *play, uint8_t slot, uint16_t bpm, uint32_t now_ms)
+{
+    play->arp_last_slot = slot;
+    play->arp_next_ms = now_ms + synth_rhythm_interval_ms(play->arp_rate, bpm, play->arp_step_index);
+    ++play->arp_step_index;
 }
 
 void synth_play_clear_arp_sources(synth_play_state_t *play, uint32_t now_ms)
@@ -246,11 +331,54 @@ void synth_play_queue_repeat_source(synth_play_state_t *play,
     play->repeat_next_ms = now_ms;
 }
 
-void synth_play_stop_repeat(synth_play_state_t *play)
+synth_play_action_t synth_play_stop_repeat(synth_play_state_t *play)
 {
+    synth_play_action_t release = play->repeat_active ? chord_off(play->repeat_slot) : no_action();
     play->repeat_active = false;
     play->repeat_gate_open = false;
     play->repeat_slot = SYNTH_PLAY_NO_SLOT;
+    return release;
+}
+
+/* The chord sounds for half an interval (at least 20 ms), then rests as long. */
+static uint32_t repeat_gate_ms(const synth_play_state_t *play, uint16_t bpm)
+{
+    uint32_t gate_ms = synth_rhythm_interval_ms(play->repeat_rate, bpm, 0) / 2U;
+    return gate_ms < 20U ? 20U : gate_ms;
+}
+
+synth_play_action_t synth_play_repeat_tick(synth_play_state_t *play,
+                                           uint8_t active_slot,
+                                           const synth_chord_t held_chords[SYNTH_CHORD_BUTTON_COUNT],
+                                           uint16_t bpm,
+                                           uint32_t now_ms)
+{
+    if (active_slot == SYNTH_PLAY_NO_SLOT) {
+        return synth_play_stop_repeat(play);
+    }
+    if (!synth_time_reached(now_ms, play->repeat_next_ms)) {
+        return no_action();
+    }
+    if (play->repeat_gate_open) {
+        play->repeat_gate_open = false;
+        play->repeat_next_ms = now_ms + repeat_gate_ms(play, bpm);
+        return chord_off(play->repeat_slot);
+    }
+    play->repeat_slot = active_slot;
+    synth_play_action_t action = {
+        .kind = SYNTH_PLAY_ACTION_CHORD_ON,
+        .slot = active_slot,
+        .release_slot = SYNTH_PLAY_NO_SLOT,
+        .chord = held_chords[active_slot],
+    };
+    return action;
+}
+
+void synth_play_repeat_played(synth_play_state_t *play, uint16_t bpm, uint32_t now_ms)
+{
+    play->repeat_active = true;
+    play->repeat_gate_open = true;
+    play->repeat_next_ms = now_ms + repeat_gate_ms(play, bpm);
 }
 
 static const uint8_t ARP_MAX_STEP_NOTES = 2;

@@ -45,7 +45,7 @@ passed in.
 | input | switch/event vocabulary, debounce, event queue, joystick direction classifier, axis normalization, radial dead band, encoder detents |
 | chords | chord construction: scales, modifiers per joystick mode, inversions, bass, voice leading |
 | chord_pad | the seven buttons: octave/inversion/lock state, held chords, voice anchor, key and octave stepping, layering |
-| play | play modes; strum, arpeggio and repeat clocks; rhythm intervals; arpeggio steps |
+| play | play modes; strum, arpeggio and repeat clocks (each tick returns the engine action to take); rhythm intervals; arpeggio steps |
 | sound | sound catalogue and the browse-then-apply selection |
 | settings | Sound/FX rows, level tables (ADSR, glide, delay, tremolo, LFO, voices), wheel ranges, effects state, LFO/tremolo phase |
 | menu | input routing, Key/Sound/Mode menus, looper screen navigation |
@@ -103,7 +103,7 @@ passed in.
 | play | chord buttons, play modes, drums, mixer, mic-sample mode |
 | sound_fx | sound selection, Sound/FX settings, effect toggles |
 | menus | Key/Mode menus, joystick routing, wheel, tempo, looper screen |
-| playback | strum/arpeggio/repeat scheduling against the engine |
+| playback | applies the play clocks' actions to the engine |
 | mic | finalizes a captured sample (pitch, install) |
 | ui | OLED model from the app state and its drawing task |
 | diag | diagnostic mode (MODE held at boot): controls, microphone, joystick calibration |

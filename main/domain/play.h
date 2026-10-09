@@ -120,24 +120,65 @@ typedef struct {
     uint32_t repeat_next_ms;
 } synth_play_state_t;
 
-void synth_play_stop_strum(synth_play_state_t *play);
+/* What the strum, arpeggio and repeat clocks ask the engine to do. The
+ * application applies it: release_slot first (if any), then the action. */
+typedef enum {
+    SYNTH_PLAY_ACTION_NONE = 0,
+    SYNTH_PLAY_ACTION_CHORD_ON,  /* chord on slot */
+    SYNTH_PLAY_ACTION_VOICE_ON,  /* voice `voice` of chord on slot */
+    SYNTH_PLAY_ACTION_CHORD_OFF, /* slot off */
+} synth_play_action_kind_t;
+
+typedef struct {
+    synth_play_action_kind_t kind;
+    uint8_t slot;
+    uint8_t voice;
+    uint8_t release_slot; /* SYNTH_PLAY_NO_SLOT: nothing to release first */
+    synth_chord_t chord;
+} synth_play_action_t;
+
+/* Stops return the release of what was sounding (or no action). */
+synth_play_action_t synth_play_stop_strum(synth_play_state_t *play);
 void synth_play_start_strum(synth_play_state_t *play,
                             uint8_t slot,
                             const synth_chord_t *chord,
                             uint32_t now_ms);
+/* Releasing the strummed button stops the strum; otherwise the next voice
+ * when it is due. Report a VOICE_ON with synth_play_strum_result: a voice
+ * that was not played ends the strum. */
+synth_play_action_t synth_play_strum_tick(synth_play_state_t *play, uint8_t held_mask, uint32_t now_ms);
+void synth_play_strum_result(synth_play_state_t *play, bool played, uint32_t now_ms);
+
 bool synth_play_arp_clock_active(const synth_play_state_t *play);
 void synth_play_queue_arp_source(synth_play_state_t *play,
                                  uint8_t slot,
                                  const synth_chord_t *chord,
                                  uint32_t now_ms);
 void synth_play_clear_arp_source(synth_play_state_t *play, uint8_t slot);
-void synth_play_stop_arp(synth_play_state_t *play);
+synth_play_action_t synth_play_stop_arp(synth_play_state_t *play);
+/* active_slot is the held button whose chord arpeggiates (SYNTH_PLAY_NO_SLOT
+ * stops the arpeggio); random picks the note of the RANDOM pattern. After a
+ * played CHORD_ON call synth_play_arp_played; a failed one is retried. */
+synth_play_action_t synth_play_arp_tick(synth_play_state_t *play,
+                                        uint8_t active_slot,
+                                        uint32_t now_ms,
+                                        uint32_t random);
+void synth_play_arp_played(synth_play_state_t *play, uint8_t slot, uint16_t bpm, uint32_t now_ms);
 void synth_play_clear_arp_sources(synth_play_state_t *play, uint32_t now_ms);
 bool synth_play_repeat_clock_active(const synth_play_state_t *play);
 void synth_play_queue_repeat_source(synth_play_state_t *play,
                                     uint8_t slot,
                                     uint32_t now_ms);
-void synth_play_stop_repeat(synth_play_state_t *play);
+synth_play_action_t synth_play_stop_repeat(synth_play_state_t *play);
+/* active_slot is the held button to repeat (SYNTH_PLAY_NO_SLOT stops). The
+ * gate alternates CHORD_ON and CHORD_OFF; after a played CHORD_ON call
+ * synth_play_repeat_played, a failed one is retried. */
+synth_play_action_t synth_play_repeat_tick(synth_play_state_t *play,
+                                           uint8_t active_slot,
+                                           const synth_chord_t held_chords[SYNTH_CHORD_BUTTON_COUNT],
+                                           uint16_t bpm,
+                                           uint32_t now_ms);
+void synth_play_repeat_played(synth_play_state_t *play, uint16_t bpm, uint32_t now_ms);
 
 uint32_t synth_rhythm_interval_ms(synth_rhythm_rate_t rate,
                                   uint16_t bpm,

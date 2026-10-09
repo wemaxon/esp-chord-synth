@@ -132,7 +132,7 @@ void app_play_degree(uint8_t degree)
 
     if (g_app.mode == SYNTH_PLAY_MODE_STRUM) {
         strlcpy(g_app.chord_name, chord.name, sizeof(g_app.chord_name));
-        synth_app_playback_start_strum(&g_app, slot, &chord);
+        app_playback_start_strum(slot, &chord);
         synth_chord_pad_remember_voice_anchor(&g_app.chords, &chord);
         app_update_ui();
         return;
@@ -309,23 +309,23 @@ void app_release_degree(uint8_t degree)
     }
 
     if (g_app.mode == SYNTH_PLAY_MODE_STRUM && g_app.play.strum_slot == slot) {
-        synth_app_playback_stop_strum(&g_app);
+        app_playback_stop_strum();
     } else if (g_app.mode == SYNTH_PLAY_MODE_ARPEGGIO) {
         if (g_app.chords.held_mask == 0) {
-            synth_app_playback_stop_arp(&g_app);
+            app_playback_stop_arp();
         }
     } else if (g_app.mode == SYNTH_PLAY_MODE_REPEAT) {
         if (g_app.chords.held_mask == 0) {
-            synth_app_playback_stop_repeat(&g_app);
+            app_playback_stop_repeat();
         }
     } else {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(slot));
     }
 
     if (g_app.chords.held_mask == 0) {
-        synth_app_playback_stop_arp(&g_app);
+        app_playback_stop_arp();
         if (g_app.mode != SYNTH_PLAY_MODE_DRONE) {
-            synth_app_playback_stop_repeat(&g_app);
+            app_playback_stop_repeat();
         }
         app_set_status("READY");
     } else if (g_app.mode == SYNTH_PLAY_MODE_PLAY) {

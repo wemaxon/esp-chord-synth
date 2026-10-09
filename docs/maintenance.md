@@ -34,7 +34,7 @@ runs `tools/level_calibration_check.py`. CTest builds each suite from
 production C as separate translation units with the real standard library and
 production atomics; assertions stay active in Release. Every `domain/` module
 has a suite; board and app units with SDK boundaries (joystick calibration
-NVS, playback, mic finalize, the PCF8575 driver, the HIL JSON writer) run
+NVS, mic finalize, the PCF8575 driver, the HIL JSON writer) run
 against the doubles in `tests/native/fakes/esp_idf`, which are unit-test
 boundaries, not an ESP-IDF emulator. AMY event tests use upstream event
 declarations and initialization, intercepting only enqueue through the

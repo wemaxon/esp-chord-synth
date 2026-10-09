@@ -369,9 +369,9 @@ void app_step_mode(int8_t steps)
         synth_mic_sample_cancel();
     }
 
-    synth_app_playback_stop_strum(&g_app);
-    synth_app_playback_stop_arp(&g_app);
-    synth_app_playback_stop_repeat(&g_app);
+    app_playback_stop_strum();
+    app_playback_stop_arp();
+    app_playback_stop_repeat();
     if (previous == SYNTH_PLAY_MODE_DRONE && g_app.drone_active) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_chord_off(g_app.drone_slot));
         g_app.drone_active = false;
