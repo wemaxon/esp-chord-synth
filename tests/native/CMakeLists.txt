@@ -97,6 +97,8 @@ native_test(mic_sample_dsp
 native_test(handoff
     main/domain/handoff.c)
 target_link_libraries(handoff PRIVATE pthread)
+native_test(metronome
+    main/domain/metronome.c)
 native_test(looper_take
     main/domain/looper_take.c)
 native_test(hil_json

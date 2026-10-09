@@ -11,6 +11,12 @@ typedef struct {
     uint32_t beat_frames;
     uint64_t anchor_frame;
     bool enabled;
+    /* Position of the last sampled frame, so consecutive frames step it
+     * instead of dividing; invalidated by every timing change. */
+    bool cursor_valid;
+    uint64_t cursor_frame;
+    uint32_t cursor_offset; /* frames into the beat */
+    uint32_t cursor_beat;   /* beat in the bar, 0..3 */
 } synth_metronome_t;
 
 uint32_t synth_metronome_beat_frames(uint32_t sample_rate_hz, uint16_t bpm);
@@ -30,6 +36,7 @@ void synth_metronome_set_bpm_preserve_phase(synth_metronome_t *metronome,
                                             uint16_t bpm,
                                             uint64_t current_frame);
 bool synth_metronome_is_enabled(const synth_metronome_t *metronome);
-int32_t synth_metronome_sample(const synth_metronome_t *metronome, uint64_t global_frame);
+/* The click at global_frame; cheapest when called for consecutive frames. */
+int32_t synth_metronome_sample(synth_metronome_t *metronome, uint64_t global_frame);
 
 #endif

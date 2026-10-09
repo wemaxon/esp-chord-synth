@@ -23,6 +23,7 @@ void synth_metronome_init(synth_metronome_t *metronome, uint32_t sample_rate_hz)
     metronome->beat_frames = synth_metronome_beat_frames(sample_rate_hz, 120);
     metronome->anchor_frame = 0;
     metronome->enabled = false;
+    metronome->cursor_valid = false;
 }
 
 void synth_metronome_set_timing(synth_metronome_t *metronome,
@@ -31,6 +32,7 @@ void synth_metronome_set_timing(synth_metronome_t *metronome,
 {
     metronome->beat_frames = synth_metronome_beat_frames(metronome->sample_rate_hz, bpm);
     metronome->anchor_frame = anchor_frame;
+    metronome->cursor_valid = false;
 }
 
 void synth_metronome_set_bpm_preserve_phase(synth_metronome_t *metronome,
@@ -55,6 +57,7 @@ void synth_metronome_set_bpm_preserve_phase(synth_metronome_t *metronome,
 
     metronome->beat_frames = new_beat_frames;
     metronome->anchor_frame = current_frame >= new_bar_phase ? current_frame - new_bar_phase : 0;
+    metronome->cursor_valid = false;
 }
 
 void synth_metronome_set_enabled(synth_metronome_t *metronome,
@@ -82,7 +85,7 @@ bool synth_metronome_is_enabled(const synth_metronome_t *metronome)
     return metronome->enabled;
 }
 
-int32_t synth_metronome_sample(const synth_metronome_t *metronome, uint64_t global_frame)
+int32_t synth_metronome_sample(synth_metronome_t *metronome, uint64_t global_frame)
 {
     if (!metronome->enabled ||
         metronome->beat_frames == 0 ||
@@ -90,14 +93,25 @@ int32_t synth_metronome_sample(const synth_metronome_t *metronome, uint64_t glob
         return 0;
     }
 
-    uint64_t metronome_offset = global_frame - metronome->anchor_frame;
-    uint32_t beat_offset = (uint32_t)(metronome_offset % metronome->beat_frames);
+    if (metronome->cursor_valid && global_frame == metronome->cursor_frame + 1U) {
+        if (++metronome->cursor_offset == metronome->beat_frames) {
+            metronome->cursor_offset = 0;
+            metronome->cursor_beat = (metronome->cursor_beat + 1U) & 3U;
+        }
+    } else {
+        uint64_t metronome_offset = global_frame - metronome->anchor_frame;
+        metronome->cursor_offset = (uint32_t)(metronome_offset % metronome->beat_frames);
+        metronome->cursor_beat = (uint32_t)((metronome_offset / metronome->beat_frames) % 4ULL);
+        metronome->cursor_valid = true;
+    }
+    metronome->cursor_frame = global_frame;
+
+    uint32_t beat_offset = metronome->cursor_offset;
     if (beat_offset >= CLICK_FRAMES) {
         return 0;
     }
 
-    uint32_t beat_index = (uint32_t)((metronome_offset / metronome->beat_frames) % 4ULL);
-    int32_t amplitude = beat_index == 0 ? CLICK_ACCENT_AMP : CLICK_AMP;
+    int32_t amplitude = metronome->cursor_beat == 0 ? CLICK_ACCENT_AMP : CLICK_AMP;
     int32_t envelope = (amplitude * (int32_t)(CLICK_FRAMES - beat_offset)) /
                        (int32_t)CLICK_FRAMES;
     return ((beat_offset / 8U) & 1U) != 0 ? -envelope : envelope;
