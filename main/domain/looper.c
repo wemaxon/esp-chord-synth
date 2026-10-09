@@ -263,6 +263,30 @@ static void arm_waiting_track(synth_looper_core_t *core, uint8_t track)
     start_recording(core, track, 0, core->global_frame);
 }
 
+/* A tempo change during a bar-mode count-in: the rest of the count-in is
+ * rescaled like the record metronome's phase, so the take still starts on
+ * its downbeat, and the loop length becomes bar_count bars at the new tempo.
+ * A take that is already recording keeps its length. */
+static void retime_count_in(synth_looper_core_t *core)
+{
+    uint32_t beat_frames = synth_metronome_beat_frames(core->sample_rate_hz, core->bpm);
+    for (uint8_t i = 0; i < SYNTH_LOOPER_TRACK_COUNT; ++i) {
+        synth_looper_track_t *slot = &core->tracks[i];
+        if (slot->state != SYNTH_LOOPER_TRACK_WAITING || !slot->record_armed || slot->sync_to_master ||
+            slot->count_in_beat_frames == 0 || slot->record_start_frame <= core->global_frame) {
+            continue;
+        }
+        uint64_t remaining = slot->record_start_frame - core->global_frame;
+        slot->record_start_frame = core->global_frame + remaining * beat_frames / slot->count_in_beat_frames;
+        if (core->beat_grid_valid) {
+            slot->record_start_frame = next_beat_grid_line(core, slot->record_start_frame, 16U);
+        }
+        slot->count_in_beat_frames = beat_frames;
+        uint32_t target_frames = synth_transport_bar_span(core->sample_rate_hz, core->bpm, core->bar_count);
+        slot->target_record_frames = target_frames > core->capacity_frames ? core->capacity_frames : target_frames;
+    }
+}
+
 static bool track_should_start(const synth_looper_track_t *track, uint64_t frame, bool master_cycle_start)
 {
     if (track->state != SYNTH_LOOPER_TRACK_WAITING || !track->record_armed) {
@@ -437,6 +461,7 @@ void synth_looper_core_apply(synth_looper_core_t *core, const synth_looper_comma
         break;
     case SYNTH_LOOPER_COMMAND_SET_METRONOME_BPM:
         core->bpm = command->bpm;
+        retime_count_in(core);
         if (synth_metronome_is_enabled(&core->global_metronome)) {
             synth_metronome_set_bpm_preserve_phase(&core->global_metronome, core->bpm, core->global_frame);
         }

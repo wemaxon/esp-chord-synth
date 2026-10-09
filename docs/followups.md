@@ -3,16 +3,6 @@
 Known problems and deferred work. Add an entry instead of a TODO in code;
 delete it when it is done. Newest at the top of each section.
 
-## Possible bugs
-
-- **Tempo change during count-in or recording without a beat.** Each looper
-  click carries the current tempo, but between clicks the looper only hears
-  of tempo changes through `app_publish_beat_grid` (app/app.c), which skips
-  them while the drum loop is stopped. A tempo change after arming, with no
-  beat running, may therefore leave the count-in and the bar length at the
-  old tempo. Predates the 2026-10 refactor; unverified. Check with a HIL
-  scenario before changing anything.
-
 ## Deferred design work
 
 - **One lock-free hand-off.** `engine/meter.c` (level-calibration builds) has

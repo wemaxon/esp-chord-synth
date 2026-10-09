@@ -175,6 +175,25 @@ int32_t host_vector_metronome_clicks_without_loops(void)
     return run(BLOCK, 0) != 0;
 }
 
+/* Halving the tempo half a beat into the count-in: the remaining count-in
+ * stretches like the click's phase (the take starts on its downbeat) and the
+ * four bars are measured at the new tempo. */
+int32_t host_vector_tempo_change_during_count_in_sets_the_bar(void)
+{
+    setup();
+    click(); /* waiting */
+    click(); /* armed at 120 BPM */
+    run(BEAT / 2, 0);
+    synth_looper_command_t tempo = {.type = SYNTH_LOOPER_COMMAND_SET_METRONOME_BPM, .bpm = 60};
+    synth_looper_core_apply(&core, &tempo);
+    run(2 * BAR + 4 * 2 * BAR + BLOCK, 1000);
+    synth_looper_view_t v = view();
+    uint64_t tempo_frame = 2048; /* BEAT / 2, in whole blocks */
+    uint64_t start = tempo_frame + (BAR - tempo_frame) * 2;
+    return v.track_state[0] == SYNTH_LOOPER_TRACK_LOOPING && v.master_length_frames == 4 * 2 * BAR &&
+           v.master_anchor_frame == start;
+}
+
 int main(void)
 {
     CHECK_VECTOR(host_vector_first_loop_is_four_bars_after_count_in, 1);
@@ -186,5 +205,6 @@ int main(void)
     CHECK_VECTOR(host_vector_mute_and_solo_silence_playback, 1);
     CHECK_VECTOR(host_vector_recording_over_a_beat_starts_on_its_bar, 1);
     CHECK_VECTOR(host_vector_metronome_clicks_without_loops, 1);
+    CHECK_VECTOR(host_vector_tempo_change_during_count_in_sets_the_bar, 1);
     return 0;
 }
