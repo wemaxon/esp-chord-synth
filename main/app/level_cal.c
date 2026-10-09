@@ -73,13 +73,9 @@ static void draw_progress(const calibration_run_t *run,
                           const char *fixture)
 {
     pocket_oled_t *display = board_display();
-    char line[32];
     pocket_oled_clear(display);
     pocket_oled_draw_text_row(display, 0, "LEVEL CALIBRATION");
-    snprintf(line, sizeof(line), "%lu / %lu",
-             (unsigned long)run->completed,
-             (unsigned long)run->total);
-    pocket_oled_draw_text_row(display, 2, line);
+    display_rowf(display, 2, "%lu / %lu", (unsigned long)run->completed, (unsigned long)run->total);
     pocket_oled_draw_text_row(display, 3, category);
     pocket_oled_draw_text_row(display, 4, name);
     pocket_oled_draw_text_row(display, 5, fixture);

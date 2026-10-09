@@ -26,6 +26,7 @@ extern "C" {
 /* Track 1 length in bars at power-up; 0 would be free length. */
 #define SYNTH_LOOPER_DEFAULT_BARS 4
 #define SYNTH_LOOPER_MAX_SECONDS 20
+#define SYNTH_LOOPER_MESSAGE_CHARS 21 /* one OLED text row */
 
 typedef enum {
     SYNTH_LOOPER_COMMAND_CLICK = 0,
@@ -131,7 +132,7 @@ typedef struct {
     uint32_t max_seconds;
     bool current_track_armed;
     bool waiting_for_sync;
-    char message[22];
+    char message[SYNTH_LOOPER_MESSAGE_CHARS + 1];
 } synth_looper_snapshot_t;
 
 typedef struct {

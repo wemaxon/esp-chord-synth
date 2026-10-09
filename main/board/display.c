@@ -34,7 +34,7 @@ esp_err_t display_flush(pocket_oled_t *display, TickType_t page_timeout_ticks)
 
 void display_rowf(pocket_oled_t *display, int row, const char *fmt, ...)
 {
-    char line[24];
+    char line[POCKET_OLED_TEXT_COLUMNS + 1];
     va_list args;
     va_start(args, fmt);
     vsnprintf(line, sizeof(line), fmt, args);

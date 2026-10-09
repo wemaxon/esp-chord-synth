@@ -11,6 +11,7 @@
 #include "domain/play.h"
 #include "domain/settings.h"
 #include "domain/sound.h"
+#include "pocket_oled.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -36,7 +37,7 @@ typedef struct {
     synth_bass_mode_t bass_mode;
     synth_sound_t sound;
     uint16_t bpm;
-    char status[22];
+    char status[POCKET_OLED_TEXT_COLUMNS + 1];
     synth_beat_config_t beat;
     uint32_t stack_free_bytes;
 } synth_app_snapshot_t;

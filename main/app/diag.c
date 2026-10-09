@@ -138,13 +138,13 @@ static void draw_controls_page(pocket_oled_t *display, cal_state_t cal_state)
     control_joystick_t joystick;
     controls_joystick_read(&joystick);
 
-    char line[24];
+    char line[POCKET_OLED_TEXT_COLUMNS + 1];
     pocket_oled_draw_text_row(display, 0, "DIAG INPUT");
     pressed_line(controls_pressed_mask(), line, sizeof(line));
     pocket_oled_draw_text_row(display, 1, line);
     display_rowf(display, 2, "X %05d %+04d", joystick.x.raw, (int)(joystick.x.value * 100.0f));
     display_rowf(display, 3, "Y %05d %+04d", joystick.y.raw, (int)(joystick.y.value * 100.0f));
-    display_rowf(display, 4, "DIR %.16s", control_joystick_direction_name(joystick.direction));
+    display_rowf(display, 4, "DIR %s", control_joystick_direction_name(joystick.direction));
     display_rowf(display, 5, "CAL JOY %s", CAL_STATE_NAMES[cal_state]);
     display_rowf(display, 6, "ENC %" PRId32, controls_wheel_position());
     pocket_oled_draw_text_row(display, 7, "M=mic J=cal S/K");

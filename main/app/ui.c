@@ -24,6 +24,8 @@
 
 static const char *TAG = "PLAY_UI";
 
+_Static_assert(SYNTH_LOOPER_MESSAGE_CHARS <= POCKET_OLED_TEXT_COLUMNS, "looper message wider than the OLED");
+
 static const TickType_t UI_REFRESH_TICKS = pdMS_TO_TICKS(100);
 static const TickType_t UI_PAGE_TIMEOUT_TICKS = pdMS_TO_TICKS(20);
 static const uint32_t UI_TASK_STACK_SIZE = 4096;
@@ -73,7 +75,7 @@ typedef struct {
     control_joystick_direction_t joystick_direction;
     synth_looper_snapshot_t looper;
     char chord_name[16];
-    char status[22];
+    char status[POCKET_OLED_TEXT_COLUMNS + 1];
 } play_ui_model_t;
 
 static pocket_oled_t *s_display;
@@ -112,7 +114,7 @@ static void draw_volume(pocket_oled_t *display, const play_ui_model_t *model)
  * Row 6: shifted buttons as number and direction ("BTN 2+5-"). Row 7: global. */
 static void draw_octave_marker(pocket_oled_t *display, const play_ui_model_t *model)
 {
-    char buttons[24] = "BTN ";
+    char buttons[POCKET_OLED_TEXT_COLUMNS + 1] = "BTN ";
     size_t used = strlen(buttons);
     for (uint8_t slot = 0; slot < SYNTH_CHORD_BUTTON_COUNT; ++slot) {
         int8_t shift = model->button_octave_shift[slot];
@@ -193,7 +195,7 @@ static void draw_mode_param(pocket_oled_t *display, int row, const play_ui_model
                   synth_rhythm_rate_name(model->arp_rate));
         display_rowf(display,
                   row + 1,
-                  "%.21s",
+                  "%s",
                   synth_arp_chord_mode_name(model->arp_chord_mode));
         break;
     case SYNTH_PLAY_MODE_REPEAT:
@@ -306,7 +308,7 @@ static void draw_mode_menu(pocket_oled_t *display, const play_ui_model_t *model)
               (unsigned)(model->mode + 1),
               (unsigned)SYNTH_PLAY_MODE_COUNT,
               synth_play_mode_short_name(model->mode));
-    display_rowf(display, 2, "%.21s", synth_play_mode_name(model->mode));
+    display_rowf(display, 2, "%s", synth_play_mode_name(model->mode));
     draw_mode_param(display, 3, model);
 }
 
@@ -398,7 +400,7 @@ static void draw_looper_track(pocket_oled_t *display,
 
 static void draw_looper_meter(pocket_oled_t *display, const play_ui_model_t *model, int row)
 {
-    display_rowf(display, row, "%.21s", model->looper.message);
+    display_rowf(display, row, "%s", model->looper.message);
 }
 
 static void draw_looper(pocket_oled_t *display, const play_ui_model_t *model)
@@ -441,7 +443,7 @@ static void draw_looper(pocket_oled_t *display, const play_ui_model_t *model)
     } else if (model->looper.master_ms > 0) {
         draw_time_ms(display, 6, "LEN", model->looper.master_ms);
     } else if (!drew_progress) {
-        display_rowf(display, 6, "%.21s", model->looper.message);
+        display_rowf(display, 6, "%s", model->looper.message);
     }
 }
 

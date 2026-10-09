@@ -199,7 +199,7 @@ void pocket_oled_draw_text(pocket_oled_t *display, int x, int y, const char *tex
                 pocket_oled_set_pixel(display, cursor_x + col, y + row, (bits & (1U << row)) != 0);
             }
         }
-        cursor_x += 6;
+        cursor_x += POCKET_OLED_FONT_WIDTH;
     }
 }
 
@@ -215,7 +215,7 @@ void pocket_oled_draw_text_scaled(pocket_oled_t *display, int x, int y, const ch
 
     int cursor_x = x;
     int glyph_width = 5 * (int)scale;
-    int advance = 6 * (int)scale;
+    int advance = POCKET_OLED_FONT_WIDTH * (int)scale;
     while (*text != '\0' && cursor_x <= (POCKET_OLED_WIDTH - glyph_width)) {
         const uint8_t *glyph = glyph_for_char(*text++);
         for (int col = 0; col < 5; ++col) {

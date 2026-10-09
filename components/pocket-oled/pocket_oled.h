@@ -14,6 +14,8 @@ extern "C" {
 #define POCKET_OLED_WIDTH 128
 #define POCKET_OLED_HEIGHT 64
 #define POCKET_OLED_FRAMEBUFFER_SIZE (POCKET_OLED_WIDTH * POCKET_OLED_HEIGHT / 8)
+#define POCKET_OLED_FONT_WIDTH 6 /* 5x7 glyph plus one column of spacing */
+#define POCKET_OLED_TEXT_COLUMNS (POCKET_OLED_WIDTH / POCKET_OLED_FONT_WIDTH)
 
 typedef struct {
     i2c_master_dev_handle_t dev;

@@ -20,6 +20,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "app/ui.h"
+#include "pocket_oled.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -72,7 +73,7 @@ typedef struct {
     bool drone_active;
     uint8_t drone_slot;
     char chord_name[16];
-    char status[22];
+    char status[POCKET_OLED_TEXT_COLUMNS + 1];
 } synth_app_state_t;
 
 extern synth_app_state_t g_app;
