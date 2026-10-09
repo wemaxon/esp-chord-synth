@@ -24,7 +24,8 @@ esp_err_t synth_amy_install_mic_sample(const int16_t *samples,
                                        uint32_t frames,
                                        float reference_midi_note);
 bool synth_amy_mic_sample_ready(void);
-esp_err_t synth_amy_set_volume(float normalized_volume);
+/* Master volume, 0..100 % (both buses). */
+esp_err_t synth_amy_set_volume(uint8_t percent);
 esp_err_t synth_amy_set_filter_enabled(bool enabled);
 esp_err_t synth_amy_set_filter_cutoff(float cutoff_hz);
 esp_err_t synth_amy_set_reverb_enabled(bool enabled);

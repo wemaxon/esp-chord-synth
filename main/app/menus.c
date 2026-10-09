@@ -340,7 +340,7 @@ static void apply_wheel(int32_t delta, uint32_t pressed)
         ESP_ERROR_CHECK_WITHOUT_ABORT(synth_looper_set_track_volume(track, percent));
         app_set_status("LOOP VOL");
     } else {
-        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_volume((float)percent / 100.0f));
+        ESP_ERROR_CHECK_WITHOUT_ABORT(synth_amy_set_volume(percent));
         g_app.wheel.volume_percent = percent;
         ESP_LOGI(TAG, "master volume=%u%%", (unsigned)percent);
         app_set_status("VOLUME");

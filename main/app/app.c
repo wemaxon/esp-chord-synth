@@ -211,7 +211,7 @@ static void app_task(void *arg)
 esp_err_t synth_app_start(void)
 {
     ESP_RETURN_ON_ERROR(synth_amy_init(board_i2s_tx(), board_i2s_rx()), TAG, "AMY synth init failed");
-    ESP_RETURN_ON_ERROR(synth_amy_set_volume((float)g_app.wheel.volume_percent / 100.0f), TAG, "volume setup failed");
+    ESP_RETURN_ON_ERROR(synth_amy_set_volume(g_app.wheel.volume_percent), TAG, "volume setup failed");
     ESP_RETURN_ON_ERROR(app_apply_mic_gain(g_app.mic_gain_percent), TAG, "mic gain setup failed");
     synth_mic_sample_snapshot(&g_app.mic_sample);
     ESP_RETURN_ON_ERROR(synth_amy_set_sound(synth_sound_selection_current(&g_app.sound)),

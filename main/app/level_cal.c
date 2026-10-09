@@ -214,7 +214,7 @@ static synth_chord_t make_chord(const uint8_t *notes, uint8_t note_count)
 static esp_err_t configure_clean_measurement_state(bool stereo_enabled)
 {
     ESP_RETURN_ON_ERROR(synth_amy_reset_exclusive(), TAG, "AMY reset failed");
-    ESP_RETURN_ON_ERROR(synth_amy_set_volume(1.0f), TAG, "measurement volume setup failed");
+    ESP_RETURN_ON_ERROR(synth_amy_set_volume(100), TAG, "measurement volume setup failed");
     ESP_RETURN_ON_ERROR(synth_amy_set_reverb_enabled(false), TAG, "reverb disable failed");
     ESP_RETURN_ON_ERROR(synth_amy_set_chorus_enabled(false), TAG, "chorus disable failed");
     ESP_RETURN_ON_ERROR(synth_amy_set_delay_enabled(false, 0.0f), TAG, "delay disable failed");

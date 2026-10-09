@@ -68,11 +68,6 @@ static float master_volume_to_amy_volume(float normalized_volume)
     return AMY_GLOBAL_VOLUME_UNITY * db_to_gain(db);
 }
 
-static void enqueue_master_volume(float normalized_volume)
-{
-    amy_event_send_volume(master_volume_to_amy_volume(normalized_volume));
-}
-
 static void set_chorus_fields(amy_event *event, bool enabled)
 {
     event->chorus_level = enabled ? SYNTH_CHORUS_LEVEL : 0.0f;
@@ -106,9 +101,9 @@ void engine_reset_synth_bus_fx(void)
     amy_add_event(&event);
 }
 
-esp_err_t synth_amy_set_volume(float normalized_volume)
+esp_err_t synth_amy_set_volume(uint8_t percent)
 {
-    enqueue_master_volume(normalized_volume);
+    amy_event_send_volume(master_volume_to_amy_volume((float)percent / 100.0f));
     return ESP_OK;
 }
 
