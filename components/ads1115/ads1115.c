@@ -7,30 +7,11 @@
 #define ADS1115_REG_CONFIG     0x01
 
 #define ADS1115_CONFIG_OS_SINGLE       0x8000
-#define ADS1115_CONFIG_MUX_SINGLE_0    0x4000
-#define ADS1115_CONFIG_MUX_SINGLE_1    0x5000
-#define ADS1115_CONFIG_MUX_SINGLE_2    0x6000
-#define ADS1115_CONFIG_MUX_SINGLE_3    0x7000
+#define ADS1115_CONFIG_MUX_SINGLE_0    0x4000 /* AINn vs GND: 0x4000 + n << 12 */
 #define ADS1115_CONFIG_PGA_4V096       0x0200
 #define ADS1115_CONFIG_MODE_SINGLESHOT 0x0100
 #define ADS1115_CONFIG_DR_860SPS       0x00E0
 #define ADS1115_CONFIG_COMP_DISABLE    0x0003
-
-static uint16_t mux_for_channel(ads1115_channel_t channel)
-{
-    switch (channel) {
-    case ADS1115_CHANNEL_0:
-        return ADS1115_CONFIG_MUX_SINGLE_0;
-    case ADS1115_CHANNEL_1:
-        return ADS1115_CONFIG_MUX_SINGLE_1;
-    case ADS1115_CHANNEL_2:
-        return ADS1115_CONFIG_MUX_SINGLE_2;
-    case ADS1115_CHANNEL_3:
-        return ADS1115_CONFIG_MUX_SINGLE_3;
-    default:
-        return ADS1115_CONFIG_MUX_SINGLE_0;
-    }
-}
 
 static esp_err_t ads1115_write_reg(const ads1115_t *dev, uint8_t reg, uint16_t value)
 {
@@ -97,7 +78,7 @@ esp_err_t ads1115_read_single_ended(const ads1115_t *dev, ads1115_channel_t chan
     }
 
     uint16_t config = ADS1115_CONFIG_OS_SINGLE |
-                      mux_for_channel(channel) |
+                      (uint16_t)(ADS1115_CONFIG_MUX_SINGLE_0 + ((uint16_t)channel << 12)) |
                       ADS1115_CONFIG_PGA_4V096 |
                       ADS1115_CONFIG_MODE_SINGLESHOT |
                       ADS1115_CONFIG_DR_860SPS |

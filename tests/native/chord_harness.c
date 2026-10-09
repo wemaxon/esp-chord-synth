@@ -1,24 +1,16 @@
 /* Characterization of production code, not a second chord implementation.
  * Named vectors follow the feature description. */
-#include <stdio.h>
+#include "test_check.h"
 #include <string.h>
-#include "engine/programs.h"
+#include "domain/chord_pad.h"
 #include "domain/chords.h"
 #include "engine/programs.h"
-#include "domain/chord_pad.h"
-#include "domain/chord_pad.h"
-#include "domain/chord_pad.h"
 
 static int matches(const synth_chord_t *chord, const char *name,
                    const uint8_t *notes, uint8_t count)
 {
-    if (chord->note_count != count) return 0;
-    for (uint8_t i = 0; i < count; ++i) if (chord->notes[i] != notes[i]) return 0;
-    for (uint8_t i = 0; i < sizeof(chord->name); ++i) {
-        if (chord->name[i] != name[i]) return 0;
-        if (!name[i]) return 1;
-    }
-    return 0;
+    return chord->note_count == count && memcmp(chord->notes, notes, count) == 0 &&
+           strcmp(chord->name, name) == 0;
 }
 
 int host_vector_chord_major(void)
@@ -413,22 +405,25 @@ static int octave_and_bass_rules(void)
 
 int main(void)
 {
-    static const struct { const char *name; int (*run)(void); } tests[] = {
-        {"major", host_vector_chord_major}, {"add11", host_vector_chord_add11},
-        {"ninth", host_vector_chord_ninth}, {"borrow", host_vector_chord_borrow},
-        {"inversion", host_vector_chord_inversion}, {"voice leading", host_vector_chord_voice_leading},
-        {"bass", host_vector_chord_bass}, {"voice assignment", host_vector_chord_voice_assignment},
-        {"register", host_vector_chord_register}, {"invalid", host_vector_chord_invalid},
-        {"gestures", host_vector_chord_gestures}, {"matrix", matrix},
-        {"default left", host_vector_chord_dim_left}, {"scales", host_vector_chord_scales},
-        {"voice leading drift", host_vector_chord_voice_leading_no_drift},
-        {"shortcut hold", shortcut_hold},
-        {"application chords", application_chords}, {"register boundaries", register_boundaries},
-        {"octave and bass rules", octave_and_bass_rules},
-    };
-    for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
-        if (!tests[i].run()) { fprintf(stderr, "FAIL: chord %s\n", tests[i].name); return 1; }
-    }
+    CHECK_VECTOR(host_vector_chord_major, 1);
+    CHECK_VECTOR(host_vector_chord_add11, 1);
+    CHECK_VECTOR(host_vector_chord_ninth, 1);
+    CHECK_VECTOR(host_vector_chord_borrow, 1);
+    CHECK_VECTOR(host_vector_chord_inversion, 1);
+    CHECK_VECTOR(host_vector_chord_voice_leading, 1);
+    CHECK_VECTOR(host_vector_chord_bass, 1);
+    CHECK_VECTOR(host_vector_chord_voice_assignment, 1);
+    CHECK_VECTOR(host_vector_chord_register, 1);
+    CHECK_VECTOR(host_vector_chord_invalid, 1);
+    CHECK_VECTOR(host_vector_chord_gestures, 1);
+    CHECK_VECTOR(matrix, 1);
+    CHECK_VECTOR(host_vector_chord_dim_left, 1);
+    CHECK_VECTOR(host_vector_chord_scales, 1);
+    CHECK_VECTOR(host_vector_chord_voice_leading_no_drift, 1);
+    CHECK_VECTOR(shortcut_hold, 1);
+    CHECK_VECTOR(application_chords, 1);
+    CHECK_VECTOR(register_boundaries, 1);
+    CHECK_VECTOR(octave_and_bass_rules, 1);
     puts("PASS: production chord engine and voice mapper");
     return 0;
 }

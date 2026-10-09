@@ -1,13 +1,11 @@
 #include "test_check.h"
+#include <string.h>
 #include <stdint.h>
 #include "domain/settings.h"
 
 static int same_name(const char *actual, const char *expected)
 {
-    for (unsigned i = 0; ; ++i) {
-        if (actual[i] != expected[i]) return 0;
-        if (!expected[i]) return 1;
-    }
+    return strcmp(actual, expected) == 0;
 }
 
 int32_t host_vector_settings_adsr_preset(void)

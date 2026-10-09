@@ -47,18 +47,14 @@ native_test(wheel
     main/domain/settings.c)
 native_test(input
     main/domain/input.c)
-native_test(looper_view
+set(LOOPER_CORE_SOURCES
     main/domain/looper.c
     main/domain/looper_track.c
     main/domain/looper_take.c
     main/domain/metronome.c
     main/domain/timing.c)
-native_test(looper
-    main/domain/looper.c
-    main/domain/looper_track.c
-    main/domain/looper_take.c
-    main/domain/metronome.c
-    main/domain/timing.c)
+native_test(looper_view ${LOOPER_CORE_SOURCES})
+native_test(looper ${LOOPER_CORE_SOURCES})
 native_test(menu
     main/domain/menu.c
     main/domain/sound.c)
