@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "domain/numeric.h"
+
 static const float HALF_PI = 1.57079633f;
 
 void synth_looper_take_init(synth_looper_take_t *take, uint32_t latency_frames, uint32_t seam_frames)
@@ -45,17 +47,6 @@ static void snapshot_preroll(synth_looper_take_t *take)
     take->pre_ready = true;
 }
 
-static int16_t saturate(float value)
-{
-    if (value > 32767.0f) {
-        return 32767;
-    }
-    if (value < -32768.0f) {
-        return -32768;
-    }
-    return (int16_t)lrintf(value);
-}
-
 /* Equal-power crossfade of the loop end into the pre-roll, which is what
  * leads into position 0 when the loop wraps. */
 static void fold_seam(synth_looper_take_t *take)
@@ -68,7 +59,7 @@ static void fold_seam(synth_looper_take_t *take)
     int16_t *end = take->samples + (take->length - seam);
     for (uint32_t i = 0; i < seam; ++i) {
         float angle = HALF_PI * ((float)i + 0.5f) / (float)seam;
-        end[i] = saturate((float)end[i] * cosf(angle) + (float)pre[i] * sinf(angle));
+        end[i] = round_saturate_i16((float)end[i] * cosf(angle) + (float)pre[i] * sinf(angle));
     }
 }
 

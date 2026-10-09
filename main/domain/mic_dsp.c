@@ -3,16 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 
-static int16_t saturate_i16(int64_t value)
-{
-    if (value > INT16_MAX) {
-        return INT16_MAX;
-    }
-    if (value < INT16_MIN) {
-        return INT16_MIN;
-    }
-    return (int16_t)value;
-}
+#include "domain/numeric.h"
 
 float synth_mic_gain_from_percent(uint8_t percent)
 {
@@ -48,8 +39,8 @@ uint32_t synth_mic_copy_input_channel(int16_t *destination,
     int32_t peak = meter->peak;
     uint32_t clipped = meter->clipped_samples;
     for (uint32_t i = 0; i < copied; ++i) {
-        int64_t scaled = ((int64_t)interleaved[i * channels + input_channel] *
-                          digital_gain_q16) >> 16;
+        int32_t scaled = (int32_t)(((int64_t)interleaved[i * channels + input_channel] *
+                                    digital_gain_q16) >> 16);
         if (scaled > INT16_MAX || scaled < INT16_MIN) {
             ++clipped;
         }

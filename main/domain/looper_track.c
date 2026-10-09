@@ -13,16 +13,6 @@ static const uint16_t LOOP_BUS_GAIN_BY_TRACKS_Q8[SYNTH_LOOPER_TRACK_COUNT + 1] =
     110,
 };
 
-int16_t synth_looper_dsp_encode_sample(int32_t sample)
-{
-    if (sample > INT16_MAX) {
-        sample = INT16_MAX;
-    } else if (sample < INT16_MIN) {
-        sample = INT16_MIN;
-    }
-    return (int16_t)sample;
-}
-
 int32_t synth_looper_dsp_apply_gain_q8(int32_t sample, uint16_t gain_q8)
 {
     if (gain_q8 == GAIN_Q8_UNITY) {

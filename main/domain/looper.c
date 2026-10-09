@@ -301,7 +301,7 @@ static int16_t live_mono_sample(const int16_t *block, uint32_t frame, uint8_t ch
     if (channels > 1) {
         mono = (mono + block[sample_index + 1]) / 2;
     }
-    return synth_looper_dsp_encode_sample(mono);
+    return saturate_i16(mono);
 }
 
 void synth_looper_core_init(synth_looper_core_t *core,
@@ -579,7 +579,7 @@ void synth_looper_core_process(synth_looper_core_t *core,
 
         uint32_t sample_index = frame * channels;
         for (uint8_t channel = 0; channel < channels; ++channel) {
-            block[sample_index + channel] = synth_looper_dsp_encode_sample(block[sample_index + channel] + loop_mix);
+            block[sample_index + channel] = saturate_i16(block[sample_index + channel] + loop_mix);
         }
     }
 }

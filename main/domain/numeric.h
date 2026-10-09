@@ -38,6 +38,19 @@ static inline int clamp_int(int value, int min_value, int max_value)
     return value;
 }
 
+/* Audio samples to int16 with saturation; floats round to nearest (ties
+ * away from zero). */
+static inline int16_t saturate_i16(int32_t value)
+{
+    return (int16_t)clamp_int(value, INT16_MIN, INT16_MAX);
+}
+
+static inline int16_t round_saturate_i16(float value)
+{
+    float rounded = value + (value < 0.0f ? -0.5f : 0.5f);
+    return (int16_t)clamp_float(rounded, (float)INT16_MIN, (float)INT16_MAX);
+}
+
 /* value + steps wrapped into 0..count-1; steps may be negative. */
 static inline int wrap_index(int value, int steps, int count)
 {

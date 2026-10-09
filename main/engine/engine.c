@@ -57,14 +57,7 @@ static int16_t synth_bus_output_sample(float value)
 {
     /* AMY's final mix: 0.1 x bus volume, S8.23 -> 15-bit, then the ESP-IDF
      * one-bit headroom shift. Soft clipping is approximated by saturation. */
-    float scaled = value * 0.1f * amy_global.volume[AMY_SYNTH_BUS] * 16384.0f;
-    if (scaled > 32767.0f) {
-        return 32767;
-    }
-    if (scaled < -32768.0f) {
-        return -32768;
-    }
-    return (int16_t)scaled;
+    return round_saturate_i16(value * 0.1f * amy_global.volume[AMY_SYNTH_BUS] * 16384.0f);
 }
 
 static void amy_bus_postprocess(uint16_t bus, SAMPLE *buf, uint16_t len)

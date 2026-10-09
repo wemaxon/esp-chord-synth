@@ -200,7 +200,10 @@ int32_t host_vector_shared_helpers(void)
            synth_ms_to_frames(44100, 1000) == 44100 && synth_ms_to_frames(44100, 1) == 44 &&
            synth_ms_to_frames(44100, 20000) == 882000 && /* 32-bit product would overflow */
            synth_frames_to_ms(44100, 66150) == 1500 && synth_frames_to_ms(44100, 44) == 0 &&
-           synth_frames_to_ms(44100, UINT64_MAX / 1000U) == UINT32_MAX;
+           synth_frames_to_ms(44100, UINT64_MAX / 1000U) == UINT32_MAX &&
+           saturate_i16(40000) == INT16_MAX && saturate_i16(-40000) == INT16_MIN && saturate_i16(-7) == -7 &&
+           round_saturate_i16(1.5f) == 2 && round_saturate_i16(-1.5f) == -2 && round_saturate_i16(2.4f) == 2 &&
+           round_saturate_i16(40000.0f) == INT16_MAX && round_saturate_i16(-40000.0f) == INT16_MIN;
 }
 
 int main(void)

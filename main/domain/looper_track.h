@@ -45,7 +45,6 @@ bool synth_looper_track_mix_playback(synth_looper_track_t *track,
                                      bool audible,
                                      int32_t *mixed_sample);
 
-int16_t synth_looper_dsp_encode_sample(int32_t sample);
 int32_t synth_looper_dsp_apply_gain_q8(int32_t sample, uint16_t gain_q8);
 int32_t synth_looper_dsp_apply_percent_gain(int32_t sample, uint8_t percent);
 uint16_t synth_looper_dsp_bus_gain_q8(uint8_t active_tracks);
