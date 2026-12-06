@@ -141,3 +141,12 @@ In the Sound/FX menu, select `JOYSTICK` and press joystick click to cycle
 
 The automatic instrument loudness workflow and its real-time constraints are
 documented in `docs/level-calibration.md`.
+
+## License
+
+The firmware is released under the [BSD Zero Clause License](LICENSE).
+
+Third-party parts keep their own licenses: [AMY](https://github.com/shorepine/amy)
+(`components/amy/amy`, a submodule) and its patch in `components/amy/patches`
+are MIT; ESP-IDF is Apache-2.0. Firmware images include AMY, so distributing
+one requires AMY's MIT notice.
