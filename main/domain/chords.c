@@ -71,8 +71,8 @@ typedef struct {
     int8_t root_shift;
 } modifier_definition_t;
 
-/* Augmented degrees (harmonic/melodic minor III+) take
- * the major column, except that no modifier keeps the augmented triad. */
+/* Augmented degrees (harmonic/melodic minor III+) take the major column,
+ * except that no modifier keeps the augmented triad. */
 #define MOD(name, major, minor, dim, shift) {name, {major, minor, dim, major}, shift}
 
 static const modifier_definition_t MODIFIERS[SYNTH_CHORD_MOD_COUNT] = {
