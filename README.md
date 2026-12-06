@@ -1,8 +1,8 @@
 # esp-chord-synth
 
 IDF-native pocket chord synthesizer firmware for the WT0132P4-A1 board
-(ESP32-P4), the only supported hardware. It is built on the AMY synthesizer
-and has its own feature set.
+(ESP32-P4), the only supported hardware. It is built on the AMY synthesizer;
+[features](docs/features.md) describes what it does.
 
 ## Build
 
@@ -125,7 +125,7 @@ while the STEREO setting is on.
 
 ### Joystick Chord Modes
 
-The chord engine supports five custom joystick mode mappings:
+The chord engine supports five joystick mode mappings:
 
 - `DEFAULT`: maj/min flip, dom7, maj7/min7, ninths, sus4, 6/sus2,
   diminished, and augmented.
@@ -141,4 +141,3 @@ In the Sound/FX menu, select `JOYSTICK` and press joystick click to cycle
 
 The automatic instrument loudness workflow and its real-time constraints are
 documented in `docs/level-calibration.md`.
-

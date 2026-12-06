@@ -31,9 +31,8 @@ typedef enum {
     SYNTH_KEY_COUNT,
 } synth_key_t;
 
-/* Values 4-6 are reserved for the
- * major/minor pentatonic and blues scales, which have no chord table
- * so far, so they are not offered. */
+/* Values 4-6 are reserved for major/minor pentatonic and blues, which have
+ * no seven-button chord layout, so they are not offered. */
 typedef enum {
     SYNTH_SCALE_MAJOR = 0,
     SYNTH_SCALE_NATURAL_MINOR = 1,
@@ -128,7 +127,7 @@ typedef struct {
 
 const char *synth_key_name(synth_key_t key);
 const char *synth_scale_name(synth_scale_t scale);
-/* Steps through available scales only, wrapping in chord menu order. */
+/* Steps through available scales only, wrapping in menu order. */
 synth_scale_t synth_scale_step(synth_scale_t scale, int8_t steps);
 const char *synth_bass_mode_name(synth_bass_mode_t mode);
 const char *synth_joystick_mode_name(synth_joystick_mode_t mode);

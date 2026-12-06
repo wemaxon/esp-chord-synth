@@ -1,7 +1,7 @@
 # Microphone sampling
 
-The WT0132P4-A1 build implements the chord Mic Sample workflow as a volatile,
-RAM-only feature. Select `MIC SAMPLE`, turn the wheel to set input gain, then
+The WT0132P4-A1 build implements Mic Sample mode as a volatile, RAM-only
+feature. Select `MIC SAMPLE`, turn the wheel to set input gain, then
 hold chord button 1 while recording. Releasing button 1 stops capture; capture
 also stops automatically at 3 seconds. The firmware analyzes the sample,
 installs it into AMY, and switches to `LEAD` mode.

@@ -1,5 +1,5 @@
 /* Characterization of production code, not a second chord implementation.
- * Named vectors follow the feature description. */
+ * Named vectors follow docs/features.md. */
 #include "test_check.h"
 #include <string.h>
 #include "domain/chord_pad.h"
@@ -47,8 +47,8 @@ int host_vector_chord_ninth(void)
 }
 int host_vector_chord_dim_left(void)
 {
-    /* Major and minor chords become diminished; the diminished
-     * chord (button 7) becomes minor. C -> Cdim, Bdim -> Bm. */
+    /* Major and minor chords become diminished; the diminished chord
+     * (button 7) becomes minor. C -> Cdim, Bdim -> Bm. */
     synth_chord_request_t request = {.degree = 1, .modifier = SYNTH_CHORD_MOD_DIM_OR_MINOR};
     synth_chord_t chord;
     if (synth_build_chord(&request, &chord) || !matches(&chord, "Cdim", (uint8_t[]){60,63,66}, 3)) return 0;

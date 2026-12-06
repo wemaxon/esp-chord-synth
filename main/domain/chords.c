@@ -6,8 +6,8 @@
 
 #include "domain/numeric.h"
 
-/* See maintenance.md for
- * source conflicts and the explicitly chosen local voicing policies. */
+/* The behavior is specified in docs/features.md; maintenance.md lists the
+ * deliberate voicing policies. */
 typedef struct {
     const char *suffix;
     uint8_t count;
@@ -58,7 +58,7 @@ static const chord_formula_t FORMULAS[] = {
     /* OG deliberately replaces the ninth with an octave-doubled third. */
     [OG_MAJ9] = {"maj9", 5, {0, 4, 7, 11, 16}},
     [OG_MIN9] = {"m9", 5, {0, 3, 7, 10, 15}},
-    /* OG keeps the corrected names, so button 7 shows m7b5. */
+    /* OG keeps the Default names, so button 7 shows m7b5. */
     [OG_HALF_DIM7] = {"m7b5", 5, {0, 3, 6, 10, 15}},
     [DIM7] = {"dim7", 4, {0, 3, 6, 9}},
 };
@@ -83,7 +83,7 @@ static const modifier_definition_t MODIFIERS[SYNTH_CHORD_MOD_COUNT] = {
     [SYNTH_CHORD_MOD_ADD9] = MOD("add9", ADD9, MIN_ADD9, DIM_ADD9, 0),
     [SYNTH_CHORD_MOD_SUS4] = MOD("sus4", SUS4, SUS4, SUS4, 0),
     [SYNTH_CHORD_MOD_SIXTH_OR_SUS2] = MOD("6/sus2", MAJOR6, SUS2, SUS2, 0),
-    /* major and minor become diminished; button 7 becomes minor. */
+    /* Major and minor become diminished; button 7 becomes minor. */
     [SYNTH_CHORD_MOD_DIM_OR_MINOR] = MOD("dim/min", DIM, DIM, MINOR, 0),
     [SYNTH_CHORD_MOD_AUGMENTED] = MOD("aug", AUG, AUG, AUG, 0),
     [SYNTH_CHORD_MOD_DOM7_SHARP9] = MOD("7#9", DOM7_SHARP9, DOM7_SHARP9, DOM7_SHARP9, 0),
@@ -250,8 +250,7 @@ static bool notes_in_range(const int16_t *notes, uint8_t count)
 /* Voice leading picks the smoothest inversion, so notes stay close.
  * Only the three inversions in the button's own register are candidates, so
  * the register cannot walk across a progression and per-button octaves hold.
- * Preserve role order in
- * output; compare sorted pitch positions. */
+ * Preserve role order in output; compare sorted pitch positions. */
 static void voice_lead(int16_t *notes, uint8_t count, const synth_chord_request_t *request)
 {
     int16_t previous[SYNTH_MAX_CHORD_NOTES];

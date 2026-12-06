@@ -53,7 +53,7 @@ int32_t host_vector_settings_voice_level(void)
            same_name(synth_voice_level_name(3), "1");
 }
 
-/* Exact chord tables: ADSR presets, glide times, voice caps (8/4/2/1 maps
+/* Exact tables: ADSR presets, glide times, voice caps (8/4/2/1 maps
  * to engine limits 6/4/2/1), the Repeat-mode release cap, wheel ranges. */
 static int envelope_is(synth_envelope_t e, uint32_t a, uint32_t d, float s, uint32_t r)
 {

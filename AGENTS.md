@@ -85,7 +85,7 @@ All from the repository root. Firmware commands need an ESP-IDF 6.0.1 shell
   hardware rules, HIL ports, AMY notes.
 - [docs/followups.md](docs/followups.md): known problems and deferred work.
   Add an entry instead of leaving a TODO in code; delete it when done.
-- `README.md` and [docs/chord/features.md](docs/chord/features.md): what
+- `README.md` and [docs/features.md](docs/features.md): what
   the device does, for users.
 
 Don't start other notes files; put findings in one of these.

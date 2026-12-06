@@ -1,4 +1,4 @@
-"""Chord engine on the device, against the feature description."""
+"""Chord engine on the device, against docs/features.md."""
 
 import time
 
@@ -27,7 +27,7 @@ class ChordTest(DeviceTestCase):
         self.assertEqual((state["chord"], state["notes"]), ("C", [60, 64, 67]))
 
     def test_left_makes_major_and_minor_diminished_and_dim_minor(self):
-        #Major and minor chords become diminished; the diminished chord becomes minor.
+        # Major and minor chords become diminished; the diminished chord becomes minor.
         for button, chord, notes in ((1, "Cdim", [60, 63, 66]),
                                      (2, "Ddim", [62, 65, 68]),
                                      (7, "Bm", [71, 74, 78])):
@@ -35,7 +35,7 @@ class ChordTest(DeviceTestCase):
             self.assertEqual((state["chord"], state["notes"]), (chord, notes), f"button {button}")
 
     def test_ninth_on_diminished_button_is_half_diminished(self):
-        #On the diminished chord the ninth plays m7b5.
+        # On the diminished chord the ninth plays m7b5.
         state = self.play(7, joystick=(0.7, -0.7))
         self.assertEqual((state["chord"], state["notes"]), ("Bm7b5", [71, 74, 77, 81]))
 

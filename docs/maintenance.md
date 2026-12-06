@@ -188,7 +188,7 @@ edge-triggered key changes. `engine/programs.c` alone reduces the result to six
 musical voices. Keep note order by musical role, not pitch:
 inversions change pitches without rearranging root/third/fifth slots.
 
-The behavior is specified in the features document. Default, Extended,
+The behavior is specified in [features.md](features.md). Default, Extended,
 Chromatic, Borrow, and OG are exposed. Chromatic horizontal gestures transpose
 once per direction edge, including held chords. Borrow shifts the chord root,
 not the selected key. A Chord Lock stores its key and stays pinned to it; key
@@ -200,42 +200,40 @@ Joystick modes and chord modifiers keep their enum values; new ones are appended
 Deliberate policies:
 
 - Default Down-right is a true ninth (seventh plus ninth); on the diminished
-  button it plays m7b5. Extended add9 remains
-  distinct. OG replaces the ninth with the doubled third and keeps the corrected
-  names; its diminished variant (m7b5 plus doubled third) is inferred.
+  button it plays m7b5. Extended add9 remains distinct. OG replaces the ninth
+  with the doubled third and keeps the Default names; its diminished variant
+  is m7b5 plus the doubled third.
 - Default Left turns major and minor chords diminished and the diminished
   chord minor. Up (flip) on the diminished chord gives minor, and sus/aug
   directions on it use the same formulas as other chords.
-- Seven scales are offered: Major,
-  Natural/Harmonic/Melodic Minor, Dorian, Mixolydian, Lydian. Each button stacks the scale's own third
-  and fifth on its degree. Augmented degrees (harmonic/melodic minor III+) take
-  the major column for joystick modifiers. Major
-  Pentatonic, Minor Pentatonic and Blues (values 4-6, left as a gap in
-  `synth_scale_t`) are not offered: their seven-button chords are not
-  published. No guessed table;
-  define a chord table to add them.
-- Eleven play modes exist. No others are offered (no placeholders in the mode menu).
+- Seven scales are offered: Major, Natural/Harmonic/Melodic Minor, Dorian,
+  Mixolydian, Lydian. Each button stacks the scale's own third and fifth on
+  its degree. Augmented degrees (harmonic/melodic minor III+) take the major
+  column for joystick modifiers. Major Pentatonic, Minor Pentatonic and Blues
+  (values 4-6, left as a gap in `synth_scale_t`) are not offered: five- and
+  six-note scales need a defined seven-button chord table first.
+- Eleven play modes exist. There is no sequencer, rhythm game, ear trainer or
+  tuner, and no placeholders for them in the mode menu.
 - Per-button and global octave shifts are both -2..+2. Where combined shifts
   exceed MIDI, the root folds down whole octaves before voicing.
 - Inversions are per button only; there is no setting for all seven.
-- Voice leading picks among the three inversions in the button's own register, minimizing sorted pitch movement
+- Voice leading picks among the three inversions in the button's own register,
+  minimizing sorted pitch movement
   with a mean-register penalty. It never shifts octaves, so the register cannot
   walk over a progression and per-button octaves hold; an earlier search over
   adjacent octaves climbed ~1.3 octaves on circle-of-fifths loops. Equal scores
   prefer the requested inversion. With no history, manual inversion applies.
-  
 - At MIDI boundaries the entire voicing shifts by octaves, not individual notes.
   Invalid requests leave output unchanged. An unrepresentable bass below the
   chord is rejected. Bass normally uses root minus two octaves or the slash degree.
 - Six chord tones plus bass omit the fifth-position tone, preserving all three
-  extensions. Exact chord reduction policy is unknown. Layered multi-button
+  extensions. Layered multi-button
   chords retain the existing button-order priority and capacity limits.
 
 Tests execute production construction, application chord helpers, and voice
 assignment. Pitch-class expectations cover all keys, degrees, modifiers,
-inversions, and bass modes; explicit vectors cover examples and
-cover names, pitches, scales, Borrow/OG, register limits, pinned locks, slash
-bass, and voice leading.
+inversions, and bass modes; explicit vectors cover names, pitches, scales,
+Borrow/OG, register limits, pinned locks, slash bass, and voice leading.
 
 ### Looper
 
@@ -247,8 +245,7 @@ queues reject new commands with `ESP_ERR_NO_MEM` without reordering accepted wor
 Three snapshot slots publish coherent views. A writer skips publication if
 both alternative slots are pinned; it never waits for readers.
 
-Loop length (chord: "Track 1 sets the loop length. Every other track syncs to
-it"). The looper starts in 4-bar mode with a 4-beat count-in; 1–8 bars stop on
+Loop length: track 1 sets it and every other track syncs to it. The looper starts in 4-bar mode with a 4-beat count-in; 1–8 bars stop on
 their own, 0 is free length. A stop click on the first loop snaps it to the
 nearest whole bar (bar mode) or beat (free): rounding up keeps recording to that
 point, rounding down starts the loop at once. Layers start at the loop point and
@@ -330,3 +327,14 @@ actual board revision before using these wiring details. For clock diagnosis,
 nominal MCLK is 11.2896 MHz, BCLK 1.4112 MHz, and LRCK 44.1 kHz. Use boot
 diagnostics and microphone channel peaks to distinguish codec/input issues
 from playback issues; do not restore historical DAC-only bring-up settings.
+
+### Datasheets
+
+Vendor documents are not kept in this repository; get them from the vendor.
+
+- WT9932P4-TINY board (WT0132P4-A1 module), Wireless-Tag: user guide V1.0
+  and module datasheet. Board summary and pin defaults:
+  [Arduino-ESP32 TINY boards](https://docs.espressif.com/projects/arduino-esp32/en/latest/boards/wireless-tag-tiny.html).
+- ES8390 audio codec, Everest Semiconductor: datasheet Rev 1.0 (2024-04-02),
+  from [everest-semi.com](https://www.everest-semi.com) or distributors
+  ([LCSC C42405905](https://www.lcsc.com/product-detail/C42405905.html)).
