@@ -1,5 +1,5 @@
-#ifndef ESP_CHORD_SYNTH_ES8390_H
-#define ESP_CHORD_SYNTH_ES8390_H
+#ifndef ES8390_H
+#define ES8390_H
 
 #include <stdbool.h>
 #include <stdint.h>
